@@ -1064,16 +1064,16 @@ btnCadanganDetail.addEventListener("click", function () {
         return;
     }
 
-    if (jenis === "BB" && listKomposisi.some((k) => k.StatusType === "BB")) {
-        Swal.fire(
-            "Error",
-            "Hanya boleh terdapat 1 Bahan Baku dalam Komposisi.",
-            "error",
-        );
-        this.disabled = false;
-        btnLookupKelut.focus();
-        return;
-    }
+    // if (jenis === "BB" && listKomposisi.some((k) => k.StatusType === "BB")) {
+    //     Swal.fire(
+    //         "Error",
+    //         "Hanya boleh terdapat 1 Bahan Baku dalam Komposisi.",
+    //         "error",
+    //     );
+    //     this.disabled = false;
+    //     btnLookupKelut.focus();
+    //     return;
+    // }
 
     if (
         jenis === "BP" &&
