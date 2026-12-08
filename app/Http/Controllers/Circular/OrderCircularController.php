@@ -2214,6 +2214,7 @@ class OrderCircularController extends Controller
             $hidIdMesin = $request->input('hidIdMesin');
             $txtRpm = $request->input('txtRpm');
             $dtTanggal1 = $request->input('dtTanggal1');
+            $slcShift = $request->input('slcShift');
             // dd($request->all());
 
             DB::connection('ConnCircular')->table('T_Mesin')
@@ -2225,6 +2226,7 @@ class OrderCircularController extends Controller
              DB::connection('ConnCircular')->table('T_Log_Mesin')
                 ->where('Tgl_Log', $dtTanggal1)
                 ->where('Id_mesin', $hidIdMesin)
+                ->where('Shift', $slcShift)
                 ->update([
                     'A_rpm' => $txtRpm
                 ]);

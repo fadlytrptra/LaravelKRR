@@ -70,6 +70,7 @@ jQuery(function ($) {
 
     btn_excel.addEventListener("click", function (event) {
         event.preventDefault();
+
         if (kodeExcel === 1) {
             let dt = table_atas;
 
@@ -77,39 +78,62 @@ jQuery(function ($) {
             let bulan = String(tgl.getMonth() + 1).padStart(2, '0');
             let hari = String(tgl.getDate()).padStart(2, '0');
             let tahun = tgl.getFullYear();
-            let tglFormat = `${bulan}/${hari}/${tahun}`; // format m/d/y
+            let tglFormat = `${bulan}/${hari}/${tahun}`;
 
             let headerTitle = ["LAPORAN KEGIATAN MESIN PER HARI"];
             let headerPeriode = [`PERIODE ${tglFormat}`];
 
             let header1 = [
-                "NO", "NO MESIN", "RPM", "NAMA BARANG",
-                "BENANG", "",         // WARP/WEFT merge
-                "PAGI", "",           // Eff/Mtr
-                "SORE", "",           // Eff/Mtr
-                "MALAM", "",          // Eff/Mtr
-                "RATA-RATA", "",      // Eff/Mtr
-                "TTL METER", "", "", "", ""
+                "NO",
+                "NO MESIN",
+                "NAMA BARANG",
+                "BENANG", "",
+                "PAGI", "", "",
+                "SORE", "", "",
+                "MALAM", "", "",
+                "RATA-RATA", "", "",
+                "TTL METER"
             ];
 
             let header2 = [
-                "", "", "", "",
+                "", "", "",
                 "WARP", "WEFT",
-                "Eff", "Mtr",
-                "Eff", "Mtr",
-                "Eff", "Mtr",
-                "Eff", "Mtr",
-                "", "", "", "", ""
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                ""
             ];
+
+            // Konversi menjadi Number
+            function toNumber(value) {
+                if (value === null || value === undefined || value === "") {
+                    return 0;
+                }
+
+                let number = Number(value);
+                return Number.isFinite(number) ? number : 0;
+            }
+
+            // Pembulatan 2 desimal, tetap Number
+            function round2(value) {
+                return Math.round(
+                    (toNumber(value) + Number.EPSILON) * 100
+                ) / 100;
+            }
 
             let ws_data = [];
             ws_data.push(headerTitle);
             ws_data.push(headerPeriode);
-            ws_data.push([]); // baris kosong sebelum header kolom
+            ws_data.push([]);
             ws_data.push(header1);
             ws_data.push(header2);
 
-            let rows = dt.rows({ search: 'applied', order: 'applied' }).data().toArray();
+            let rows = dt.rows({
+                search: 'applied',
+                order: 'applied'
+            }).data().toArray();
+
             let prefixCount = {};
 
             let currentPrefix = null;
@@ -119,7 +143,9 @@ jQuery(function ($) {
             let prefixEff_P = [];
             let prefixEff_S = [];
             let prefixEff_M = [];
+            let prefixRata_Rpm = [];
             let prefixRata_Eff = [];
+            let prefixRata_Mtr = [];
 
             let totalSumMtr_P = 0;
             let totalSumMtr_S = 0;
@@ -128,7 +154,10 @@ jQuery(function ($) {
 
             function avg(arr) {
                 if (arr.length === 0) return 0;
-                return arr.reduce((a, b) => a + parseFloat(b || 0), 0) / arr.length;
+
+                return arr.reduce((a, b) => {
+                    return a + toNumber(b);
+                }, 0) / arr.length;
             }
 
             function pushSummaryRow(lastRow) {
@@ -137,24 +166,44 @@ jQuery(function ($) {
                     `${prefixStart} sampai ${prefixEnd}`,
                     "",
                     "EFEKTIVITAS MESIN",
-                    lastRow.EfektivitasMesin,
+                    toNumber(lastRow.EfektivitasMesin),
+
+                    // PAGI
                     "",
-                    avg(prefixEff_P).toFixed(2),
-                    lastRow.SumMtr_P,
-                    avg(prefixEff_S).toFixed(2),
-                    lastRow.SumMtr_S,
-                    avg(prefixEff_M).toFixed(2),
-                    lastRow.SumMtr_M,
-                    avg(prefixRata_Eff).toFixed(2),
+                    round2(avg(prefixEff_P)),
+                    Math.round(toNumber(lastRow.SumMtr_P)),
+
+                    // SORE
                     "",
-                    lastRow.SumTot_Mtr,
-                    "", "", "", "", ""
+                    round2(avg(prefixEff_S)),
+                    Math.round(toNumber(lastRow.SumMtr_S)),
+
+                    // MALAM
+                    "",
+                    round2(avg(prefixEff_M)),
+                    Math.round(toNumber(lastRow.SumMtr_M)),
+
+                    // RATA-RATA
+                    // Math.round(avg(prefixRata_Rpm)),
+                    round2(avg(prefixRata_Rpm.map(function (rpm) {
+                        const hasil = toNumber(rpm);
+                        const desimal = hasil - Math.floor(hasil);
+
+                        return desimal >= 0.7
+                            ? Math.ceil(hasil)
+                            : Math.floor(hasil);
+                    }))),
+                    round2(avg(prefixRata_Eff)),
+                    round2(avg(prefixRata_Mtr)),
+
+                    // TOTAL METER
+                    Math.round(toNumber(lastRow.SumTot_Mtr))
                 ]);
 
-                totalSumMtr_P += parseFloat(lastRow.SumMtr_P) || 0;
-                totalSumMtr_S += parseFloat(lastRow.SumMtr_S) || 0;
-                totalSumMtr_M += parseFloat(lastRow.SumMtr_M) || 0;
-                totalSumTot_Mtr += parseFloat(lastRow.SumTot_Mtr) || 0;
+                totalSumMtr_P += toNumber(lastRow.SumMtr_P);
+                totalSumMtr_S += toNumber(lastRow.SumMtr_S);
+                totalSumMtr_M += toNumber(lastRow.SumMtr_M);
+                totalSumTot_Mtr += toNumber(lastRow.SumTot_Mtr);
             }
 
             for (let i = 0; i < rows.length; i++) {
@@ -165,6 +214,7 @@ jQuery(function ($) {
                     if (currentPrefix !== null) {
                         pushSummaryRow(rows[i - 1]);
                     }
+
                     currentPrefix = prefix;
                     prefixCount[prefix] = 0;
                     prefixStart = d.No_Mesin;
@@ -172,34 +222,51 @@ jQuery(function ($) {
                     prefixEff_P = [];
                     prefixEff_S = [];
                     prefixEff_M = [];
+                    prefixRata_Rpm = [];
                     prefixRata_Eff = [];
+                    prefixRata_Mtr = [];
                 }
 
                 prefixEnd = d.No_Mesin;
                 prefixCount[prefix]++;
 
-                prefixEff_P.push(parseFloat(d.Eff_P) || 0);
-                prefixEff_S.push(parseFloat(d.Eff_S) || 0);
-                prefixEff_M.push(parseFloat(d.Eff_M) || 0);
-                prefixRata_Eff.push(parseFloat(d.Rata_Eff) || 0);
+                prefixEff_P.push(toNumber(d.Eff_P));
+                prefixEff_S.push(toNumber(d.Eff_S));
+                prefixEff_M.push(toNumber(d.Eff_M));
+
+                prefixRata_Rpm.push(toNumber(d.Rata_Rpm));
+                prefixRata_Eff.push(toNumber(d.Rata_Eff));
+                prefixRata_Mtr.push(toNumber(d.Rata_Mtr));
 
                 ws_data.push([
                     prefixCount[prefix],
                     d.No_Mesin,
-                    d.Rpm,
-                    d.NAMA_BRG,
-                    d.Bng_Warp,
-                    d.Bng_Weft,
-                    d.Eff_P,
-                    d.Mtr_P,
-                    d.Eff_S,
-                    d.Mtr_S,
-                    d.Eff_M,
-                    d.Mtr_M,
-                    d.Rata_Eff,
-                    d.Rata_Mtr,
-                    d.Tot_Mtr,
-                    "", "", "", "", ""
+                    d.NAMA_BRG || "",
+                    d.Bng_Warp || "",
+                    d.Bng_Weft || "",
+
+                    // PAGI
+                    Math.round(toNumber(d.Rpm_P)),
+                    round2(d.Eff_P),
+                    Math.round(toNumber(d.Mtr_P)),
+
+                    // SORE
+                    Math.round(toNumber(d.Rpm_S)),
+                    round2(d.Eff_S),
+                    Math.round(toNumber(d.Mtr_S)),
+
+                    // MALAM
+                    Math.round(toNumber(d.Rpm_M)),
+                    round2(d.Eff_M),
+                    Math.round(toNumber(d.Mtr_M)),
+
+                    // RATA-RATA
+                    Math.round(toNumber(d.Rata_Rpm)),
+                    round2(d.Rata_Eff),
+                    toNumber(d.Rata_Mtr),
+
+                    // TOTAL METER
+                    Math.round(toNumber(d.Tot_Mtr))
                 ]);
             }
 
@@ -207,48 +274,130 @@ jQuery(function ($) {
                 pushSummaryRow(rows[rows.length - 1]);
             }
 
-            // 🔹 Tambahkan TOTAL AKHIR di baris paling bawah
+            // TOTAL AKHIR
             ws_data.push([
-                "", "", "", "",
-                "", "",
-                "TOTAL MTR",
-                totalSumMtr_P.toFixed(2),
-                "",
-                totalSumMtr_S.toFixed(2),
-                "",
-                totalSumMtr_M.toFixed(2),
-                "",
-                totalSumTot_Mtr.toFixed(2),
-                "", "", "", "", ""
+                "",                         // A
+                "",                         // B
+                "",                         // C
+                "",                         // D
+                "",                         // E
+                "TOTAL MTR",                // F
+                "",                         // G
+                Math.round(totalSumMtr_P),  // H
+                "",                         // I
+                "",                         // J
+                Math.round(totalSumMtr_S),  // K
+                "",                         // L
+                "",                         // M
+                Math.round(totalSumMtr_M),  // N
+                "",                         // O
+                "",                         // P
+                "",                         // Q
+                Math.round(totalSumTot_Mtr) // R
             ]);
 
             let ws = XLSX.utils.aoa_to_sheet(ws_data);
 
+            // FORMAT ANGKA EXCEL
+            let range = XLSX.utils.decode_range(ws['!ref']);
+
+            for (let R = range.s.r; R <= range.e.r; R++) {
+                for (let C = range.s.c; C <= range.e.c; C++) {
+                    let cellAddress = XLSX.utils.encode_cell({
+                        r: R,
+                        c: C
+                    });
+
+                    let cell = ws[cellAddress];
+
+                    if (!cell || cell.t !== 'n') continue;
+
+                    // RPM per shift: F, I, L
+                    if ([5, 8, 11].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // TTL METER: R
+                    else if (C === 17) {
+                        cell.z = '#,##0';
+                    }
+                    // METER per shift: H, K, N
+                    else if ([7, 10, 13].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // Kolom angka lainnya
+                    else {
+                        cell.z = '#,##0.00';
+                    }
+                }
+            }
+
             ws['!merges'] = [
-                // 🔹 merge judul dan periode
-                { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } }, // "LAPORAN KEGIATAN MESIN PER HARI"
-                { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } }, // "PERIODE ..."
-                // 🔹 merge header tabel
+                // Judul dan periode
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 17 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 17 } },
+
+                // Header utama
                 { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },
                 { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },
                 { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },
-                { s: { r: 3, c: 3 }, e: { r: 4, c: 3 } },
-                { s: { r: 3, c: 4 }, e: { r: 3, c: 5 } },
-                { s: { r: 3, c: 6 }, e: { r: 3, c: 7 } },
-                { s: { r: 3, c: 8 }, e: { r: 3, c: 9 } },
-                { s: { r: 3, c: 10 }, e: { r: 3, c: 11 } },
-                { s: { r: 3, c: 12 }, e: { r: 3, c: 13 } },
-                { s: { r: 3, c: 14 }, e: { r: 4, c: 14 } },
+
+                // Benang
+                { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
+
+                // Pagi
+                { s: { r: 3, c: 5 }, e: { r: 3, c: 7 } },
+
+                // Sore
+                { s: { r: 3, c: 8 }, e: { r: 3, c: 10 } },
+
+                // Malam
+                { s: { r: 3, c: 11 }, e: { r: 3, c: 13 } },
+
+                // Rata-rata
+                { s: { r: 3, c: 14 }, e: { r: 3, c: 16 } },
+
+                // Total meter
+                { s: { r: 3, c: 17 }, e: { r: 4, c: 17 } }
+            ];
+
+            ws['!cols'] = [
+                { wch: 6 },
+                { wch: 15 },
+                { wch: 35 },
+                { wch: 20 },
+                { wch: 20 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 15 }
             ];
 
             let wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "LaporanEffisiensi");
 
-            // nama file pakai format m-d-y agar tidak error di Windows
+            XLSX.utils.book_append_sheet(
+                wb,
+                ws,
+                "LaporanEffisiensi"
+            );
+
             let fileDate = `${bulan}-${hari}-${tahun}`;
-            XLSX.writeFile(wb, `LaporanEffisiensi_${fileDate}.xlsx`);
 
-        } else if (kodeExcel === 2) {
+            XLSX.writeFile(
+                wb,
+                `LaporanEffisiensi_${fileDate}.xlsx`
+            );
+        }
+
+        else if (kodeExcel === 2) {
             // Ambil data dari DataTable
             let dt = $("#table_bawah").DataTable();
             let data = dt.rows().data().toArray();
@@ -419,8 +568,11 @@ jQuery(function ($) {
         });
     });
 
+
+
     btn_proses.addEventListener("click", function (event) {
         event.preventDefault();
+
         $.ajax({
             url: "Effisiensi/prosesLapEffisiensi",
             type: "GET",
@@ -438,21 +590,25 @@ jQuery(function ($) {
                         text: response.message,
                         showConfirmButton: true,
                     }).then((result) => {
-                        console.log(result);
+
                         kodeExcel = 1;
-                        // 🔹 Kelompokkan EfektivitasMesin dan Mtr per prefix No_Mesin
+
+                        // 1. Kelompokkan EfektivitasMesin dan Mtr per prefix No_Mesin
                         let groupedEff = {};
-                        let groupedSum = {}; // untuk sum per prefix No_Mesin
+                        let groupedSum = {};
 
                         response.data.forEach(item => {
-                            const prefix = item.No_Mesin.split("-")[0]; // ambil "SO" dari "SO-01"
+                            const prefix = item.No_Mesin.split("-")[0];
                             const effValue = parseFloat(item.EfektivitasMesin) || 0;
 
-                            // --- Kelompokkan EfektivitasMesin untuk rata-rata
-                            if (!groupedEff[prefix]) groupedEff[prefix] = [];
+                            // Kelompokkan EfektivitasMesin
+                            if (!groupedEff[prefix]) {
+                                groupedEff[prefix] = [];
+                            }
+
                             groupedEff[prefix].push(effValue);
 
-                            // --- Kelompokkan nilai Mtr_* untuk SUM per prefix
+                            // Kelompokkan meter
                             if (!groupedSum[prefix]) {
                                 groupedSum[prefix] = {
                                     Mtr_P: 0,
@@ -468,79 +624,166 @@ jQuery(function ($) {
                             groupedSum[prefix].Tot_Mtr += parseFloat(item.Tot_Mtr) || 0;
                         });
 
-                        // 🔹 Hitung rata-rata EfektivitasMesin per prefix
+                        // 2. Hitung rata-rata EfektivitasMesin per prefix
                         let avgEff = {};
+
                         for (const key in groupedEff) {
                             const total = groupedEff[key].reduce((a, b) => a + b, 0);
+
                             avgEff[key] = total / groupedEff[key].length;
                         }
 
-                        // 🔹 Tambahkan hasil rata-rata & total per prefix ke setiap item
+                        // 3. Tambahkan hasil rata-rata, total meter, dan Rata_Rpm
                         response.data.forEach(item => {
                             const prefix = item.No_Mesin.split("-")[0];
                             const sum = groupedSum[prefix];
 
                             item.AvgEfektivitas = avgEff[prefix]?.toFixed(2) || "0.00";
+
                             item.SumMtr_P = sum?.Mtr_P || 0;
                             item.SumMtr_S = sum?.Mtr_S || 0;
                             item.SumMtr_M = sum?.Mtr_M || 0;
                             item.SumTot_Mtr = sum?.Tot_Mtr || 0;
+
+                            // Ambil RPM per shift
+                            const rpmP = parseFloat(item.Rpm_P) || 0;
+                            const rpmS = parseFloat(item.Rpm_S) || 0;
+                            const rpmM = parseFloat(item.Rpm_M) || 0;
+
+                            // Ambil meter per shift
+                            const mtrP = parseFloat(item.Mtr_P) || 0;
+                            const mtrS = parseFloat(item.Mtr_S) || 0;
+                            const mtrM = parseFloat(item.Mtr_M) || 0;
+
+                            // Hitung total meter
+                            const totalMtr = mtrP + mtrS + mtrM;
+
+                            // Hitung rata-rata RPM tertimbang
+                            item.Rata_Rpm = totalMtr > 0
+                                ? (
+                                    (rpmP * mtrP) +
+                                    (rpmS * mtrS) +
+                                    (rpmM * mtrM)
+                                ) / totalMtr
+                                : 0;
                         });
 
-                        // 🔹 (opsional) variabel rata-rata & total global jika dibutuhkan
                         console.log("Rata-rata Efektivitas per prefix:", avgEff);
                         console.log("Total Mtr per prefix:", groupedSum);
+                        console.log("Data dengan Rata_Rpm:", response.data);
 
-                        // 🔹 Inisialisasi DataTable
+                        // 4. Inisialisasi DataTable
                         table_atas = $("#table_atas").DataTable({
                             destroy: true,
                             data: response.data,
+
                             columns: [
-                                { data: null }, // No urut (kosong dulu)
+                                { data: null },
                                 { data: "No_Mesin" },
-                                { data: "Rpm" },
+
+                                // NAMA BARANG
                                 { data: "NAMA_BRG" },
                                 { data: "Bng_Warp" },
                                 { data: "Bng_Weft" },
+
+                                // PAGI
+                                {
+                                    data: "Rpm_P",
+                                    render: data => numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_P",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data => numeral(data || 0).format("0.00")
                                 },
-                                { data: "Mtr_P" },
+                                {
+                                    data: "Mtr_P",
+                                    render: data => numeral(data || 0).format("0,0")
+                                },
+
+                                // SORE
+                                {
+                                    data: "Rpm_S",
+                                    render: data => numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_S",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data => numeral(data || 0).format("0.00")
                                 },
-                                { data: "Mtr_S" },
+                                {
+                                    data: "Mtr_S",
+                                    render: data => numeral(data || 0).format("0,0")
+                                },
+
+                                // MALAM
+                                {
+                                    data: "Rpm_M",
+                                    render: data => numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_M",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data => numeral(data || 0).format("0.00")
                                 },
-                                { data: "Mtr_M" },
+                                {
+                                    data: "Mtr_M",
+                                    render: data => numeral(data || 0).format("0,0")
+                                },
+
+                                // RATA-RATA RPM
+                                {
+                                    data: "Rata_Rpm",
+                                    render: data => {
+                                        const hasil = numeral(data || 0).value();
+                                        const desimal = hasil - Math.floor(hasil);
+
+                                        return desimal >= 0.7
+                                            ? Math.ceil(hasil)
+                                            : Math.floor(hasil);
+                                    }
+                                },
+
+                                // RATA-RATA EFF
                                 {
                                     data: "Rata_Eff",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data => numeral(data || 0).format("0.00")
                                 },
-                                { data: "Rata_Mtr" },
-                                { data: "Tot_Mtr" },
-                                { data: "EfektivitasMesin" },
+
+                                // RATA-RATA METER
+                                {
+                                    data: "Rata_Mtr",
+                                    render: data => numeral(data || 0).format("0,0")
+                                },
+
+                                // TOTAL METER
+                                {
+                                    data: "Tot_Mtr",
+                                    render: data => numeral(data || 0).format("0,0")
+                                },
+
+                                // EFEKTIVITAS MESIN
+                                {
+                                    data: "EfektivitasMesin",
+                                    render: data => numeral(data || 0).format("0.00")
+                                },
+
+                                // SUM METER PER PREFIX
                                 {
                                     data: "SumMtr_P",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data => numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumMtr_S",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data => numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumMtr_M",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data => numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumTot_Mtr",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data => numeral(data || 0).format("0,0")
                                 },
                             ],
+
                             columnDefs: [
                                 {
                                     targets: 0,
@@ -549,10 +792,11 @@ jQuery(function ($) {
                                     }
                                 },
                                 {
-                                    targets: 3,
+                                    targets: 2,
                                     width: "400px",
                                 },
                             ],
+
                             paging: false,
                             scrollY: "500px",
                             scrollX: true,
@@ -560,42 +804,68 @@ jQuery(function ($) {
                             order: [[1, "asc"]],
                         });
 
-                        // ✅ Numbering reset per prefix mesin
+                        // 5. Numbering reset per prefix mesin
                         table_atas.on('order.dt search.dt', function () {
-                            let rows = table_atas.rows({ search: 'applied', order: 'applied' }).data();
+                            let rows = table_atas.rows({
+                                search: 'applied',
+                                order: 'applied'
+                            }).data();
+
                             let prefixCount = {};
                             let index = 0;
 
-                            table_atas.column(0, { search: 'applied', order: 'applied' }).nodes().each(function (cell) {
+                            table_atas.column(0, {
+                                search: 'applied',
+                                order: 'applied'
+                            }).nodes().each(function (cell) {
+
                                 let prefix = rows[index].No_Mesin.split("-")[0];
 
-                                if (!prefixCount[prefix]) prefixCount[prefix] = 1;
-                                else prefixCount[prefix]++;
+                                if (!prefixCount[prefix]) {
+                                    prefixCount[prefix] = 1;
+                                } else {
+                                    prefixCount[prefix]++;
+                                }
 
                                 cell.innerHTML = prefixCount[prefix];
                                 index++;
                             });
+
                         }).draw();
 
+                        // 6. Sesuaikan lebar tabel
                         $("#table_atas").css("width", "200%");
                         table_atas.columns.adjust().draw();
 
+                        // 7. Sembunyikan tabel bawah
                         $("#table_bawah").closest('.dataTables_wrapper').hide();
+
+                        // 8. Tampilkan tabel atas
                         $("#table_atas").closest('.dataTables_wrapper').show();
+
                     });
+
                 } else if (response.error) {
+
                     Swal.fire({
                         icon: "error",
                         title: "Error!",
                         text: response.error,
                         showConfirmButton: false,
                     });
+
                 }
             },
+
             error: function (xhr, status, error) {
-                var err = eval("(" + xhr.responseText + ")");
-                alert(err.Message);
-            },
+                console.error(xhr.responseText);
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Error!",
+                    text: "Terjadi kesalahan saat memproses laporan."
+                });
+            }
         });
     });
 });

@@ -195,7 +195,36 @@ dtTanggal1.addEventListener("keypress", function (event) {
 });
 
 $("#" + slcStatusLog.id).on("select2:select", function () {
-    slcTypeMesin.focus();
+    if (slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 217 ||
+            hidIdMesin.value == 271 ||
+            hidIdMesin.value == 301 ||
+            hidIdMesin.value == 310 ||
+            hidIdMesin.value == 330 ||
+            hidIdMesin.value == 336 ||
+            hidIdMesin.value == 347 ||
+            hidIdMesin.value == 349 ||
+            hidIdMesin.value == 350
+        ) {
+            slcTypeMesin.focus();
+        } else {
+            if (txtRpm.disabled) {
+                slcTypeMesin.focus();
+            } else {
+                getDetailMesinFetch(hidIdMesin.value);
+                txtRpm.disabled = false;
+                btn_bagi.disabled = true;
+            }
+        }
+    } else {
+        if (txtRpm.disabled) {
+            slcTypeMesin.focus();
+        } else {
+            getDetailMesinFetch(hidIdMesin.value);
+            slcTypeMesin.focus();
+        }
+    }
 });
 
 $("#" + slcTypeMesin.id).on("select2:select", function () {
@@ -282,7 +311,8 @@ $("#" + slcShift.id).on("select2:select", function () {
     getCounterFetch(hidIdMesin.value, slcShift.value);
     getPegawaiFetch(slcShift.value, hidIdMesin.value, txtIdOrder.value);
 
-    if (this.value == "M" && slcStatusLog.value.trim() == "01") {
+    // if (this.value == "M" && slcStatusLog.value.trim() == "01") {
+    if (slcStatusLog.value.trim() == "01") {
         if (
             hidIdMesin.value == 217 ||
             hidIdMesin.value == 271 ||
@@ -384,7 +414,8 @@ txtRpm.addEventListener("keypress", function (e) {
     if (e.key == "Enter") {
         e.preventDefault();
 
-        if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+        // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+        if (slcStatusLog.value.trim() == "01") {
             if (
                 hidIdMesin.value == 217 ||
                 hidIdMesin.value == 271 ||
@@ -503,7 +534,8 @@ btnHapus.addEventListener("click", function () {
 
 btnProses.addEventListener("click", function () {
     btnProses.disabled = true;
-    if (modeProses == 1 && !isRpmEntered && slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    // if (modeProses == 1 && !isRpmEntered && slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    if (modeProses == 1 && !isRpmEntered && slcStatusLog.value.trim() == "01") {
         if (
             hidIdMesin.value == 217 ||
             hidIdMesin.value == 271 ||
@@ -740,7 +772,8 @@ function getDetailMesinFetch(s_id_mesin) {
     fetchSelect(
         "/sp-order/Sp_List_Mesin~4/" + s_id_mesin,
         (data) => {
-            if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+            // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+            if (slcStatusLog.value.trim() == "01") {
                 if (
                     s_id_mesin == 217 ||
                     s_id_mesin == 271 ||
@@ -816,7 +849,8 @@ function getDetailMesinFetch(s_id_mesin) {
                             txtCounterAkhir.disabled = false;
                             btnProses.disabled = false;
 
-                            if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+                            // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+                            if (slcStatusLog.value.trim() == "01") {
                                 if (
                                     s_id_mesin == 217 ||
                                     s_id_mesin == 271 ||
@@ -895,7 +929,8 @@ function getDetailLog(s_id_log) {
 
 function prosesIsi(x_meter) {
     // Mengambil rencana jumlah order & jumlah order yang sudah dikerjakan
-    if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    if (slcStatusLog.value.trim() == "01") {
         if (
             hidIdMesin.value == 217 ||
             hidIdMesin.value == 271 ||
@@ -1034,7 +1069,8 @@ function prosesIsi(x_meter) {
 }
 
 function prosesKoreksi() {
-    if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+    if (slcStatusLog.value.trim() == "01") {
         if (
             hidIdMesin.value == 217 ||
             hidIdMesin.value == 271 ||
@@ -1056,6 +1092,7 @@ function prosesKoreksi() {
                     hidIdMesin: hidIdMesin.value,
                     txtRpm: txtRpm.value,
                     dtTanggal1: dtTanggal1.value,
+                    slcShift: slcShift.value.trim()
                 },
                 success: function (data) {
                     console.log("data rpm berhasil update");
