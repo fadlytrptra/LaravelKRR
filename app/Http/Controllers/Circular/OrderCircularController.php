@@ -829,7 +829,7 @@ class OrderCircularController extends Controller
                     DB::connection('ConnCircular')->table('T_LAPORAN')->delete();
                     DB::connection('ConnCircular')->table('T_Laporan_Hasil_History')
                         ->where('Tanggal', $tgl)
-                        ->where('Id_Lokasi', '<>', 4)
+                        ->whereNotIn('Id_Lokasi', [4, 5])
                         ->delete();
 
                     // 2. Ambil data order aktif
@@ -983,8 +983,14 @@ class OrderCircularController extends Controller
                         // dd($JnsBngWe, $JnsBngWa);
                         // --- Hitung data produksi per shift
                         foreach (['P', 'S', 'M'] as $shift) {
-                            $history = DB::connection('ConnCircular')->table('VW_PRG_1273_CIR_HITUNG_HISTORY')
-                                ->selectRaw('SUM(Hasil_Meter) as mtr, SUM(Effisiensi) as eff, SUM(Hasil_Kg) as kg, COUNT(Id_mesin) as mesin')
+                            $history = DB::connection('ConnCircular')
+                                ->table('VW_PRG_1273_CIR_HITUNG_HISTORY')
+                                ->selectRaw("
+                                    SUM(Hasil_Meter) AS mtr,
+                                    SUM(CASE WHEN Status_log = '01' THEN Effisiensi ELSE 0 END) AS eff,
+                                    SUM(Hasil_Kg) AS kg,
+                                    COUNT(CASE WHEN Status_log = '01' THEN Id_mesin END) AS mesin
+                                ")
                                 ->where('Tgl_Log', $order->Tgl_Log)
                                 ->where('Shift', $shift)
                                 ->where('Id_order', $order->Id_Order)
@@ -1130,7 +1136,7 @@ class OrderCircularController extends Controller
                             ->select('Nama_mesin')
                             ->where('TGL_LOG', $order->Tgl_Log)
                             ->where('id_order', $order->Id_Order)
-                            ->where('Id_Lokasi', '<>', 4)
+                            ->whereNotIn('Id_Lokasi', [4, 5])
                             ->groupBy('Nama_mesin')
                             ->orderBy('Nama_mesin')
                             ->pluck('Nama_mesin')
@@ -2223,7 +2229,7 @@ class OrderCircularController extends Controller
                     'Rpm' => $txtRpm
                 ]);
 
-             DB::connection('ConnCircular')->table('T_Log_Mesin')
+            DB::connection('ConnCircular')->table('T_Log_Mesin')
                 ->where('Tgl_Log', $dtTanggal1)
                 ->where('Id_mesin', $hidIdMesin)
                 ->where('Shift', $slcShift)
