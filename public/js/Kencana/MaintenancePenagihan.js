@@ -424,7 +424,7 @@ jQuery(function ($) {
                     tanggal_penagihan.value = moment(
                         data[0].Waktu_Penagihan,
                     ).format("YYYY-MM-DD");
-                    id_penagihanSupplier.value = data[0].id_inv_supp ?? "";
+                    id_penagihanSupplier.value = data[0].Id_Inv_Supp ?? "";
                     if (data[0].Status_PPN == "Y") {
                         status_pajakAda.checked = true;
                         status_pajakAda.dispatchEvent(changeEvent);
@@ -444,10 +444,11 @@ jQuery(function ($) {
                     nilai_akhir.value = numeral(data[0].Nilai_Penagihan).format(
                         "0,0.00",
                     );
-                    total_detailPenagihan.value = numeral(
-                        data[0].NilaiTagihan,
-                    ).format("0,0.00");
+                    // total_detailPenagihan.value = numeral(
+                    //     data[0].NilaiTagihan,
+                    // ).format("0,0.00");
                 }
+                tampilDetailPO(id_penagihanSupplier.value);
             },
             error: function () {
                 Swal.fire({
@@ -459,7 +460,7 @@ jQuery(function ($) {
         });
     }
 
-    function tampilDetailPO() {
+    function tampilDetailPO(idInvSupp) {
         $.ajax({
             url: "/Kencana/MaintenancePenagihanKencana/getDetailPO",
             method: "GET",
@@ -473,36 +474,49 @@ jQuery(function ($) {
                     Swal.fire({
                         icon: "error",
                         title: "Error",
-                        showConfirmButton: false,
-                        timer: 1000,
-                        text: "fetching data detail po failed ",
-                        returnFocus: false,
+                        text: "Fetching detail PO failed",
                     });
-                } else {
-                    console.log(data);
-                    table_detailSPPB.clear().draw();
-                    data.forEach((item) => {
-                        table_detailSPPB.row.add([
-                            item.Id_Divisi,
-                            item.No_SPPB,
-                            moment(item.Tgl_Faktur).format("MM-DD-YYYY"),
-                            item.Faktur,
-                            numeral(item.Hrg_Terbayar).format("0,0.0000"),
-                            item.No_SuratJalan,
-                        ]);
-                    });
-                    table_detailSPPB.draw();
+                    return;
                 }
+
+                table_detailSPPB.clear();
+
+                data.forEach((item) => {
+                    table_detailSPPB.row.add([
+                        item.Id_Divisi,
+                        item.No_SPPB,
+                        moment(item.Tgl_Faktur).format("MM-DD-YYYY"),
+
+                        // Gunakan Invoice Supplier dari header
+                        idInvSupp || "-",
+
+                        numeral(item.Hrg_Terbayar).format("0,0.00"),
+                        item.No_SuratJalan,
+                    ]);
+                });
+
+                // Hitung total dari seluruh Nilai Nota pada tabel detail
+                const totalDetail = data.reduce((total, item) => {
+                    return total + (Number(item.Hrg_Terbayar) || 0);
+                }, 0);
+
+                // Tampilkan total detail penagihan
+                total_detailPenagihan.value = numeral(totalDetail).format("0,0.00");
+
+                table_detailSPPB.draw();
             },
-            error: function () {
+            error: function (xhr) {
+                console.error(xhr.responseText);
+
                 Swal.fire({
                     icon: "error",
                     title: "Error",
-                    text: "Failed to load detail po.",
+                    text: "Failed to load detail PO.",
                 });
             },
         });
     }
+
 
     function tampilDetailPajak() {
         $.ajax({
@@ -894,7 +908,7 @@ jQuery(function ($) {
                                     return;
                                 }
                                 tampilHeader();
-                                tampilDetailPO();
+                                // tampilDetailPO();
                             }
                         },
                         error: function () {
@@ -1724,67 +1738,78 @@ jQuery(function ($) {
                 },
                 dataType: "json",
                 success: function (data) {
-                    if (!data || !data.dataSPPB) {
+                    if (
+                        !data ||
+                        !Array.isArray(data.dataSPPB) ||
+                        data.dataSPPB.length === 0
+                    ) {
+                        sppb_mataUang.value = "";
+                        sppb_idMataUang.value = "";
+
                         Swal.fire({
-                            icon: "error",
-                            title: "Error",
-                            showConfirmButton: false,
-                            timer: 1000,
-                            text: "fetching data SPPB failed ",
+                            icon: "warning",
+                            title: "Data Tidak Ditemukan",
+                            text: data?.error || "Tidak ada data SPPB yang ditemukan.",
                             returnFocus: false,
                         });
-                    } else {
-                        if (data.error) {
-                            Swal.fire({
-                                icon: "error",
-                                title: "Error",
-                                showConfirmButton: false,
-                                html: data.error,
-                                returnFocus: false,
-                            });
-                            if (data.dataSPPB.length < 1) {
-                                return;
-                            }
-                        }
-                        console.log(data);
-                        clearBagianSPPBModalSPPB("reloadTabelSPPB");
-                        clearBagianPenagihanModalSPPB("reloadTabelSPPB");
-                        sppb_mataUang.value = data.dataSPPB[0].Nama_MataUang.trim(); //prettier-ignore
-                        sppb_idMataUang.value = data.dataSPPB[0].IdMataUang;
 
-                        data.dataSPPB.forEach((item) => {
-                            sppb_tableDataSPPB.row.add([
-                                item.No_terima,
-                                // "<" + item.Kd_brg + "> " + item.NAMA_BRG,
-                                item.NAMA_BRG,
-                                item.Faktur,
-                                numeral(item.Qty_Terima).format("0,0.00"),
-                                item.Nama_satuan.trim(),
-                                item.Nama_MataUang.trim(),
-                                numeral(item.Hrg_trm).format("0,0.0000"),
-                                numeral(
-                                    parseFloat(item.Hrg_trm) *
-                                        parseFloat(item.Qty_Terima),
-                                ).format("0,0.00"),
-                                numeral(item.Kurs_Rp).format("0,0.00"),
-                                numeral(item.Harga_disc).format("0,0.00"),
-                                numeral(item.Harga_Ppn).format("0,0.00"),
-                                numeral(item.Harga_terbayar).format("0,0.00"),
-                                numeral(
-                                    parseFloat(item.Harga_terbayar) *
-                                        parseFloat(item.Kurs_Rp),
-                                ).format("0,0.00"),
-                                moment(item.Datang).format("MM/DD/YYYY"),
-                                moment(item.Tgl_Faktur).format("MM/DD/YYYY"),
-                                numeral(item.Disc_trm).format("0,0.00"),
-                                numeral(item.Ppn_trm).format("0,0.00"),
-                                item.Flag ?? "",
-                                item.Kd_brg,
-                                item.Sat_Terima,
-                            ]);
-                        });
-                        sppb_tableDataSPPB.draw();
+                        sppb_tableDataSPPB.clear().draw();
+                        sppb_tableDataPenagihan.clear().draw();
+                        return;
                     }
+
+                    if (data.error) {
+                        Swal.fire({
+                            icon: "warning",
+                            title: "Perhatian",
+                            html: data.error,
+                            returnFocus: false,
+                        });
+                    }
+
+                    console.log("Data SPPB:", data);
+
+                    clearBagianSPPBModalSPPB("reloadTabelSPPB");
+                    clearBagianPenagihanModalSPPB("reloadTabelSPPB");
+
+                    sppb_mataUang.value =
+                        data.dataSPPB[0].Nama_MataUang?.trim() ?? "";
+
+                    sppb_idMataUang.value =
+                        data.dataSPPB[0].IdMataUang ?? "";
+
+                    data.dataSPPB.forEach((item) => {
+                        sppb_tableDataSPPB.row.add([
+                            item.No_terima,
+                            item.NAMA_BRG,
+                            item.Faktur,
+                            numeral(item.Qty_Terima).format("0,0.00"),
+                            item.Nama_satuan?.trim() ?? "",
+                            item.Nama_MataUang?.trim() ?? "",
+                            numeral(item.Hrg_trm).format("0,0.0000"),
+                            numeral(
+                                parseFloat(item.Hrg_trm) *
+                                parseFloat(item.Qty_Terima)
+                            ).format("0,0.00"),
+                            numeral(item.Kurs_Rp).format("0,0.00"),
+                            numeral(item.Harga_disc).format("0,0.00"),
+                            numeral(item.Harga_Ppn).format("0,0.00"),
+                            numeral(item.Harga_terbayar).format("0,0.00"),
+                            numeral(
+                                parseFloat(item.Harga_terbayar) *
+                                parseFloat(item.Kurs_Rp)
+                            ).format("0,0.00"),
+                            moment(item.Datang).format("MM/DD/YYYY"),
+                            moment(item.Tgl_Faktur).format("MM/DD/YYYY"),
+                            numeral(item.Disc_trm).format("0,0.00"),
+                            numeral(item.Ppn_trm).format("0,0.00"),
+                            item.Flag ?? "",
+                            item.Kd_brg,
+                            item.Sat_Terima,
+                        ]);
+                    });
+
+                    sppb_tableDataSPPB.draw();
                 },
                 error: function () {
                     Swal.fire({
@@ -2133,7 +2158,7 @@ jQuery(function ($) {
                             $("#modalTTSPPB").modal("hide");
                             id_penagihan.value = data.idPenagihan;
                             tampilHeader();
-                            tampilDetailPO();
+                            // tampilDetailPO();
                         });
                     }
                 }
