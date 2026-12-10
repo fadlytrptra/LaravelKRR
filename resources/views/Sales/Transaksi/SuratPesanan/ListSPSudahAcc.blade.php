@@ -1159,8 +1159,8 @@
 
     .status-tidak-perlu-acc {
         display: inline-block;
-        background-color: #fff3cd;
-        color: #856404;
+        background-color: #f1f503;
+        color: #000000;
         font-weight: bold;
         padding: 4px 8px;
         border-radius: 4px;
@@ -1279,11 +1279,25 @@
                                 <th class="center-column">Tgl & Jam Approve Direktur</th>
                                 <th class="center-column">Action</th>
                                 <th class="center-column">JenisSP</th>
+                                <th>StatusSP</th>
+                                <th>TglPesanFilter</th>
                             </tr>
                         </thead>
 
                         <tbody>
                             @foreach ($data as $item)
+                            @php
+                                $jenisSP = strtoupper(trim((string) ($item->JenisSP ?? '')));
+
+                                $isDataLama = is_null($item->StatusSP);
+
+                                $accDirekturKosong =
+                                    trim((string) ($item->AccDirektur ?? '')) === '' &&
+                                    trim((string) ($item->TglAccDirektur ?? '')) === '';
+
+                                $tidakPerluAccDirektur =
+                                    $jenisSP === 'L' || $accDirekturKosong;
+                            @endphp
                                 <tr>
                                     {{-- NO SP --}}
                                     <td class="RDZPaddingTable RDZCenterTable">
@@ -1308,44 +1322,46 @@
                                     {{-- WAKTU ACC MANAGER --}}
                                     <td class="RDZPaddingTable RDZCenterTable">
                                         @if (!empty($item->TglAccManager))
-                                            {{ date(
-                                                'm/d/Y H:i:s',
-                                                strtotime($item->TglAccManager)
-                                            ) }}
+                                            <strong>
+                                                {{ date(
+                                                    'm/d/Y H:i:s',
+                                                    strtotime($item->TglAccManager)
+                                                ) }}
+                                            </strong>
                                         @else
                                             -
                                         @endif
                                     </td>
                                     {{-- ACC DIREKTUR --}}
-                                    <td class="RDZPaddingTable RDZCenterTable">
-                                        @php
-                                            $namaDirektur = trim((string) ($item->NamaAccDirektur ?? ''));
-                                        @endphp
-
-                                        @if (
-                                            $namaDirektur !== '' &&
-                                            $namaDirektur !== '-'
-                                        )
-                                            {{ $namaDirektur }}
-                                        @else
+                                   <td class="RDZPaddingTable RDZCenterTable">
+                                        @if ($tidakPerluAccDirektur)
                                             <span class="status-tidak-perlu-acc">
                                                 Tidak Perlu Acc
                                             </span>
+                                        @elseif ($isDataLama)
+                                            By Sistem
+                                        @else
+                                            {{ $item->NamaAccDirektur ?? '-' }}
                                         @endif
                                     </td>
-
                                     {{-- WAKTU ACC DIREKTUR --}}
                                     <td class="RDZPaddingTable RDZCenterTable center-column">
-                                        @if (!empty($item->TglAccDirektur))
-                                            {{ date(
-                                                'm/d/Y H:i:s',
-                                                strtotime($item->TglAccDirektur)
-                                            ) }}
-                                        @else
+                                        @if ($tidakPerluAccDirektur)
                                             <span class="status-tidak-perlu-acc">
                                                 Tidak Perlu Acc
                                             </span>
+
+                                        @elseif (!empty($item->TglAccDirektur))
+                                            <strong>
+                                                {{ date(
+                                                    'm/d/Y H:i:s',
+                                                    strtotime($item->TglAccDirektur)
+                                                ) }}
+                                            </strong>
+                                        @else
+                                            -
                                         @endif
+
                                     </td>
                                     {{-- ACTION --}}
                                     <td class="RDZPaddingTable RDZCenterTable">
@@ -1387,7 +1403,21 @@
                                     <td>
                                         {{ strtoupper(trim((string) ($item->JenisSP ?? ''))) }}
                                     </td>
+                                    {{-- STATUS SP UNTUK FILTER --}}
+                                    <td>
+                                        {{ is_null($item->StatusSP) ? '__NULL__' : $item->StatusSP }}
+                                    </td>
+                                    {{-- TANGGAL PESAN UNTUK FILTER --}}
+                                    <td>
+                                        {{ !empty($item->Tgl_Pesan)
+                                            ? date('m/d/Y', strtotime($item->Tgl_Pesan))
+                                            : '' }}
+                                    </td>
                                 </tr>
+                                @php
+                                    $jenisSP = strtoupper(trim((string) ($item->JenisSP ?? '')));
+                                    $isDataLama = is_null($item->StatusSP);
+                                @endphp
                             @endforeach
                         </tbody>
                     </table>

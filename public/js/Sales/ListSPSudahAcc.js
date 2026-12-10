@@ -36,9 +36,7 @@ $(document).ready(function () {
             },
 
             {
-                // JENIS SP DISEMBUNYIKAN
-                // INDEX 9
-                targets: 9,
+                targets: [9, 10, 11],
                 visible: false,
                 searchable: true
             }
@@ -52,16 +50,10 @@ $(document).ready(function () {
     // FILTER JENIS SP + TANGGAL APPROVAL
     // ==========================================
 
-    $.fn.dataTable.ext.search.push(function (
-        settings,
-        data,
-        dataIndex
-    ) {
-
+    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
         if (settings.nTable.id !== 'table_SP') {
             return true;
         }
-
 
         // ======================================
         // FILTER JENIS SP
@@ -76,14 +68,12 @@ $(document).ready(function () {
             data[9] || ''
         ).trim().toUpperCase();
 
-        // Jika memilih Lokal atau Ekspor
         if (
             filterJenis !== '' &&
             jenisData !== filterJenis
         ) {
             return false;
         }
-
 
         // ======================================
         // FILTER TANGGAL
@@ -92,54 +82,71 @@ $(document).ready(function () {
         const tanggalMulai = tgl_awal.value;
         const tanggalAkhir = tgl_akhir.value;
 
-        // Jika tidak ada filter tanggal,
-        // cukup gunakan filter JenisSP
         if (!tanggalMulai && !tanggalAkhir) {
             return true;
         }
 
-
-
         // ======================================
-        // TENTUKAN TANGGAL APPROVAL
+        // IDENTIFIKASI DATA LAMA
         // ======================================
 
-        const waktuAccManager = data[5];
-        const waktuAccDirektur = data[7];
+        const statusSP = String(
+            data[10] || ''
+        ).trim();
 
-        // Normalisasi nilai kolom Direktur
-        const direkturText = String(
-            waktuAccDirektur || ''
-        ).trim().toLowerCase();
+        const isDataLama = statusSP === '__NULL__';
 
-        // Default menggunakan tanggal Direktur
-        let waktuApproval = waktuAccDirektur;
+        let waktuApproval = '';
 
-        // Jika Direktur kosong, "-", atau Tidak Perlu Acc,
-        // gunakan tanggal ACC Manager.
-        if (
-            !direkturText ||
-            direkturText === '-' ||
-            direkturText.includes('tidak perlu acc')
-        ) {
-            waktuApproval = waktuAccManager;
+        if (isDataLama) {
+
+            // ==================================
+            // DATA LAMA
+            // Gunakan Tgl_Pesan
+            // INDEX 11
+            // ==================================
+
+            waktuApproval = data[11];
+
+        } else {
+
+            // ==================================
+            // DATA BARU
+            // Gunakan tanggal approval
+            // ==================================
+
+            const waktuAccManager = data[5];
+            const waktuAccDirektur = data[7];
+
+            const direkturText = String(
+                waktuAccDirektur || ''
+            ).trim().toLowerCase();
+
+            waktuApproval = waktuAccDirektur;
+
+            // Jika Direktur kosong atau tidak perlu ACC,
+            // gunakan tanggal ACC Manager.
+            if (
+                !direkturText ||
+                direkturText === '-' ||
+                direkturText.includes('tidak perlu acc')
+            ) {
+                waktuApproval = waktuAccManager;
+            }
         }
 
-        // Validasi tanggal approval
+        // ======================================
+        // PARSING TANGGAL
+        // Format MM/DD/YYYY
+        // ======================================
+
         waktuApproval = String(
             waktuApproval || ''
         ).trim();
 
-        if (
-            !waktuApproval ||
-            waktuApproval === '-'
-        ) {
+        if (!waktuApproval || waktuApproval === '-') {
             return false;
         }
-
-        // ======================================
-        // PARSING TANGGAL MM/DD/YYYY
-        // ======================================
 
         const tanggalText = waktuApproval.split(' ')[0];
 
@@ -151,11 +158,13 @@ $(document).ready(function () {
 
         const tanggalData =
             tanggalParts[2] + '-' +
-            tanggalParts[0] + '-' +
-            tanggalParts[1];
+            tanggalParts[0].padStart(2, '0') + '-' +
+            tanggalParts[1].padStart(2, '0');
 
+        // ======================================
+        // FILTER TANGGAL AWAL
+        // ======================================
 
-        // TANGGAL AWAL
         if (
             tanggalMulai &&
             tanggalData < tanggalMulai
@@ -163,8 +172,10 @@ $(document).ready(function () {
             return false;
         }
 
+        // ======================================
+        // FILTER TANGGAL AKHIR
+        // ======================================
 
-        // TANGGAL AKHIR
         if (
             tanggalAkhir &&
             tanggalData > tanggalAkhir
@@ -189,9 +200,7 @@ $(document).ready(function () {
     // ==========================================
 
     $("#filter_jenis_sp").on("change", function () {
-
         table.draw();
-
     });
 
 
@@ -275,28 +284,59 @@ $(document).ready(function () {
                 // ==========================================
                 // DATA UNTUK EXCEL
                 // ==========================================
-
                 let dataToExport = rows.map(function (row) {
+
+                    const isDataLama = row.StatusSP === null;
+
+                    const jenisSP = String(
+                        row.JenisSP || ''
+                    ).trim().toUpperCase();
+
+                    const accDirekturKosong =
+                        String(row.AccDirektur ?? '').trim() === '' &&
+                        String(row.TglAccDirektur ?? '').trim() === '';
+
+                    const tidakPerluAccDirektur =
+                        jenisSP === 'L' || accDirekturKosong;
+
                     return {
+
                         "No SP": row.IDSuratPesanan ?? "",
+
                         "Nama Customer": row.NamaCust ?? "",
+
                         "Kode Barang": row.KodeBarang ?? "",
+
                         "Nama Barang": row.NamaBarang ?? "",
-                        "User Acc Manager": row.NamaAccManager ?? "",
+
+                        // MANAGER
+                        "User Acc Manager": row.NamaAccManager ?? "-",
+
                         "Tgl & Jam Approve Manager":
                             row.TglAccManager
                                 ? moment(row.TglAccManager)
                                     .format("DD-MM-YYYY HH:mm:ss")
-                                : "",
-                        "User Acc Direktur": row.NamaAccDirektur ?? "",
+                                : "-",
+
+                        // DIREKTUR
+                        "User Acc Direktur":
+                            tidakPerluAccDirektur
+                                ? "Tidak Perlu Acc"
+                                : isDataLama
+                                    ? "By Sistem"
+                                    : (row.NamaAccDirektur ?? "-"),
+
                         "Tgl & Jam Approve Direktur":
-                            row.TglAccDirektur
-                                ? moment(row.TglAccDirektur)
-                                    .format("DD-MM-YYYY HH:mm:ss")
-                                : "",
-                        "Dokumentasi":
-                            row.Dokumentasi ?? "Tidak"
-                        };
+                            tidakPerluAccDirektur
+                                ? "Tidak Perlu Acc"
+                                : row.TglAccDirektur
+                                    ? moment(row.TglAccDirektur)
+                                        .format("DD-MM-YYYY HH:mm:ss")
+                                    : "-",
+
+                        "Dokumentasi": row.Dokumentasi ?? "Tidak Ada"
+
+                    };
 
                 });
 
@@ -313,14 +353,15 @@ $(document).ready(function () {
                 // ==========================================
 
                 ws["!cols"] = [
-                    { wch: 15 },
-                    { wch: 30 },
-                    { wch: 20 },
-                    { wch: 40 },
-                    { wch: 25 },
-                    { wch: 25 },
-                    { wch: 25 },
-                    { wch: 25 }
+                    { wch: 15 }, // No SP
+                    { wch: 30 }, // Nama Customer
+                    { wch: 20 }, // Kode Barang
+                    { wch: 40 }, // Nama Barang
+                    { wch: 25 }, // User Acc Manager
+                    { wch: 25 }, // Tgl Approve Manager
+                    { wch: 25 }, // User Acc Direktur
+                    { wch: 25 }, // Tgl Approve Direktur
+                    { wch: 18 }  // Dokumentasi
                 ];
 
                 // ==========================================

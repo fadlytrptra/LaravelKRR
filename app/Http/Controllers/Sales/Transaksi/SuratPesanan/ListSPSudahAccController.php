@@ -25,6 +25,7 @@ class ListSPSudahAccController extends Controller
                 'HP.IDSuratPesanan',
                 'HP.IDCust',
                 'HP.JenisSP',
+                'HP.StatusSP',
                 'HP.Tgl_Pesan',
                 'HP.AccManager',
                 'HP.TglAccManager',
@@ -33,18 +34,23 @@ class ListSPSudahAccController extends Controller
                 'HP.Dokumentasi',
                 'C.NamaCust'
             )
-            ->whereNotNull('HP.AccManager')
-            ->whereNotNull('HP.TglAccManager')
             ->where(function ($query) {
-                // Jenis SP L: cukup ACC Manager
-                $query->where('HP.JenisSP', 'L')
-
-                    ->orWhere(function ($query) {
-                        $query->where('HP.JenisSP', 'E')
-                            ->whereNotNull('HP.AccDirektur')
-                            ->whereNotNull('HP.TglAccDirektur');
+                // DATA LAMA: StatusSP NULL
+                $query->whereNull('HP.StatusSP')
+                    ->orWhere(function ($approval) {
+                        $approval->whereNotNull('HP.AccManager')
+                            ->whereNotNull('HP.TglAccManager')
+                            ->where(function ($jenis) {
+                                $jenis->where('HP.JenisSP', 'L')
+                                    ->orWhere(function ($ekspor) {
+                                        $ekspor->where('HP.JenisSP', 'E')
+                                            ->whereNotNull('HP.AccDirektur')
+                                            ->whereNotNull('HP.TglAccDirektur');
+                                    });
+                            });
                     });
             })
+            ->where('HP.Tgl_Pesan', '>=', '2026-01-01')
             ->where(function ($query) {
                 $query->whereNull('HP.Batal')
                     ->orWhere('HP.Batal', '');
@@ -59,19 +65,30 @@ class ListSPSudahAccController extends Controller
             ->values()
             ->toArray();
 
+        // =====================================================
+        // AMBIL DETAIL BARANG DENGAN BATCH 1000 DATA
+        // =====================================================
+
         $detailBarang = collect();
 
         if (!empty($nomorSP)) {
 
-            $detailBarang = DB::connection('ConnSales')
-                ->table('T_DetailPesanan')
-                ->select(
-                    'IDSuratPesanan',
-                    'KodeBarang'
-                )
-                ->whereIn('IDSuratPesanan', $nomorSP)
-                ->orderBy('IDSuratPesanan')
-                ->get();
+            foreach (array_chunk($nomorSP, 1000) as $chunk) {
+
+                $hasil = DB::connection('ConnSales')
+                    ->table('T_DetailPesanan')
+                    ->select(
+                        'IDSuratPesanan',
+                        'KodeBarang'
+                    )
+                    ->whereIn('IDSuratPesanan', $chunk)
+                    ->orderBy('IDSuratPesanan')
+                    ->get();
+
+                $detailBarang = $detailBarang->concat($hasil);
+            }
+
+            $detailBarang = $detailBarang->values();
         }
 
         $kodeBarang = $detailBarang
@@ -86,22 +103,23 @@ class ListSPSudahAccController extends Controller
 
         $namaBarang = collect();
 
-        if (!empty($kodeBarang)) {
+        foreach (array_chunk($kodeBarang, 1000) as $chunk) {
 
-            $namaBarang = DB::connection('ConnPurchase')
+            $hasil = DB::connection('ConnPurchase')
                 ->table('Y_BARANG')
-                ->select(
-                    'KD_BRG',
-                    'NAMA_BRG'
+                ->select('KD_BRG', 'NAMA_BRG')
+                ->whereIn(
+                    DB::raw("LTRIM(RTRIM(KD_BRG))"),
+                    $chunk
                 )
-                ->whereIn(DB::raw("LTRIM(RTRIM(KD_BRG))"), $kodeBarang)
-                ->get()
-                ->mapWithKeys(function ($item) {
-                    return [
-                        trim((string) $item->KD_BRG)
-                            => $item->NAMA_BRG
-                    ];
-                });
+                ->get();
+
+            foreach ($hasil as $item) {
+                $namaBarang->put(
+                    trim((string) $item->KD_BRG),
+                    $item->NAMA_BRG
+                );
+            }
         }
 
         $detailPerSP = collect();
@@ -199,8 +217,46 @@ class ListSPSudahAccController extends Controller
 
             $item->KodeBarang = implode('<br>', $detail['kode']);
             $item->NamaBarang = implode('<br>', $detail['nama']);
+
+            // =================================================
+            // USER ACC MANAGER
+            // SELALU AMBIL NAMAE USER DARI USERMASTER
+            // =================================================
+
             $keyManager = trim((string) $item->AccManager);
-            $item->NamaAccManager = $namaManager[$keyManager] ?? '-';
+
+            $item->NamaAccManager =
+                $namaManager[$keyManager] ?? '-';
+
+
+            // =================================================
+            // USER ACC DIREKTUR
+            // =================================================
+
+            $jenisSP = strtoupper(
+                trim((string) ($item->JenisSP ?? ''))
+            );
+
+            $accDirekturKosong =
+                trim((string) ($item->AccDirektur ?? '')) === '' &&
+                trim((string) ($item->TglAccDirektur ?? '')) === '';
+
+            if ($jenisSP === 'L' || $accDirekturKosong) {
+
+                $item->NamaAccDirektur = 'Tidak Perlu Acc';
+
+            } elseif (is_null($item->StatusSP)) {
+
+                $item->NamaAccDirektur = 'By Sistem';
+
+            } else {
+
+                $keyDirektur = trim((string) $item->AccDirektur);
+
+                $item->NamaAccDirektur =
+                    $namaDirektur[$keyDirektur] ?? '-';
+
+            }
             $keyDirektur = trim((string) $item->AccDirektur);
             $item->NamaAccDirektur = $namaDirektur[$keyDirektur] ?? '-';
         }
@@ -436,33 +492,53 @@ class ListSPSudahAccController extends Controller
                     'HP.AccDirektur',
                     'HP.TglAccDirektur',
                     'HP.Dokumentasi',
-                    'C.NamaCust'
+                    'C.NamaCust',
+                    'HP.StatusSP',
+                    'HP.JenisSP',
                 )
-                ->whereNotNull('HP.AccManager')
-                ->whereNotNull('HP.TglAccManager')
-                ->whereNotNull('HP.AccDirektur')
-                ->whereNotNull('HP.TglAccDirektur')
+                // =====================================================
+                // KONDISI DATA LAMA DAN DATA BARU
+                // =====================================================
+
+                ->where(function ($query) use ($tglAwal, $tglAkhir) {
+
+                    // DATA LAMA: StatusSP NULL
+                    // Tetap masuk export meskipun tidak memiliki approval.
+                    $query->whereNull('HP.StatusSP')
+
+                        // DATA BARU: wajib memenuhi approval normal
+                        ->orWhere(function ($approval) use ($tglAwal, $tglAkhir) {
+
+                            $approval->whereNotNull('HP.AccManager')
+                                ->whereNotNull('HP.TglAccManager')
+                                ->whereNotNull('HP.AccDirektur')
+                                ->whereNotNull('HP.TglAccDirektur');
+
+                            // FILTER TANGGAL HANYA UNTUK DATA BARU
+                            $approval->when($tglAwal, function ($q) use ($tglAwal) {
+                                $q->whereDate(
+                                    'HP.TglAccDirektur',
+                                    '>=',
+                                    $tglAwal
+                                );
+                            });
+
+                            $approval->when($tglAkhir, function ($q) use ($tglAkhir) {
+                                $q->whereDate(
+                                    'HP.TglAccDirektur',
+                                    '<=',
+                                    $tglAkhir
+                                );
+                            });
+
+                        });
+
+                })
 
                 // Tidak termasuk SP yang dibatalkan
                 ->where(function ($query) {
                     $query->whereNull('HP.Batal')
                         ->orWhere('HP.Batal', '');
-                })
-
-                ->when($tglAwal, function ($query) use ($tglAwal) {
-                    $query->whereDate(
-                        'HP.TglAccDirektur',
-                        '>=',
-                        $tglAwal
-                    );
-                })
-
-                ->when($tglAkhir, function ($query) use ($tglAkhir) {
-                    $query->whereDate(
-                        'HP.TglAccDirektur',
-                        '<=',
-                        $tglAkhir
-                    );
                 })
 
                 ->orderByDesc('HP.TglAccDirektur')
@@ -475,21 +551,31 @@ class ListSPSudahAccController extends Controller
                 ->values()
                 ->toArray();
 
+            // =====================================================
+            // AMBIL DETAIL BARANG DENGAN BATCH 1000 DATA
+            // =====================================================
+
             $detailBarang = collect();
 
             if (!empty($nomorSP)) {
-                $detailBarang = DB::connection('ConnSales')
-                    ->table('T_DetailPesanan')
-                    ->select(
-                        'IDSuratPesanan',
-                        'KodeBarang'
-                    )
-                    ->whereIn(
-                        'IDSuratPesanan',
-                        $nomorSP
-                    )
-                    ->orderBy('IDSuratPesanan')
-                    ->get();
+
+                foreach (array_chunk($nomorSP, 1000) as $index => $chunk) {
+
+                    $hasil = DB::connection('ConnSales')
+                        ->table('T_DetailPesanan')
+                        ->select(
+                            'IDSuratPesanan',
+                            'KodeBarang'
+                        )
+                        ->whereIn('IDSuratPesanan', $chunk)
+                        ->orderBy('IDSuratPesanan')
+                        ->get();
+
+                    $detailBarang = $detailBarang->concat($hasil);
+
+                }
+
+                $detailBarang = $detailBarang->values();
             }
 
             $kodeBarang = $detailBarang
@@ -506,17 +592,25 @@ class ListSPSudahAccController extends Controller
             $namaBarang = collect();
 
             if (!empty($kodeBarang)) {
-                $namaBarang = DB::connection('ConnPurchase')
-                    ->table('Y_BARANG')
-                    ->select('KD_BRG', 'NAMA_BRG')
-                    ->whereIn(DB::raw("LTRIM(RTRIM(KD_BRG))"), $kodeBarang)
-                    ->get()
-                    ->mapWithKeys(function ($item) {
-                        return [
-                            trim((string) $item->KD_BRG)
-                                => $item->NAMA_BRG
-                        ];
-                    });
+
+                foreach (array_chunk($kodeBarang, 1000) as $chunk) {
+
+                    $hasil = DB::connection('ConnPurchase')
+                        ->table('Y_BARANG')
+                        ->select('KD_BRG', 'NAMA_BRG')
+                        ->whereIn(
+                            DB::raw("LTRIM(RTRIM(KD_BRG))"),
+                            $chunk
+                        )
+                        ->get();
+
+                    foreach ($hasil as $item) {
+                        $namaBarang->put(
+                            trim((string) $item->KD_BRG),
+                            $item->NAMA_BRG
+                        );
+                    }
+                }
             }
 
 
@@ -652,14 +746,44 @@ class ListSPSudahAccController extends Controller
                 $item->KodeBarang = implode(', ', $detail['kode']);
                 $item->NamaBarang = implode(', ', $detail['nama']);
 
-                // Nama Manager
+               // =================================================
+                // USER ACC MANAGER
+                // =================================================
+
                 $keyManager = trim((string) $item->AccManager);
-                $item->NamaAccManager = $namaManager[$keyManager] ?? '-';
 
-                // Nama Direktur
-                $keyDirektur = trim((string) $item->AccDirektur);
-                $item->NamaAccDirektur = $namaDirektur[$keyDirektur] ?? '-';
+                $item->NamaAccManager =
+                    $namaManager[$keyManager] ?? '-';
 
+
+                // =================================================
+                // USER ACC DIREKTUR
+                // =================================================
+
+                $jenisSP = strtoupper(
+                    trim((string) ($item->JenisSP ?? ''))
+                );
+
+                $accDirekturKosong =
+                    trim((string) ($item->AccDirektur ?? '')) === '' &&
+                    trim((string) ($item->TglAccDirektur ?? '')) === '';
+
+                if ($jenisSP === 'L' || $accDirekturKosong) {
+
+                    $item->NamaAccDirektur = 'Tidak Perlu Acc';
+
+                } elseif (is_null($item->StatusSP)) {
+
+                    $item->NamaAccDirektur = 'By Sistem';
+
+                } else {
+
+                    $keyDirektur = trim((string) $item->AccDirektur);
+
+                    $item->NamaAccDirektur =
+                        $namaDirektur[$keyDirektur] ?? '-';
+
+                }
                 // Dokumentasi
                 $item->Dokumentasi =
                     !empty(trim((string) $item->Dokumentasi))
