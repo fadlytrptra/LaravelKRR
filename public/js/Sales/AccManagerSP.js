@@ -23,35 +23,42 @@ $(document).ready(function () {
 
     // Inisialisasi DataTable baru
     $("#table_SP").DataTable({
-        paging: false, // Nonaktifkan pagination
-        scrollY: "400px", // Tentukan tinggi scroll vertikal
+        paging: true,
+        scrollY: "500px", // Tentukan tinggi scroll vertikal
         scrollCollapse: true, // Collapse scroll saat data kurang dari tinggi yang ditentukan
-        searching: false, // Optional: nonaktifkan pencarian
-        info: false, // Optional: nonaktifkan informasi jumlah data
+        searching: true,
+        info: true,
         ordering: false, // Optional: nonaktifkan pengurutan
+        pageLength: 10,
+        lengthMenu: [
+            [10, 20, 50, 100],
+            [10, 20, 50, 100]
+        ],
     });
 
     btn_hapus.addEventListener("click", async function (event) {
         event.preventDefault();
+
         let no_spValue = rowDataArray[0].nomorSP;
-        var formData = new FormData(form_suratPesanan);
+
         if (rowDataArray.length == 1) {
             Swal.fire({
-                title: "Apakah anda yakin menghapus?",
+                title: "Apakah anda yakin membatalkan?",
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonText: "Ya",
                 cancelButtonText: "Tidak",
             }).then((result) => {
+
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: "/SuratPesananManager/" + no_spValue,
+                        url: "/SuratPesananManager",
                         type: "DELETE",
-                        data: formData,
                         data: {
                             _token: csrfToken,
                             no_spValue: no_spValue,
                         },
+
                         success: function (response) {
                             console.log(response);
 
@@ -63,30 +70,27 @@ $(document).ready(function () {
                                     showConfirmButton: true,
                                 }).then(() => {
                                     location.reload();
-                                    // document
-                                    //     .querySelectorAll("input")
-                                    //     .forEach((input) => (input.value = ""));
-                                    // $("#table_atas").DataTable().ajax.reload();
-                                    // idReferensi.value = response.IdReferensi;
-                                    // btn_proses.disabled = true;
-                                    // btn_batal.disabled = true;
-                                    // btn_isi.disabled = false;
-                                    // btn_koreksi.disabled = false;
-                                    // btn_hapus.disabled = false;
-                                    // btn_ok.click();
-                                });
-                            } else if (response.error) {
-                                Swal.fire({
-                                    icon: "info",
-                                    title: "Info!",
-                                    text: response.error,
-                                    showConfirmButton: false,
                                 });
                             }
                         },
+
                         error: function (xhr, status, error) {
-                            var err = eval("(" + xhr.responseText + ")");
-                            alert(err.Message);
+                            console.error(xhr.responseText);
+
+                            let message = "Terjadi kesalahan saat memproses permintaan.";
+
+                            if (xhr.responseJSON && xhr.responseJSON.error) {
+                                message = xhr.responseJSON.error;
+                            } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                                message = xhr.responseJSON.message;
+                            }
+
+                            Swal.fire({
+                                icon: "error",
+                                title: "Error!",
+                                text: message,
+                                showConfirmButton: true,
+                            });
                         },
                     });
                 }
@@ -388,6 +392,602 @@ $(document).ready(function () {
             return parts.join(".").replace(/\.?0+$/, "");
         }
     }
+    function formatTanggalPrint(tanggal) {
+        if (!tanggal) {
+            return "";
+        }
+
+        const date = new Date(tanggal);
+
+        if (isNaN(date.getTime())) {
+            return tanggal;
+        }
+
+        const dd = String(date.getDate()).padStart(2, "0");
+        const mm = String(date.getMonth() + 1).padStart(2, "0");
+        const yyyy = date.getFullYear();
+
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    // ======================================================
+    // FUNGSI TEMPLATE SURAT PESANAN EKSPOR
+    // ======================================================
+
+    function expSetText(id, value) {
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value ?? "";
+        }
+    }
+
+    function expEscape(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+    function expFormatText(value) {
+        return expEscape(value).replace(/\r\n|\r|\n/g, "<br>");
+    }
+
+    function expFormatInteger(value) {
+        const number = parseInt(value, 10) || 0;
+
+        return number.toLocaleString("id-ID");
+    }
+
+    function expFormatHargaSatuan(value) {
+        if (value === null || value === undefined || value === "") {
+            return "";
+        }
+
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return value;
+        }
+
+        return number.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function expFormatDate(value) {
+        if (!value) return "";
+
+        const date = new Date(value);
+
+        if (isNaN(date.getTime())) {
+            return value;
+        }
+
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const year = date.getFullYear();
+
+        return `${month}-${day}-${year}`;
+    }
+
+
+    // ======================================================
+    // OPEN MODAL SP EKSPOR
+    // ======================================================
+
+    function hapusPanelDokumentasi() {
+        $("#modalPrintSP")
+            .find(".view-dokumentasi-panel")
+            .remove();
+
+        $("#modalPrintSPEkspor")
+            .find(".view-dokumentasi-panel")
+            .remove();
+    }
+
+    function openModalPrintSPEkspor(idSuratPesanan, onReady = null, onError = null) {
+
+        hapusPanelDokumentasi();
+        // Reset data sebelumnya
+        const resetIds = [
+            "exp_no_spKolom",
+            "exp_no_piKolom",
+            "exp_no_poKolom",
+            "exp_tgl_pesanKolom",
+            "exp_nama_customerKolom",
+            "exp_alamat_kantorKolom",
+            "exp_destination_kolom",
+            "exp_remarks_quantityKolom",
+            "exp_remarks_packingKolom",
+            "exp_remarks_priceKolom",
+            "exp_destination_portKolom",
+            "exp_cargo_readyKolom"
+        ];
+
+        resetIds.forEach(id => expSetText(id, ""));
+
+        $("#exp_nama_penerimaOrderKolom").val("");
+        $("#exp_sales_ttdKolom").attr("src", "").hide();
+
+        $("#exp_item_conditionKolom").hide();
+
+        $("#table_sp_ekspor_body").html(`
+            <tr>
+                <td colspan="5" style="text-align:center;">
+                    Loading...
+                </td>
+            </tr>
+        `);
+
+        // Jangan ubah format nomor SP.
+            const params = new URLSearchParams({
+                idSuratPesanan: String(idSuratPesanan)
+            });
+
+            const url = `/SuratPesananManager/PrintSPEkspor?${params.toString()}`;
+            console.log("REQUEST SP EKSPOR:", url);
+
+            fetch(url).then(response => {
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data Surat Pesanan Ekspor.");
+                }
+
+                return response.json();
+            })
+            .then(data => {
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error("Data Surat Pesanan Ekspor tidak ditemukan.");
+                }
+
+                const header = data[0];
+
+                // ==================================================
+                // HEADER
+                // ==================================================
+
+                expSetText("exp_no_spKolom", "No. " + (header.NO_SP || ""));
+                expSetText("exp_no_piKolom", header.NO_PI || "");
+                expSetText("exp_no_poKolom", header.NO_PO || "");
+
+                expSetText(
+                    "exp_tgl_pesanKolom",
+                    expFormatDate(header.TGL_SP)
+                );
+
+                expSetText(
+                    "exp_nama_customerKolom",
+                    header.NamaCust || ""
+                );
+
+                expSetText(
+                    "exp_alamat_kantorKolom",
+                    header.Alamat || ""
+                );
+
+
+                // ==================================================
+                // DETAIL BARANG
+                // ==================================================
+
+                let html = "";
+                let grandTotalBarang = 0;
+                let satuanJmlOrder = "";
+
+                data.forEach((item, index) => {
+
+                    const qty = parseInt(item.JmlOrder, 10) || 0;
+
+                    grandTotalBarang += qty;
+
+                    satuanJmlOrder = item.Satuan == "LBR"
+                        ? "PCS"
+                        : (item.Satuan || "");
+
+                    const uraian = String(item.UraianPesanan || "");
+
+                    if (uraian.includes(" | ")) {
+
+                        const uraianArray = uraian
+                            .replace(/\r\n/g, "\n")
+                            .split(" | ");
+
+                        const ketQty =
+                            uraianArray.length > 6 && uraianArray[6] !== ""
+                                ? "(" + expEscape(uraianArray[6]) + ")"
+                                : "";
+
+                        // Cargo Ready
+                        expSetText(
+                            "exp_cargo_readyKolom",
+                            uraianArray[4] || ""
+                        );
+
+                        html += `
+                            <tr>
+                                <td>
+                                    ${expFormatText(uraianArray[5] || "")}
+                                </td>
+
+                                <td>
+                                    ${expFormatText(uraianArray[1] || "")}
+                                </td>
+
+                                <td>
+                                    ${expFormatText(uraianArray[3] || "")}
+                                    <br><br>
+                                    ${expFormatText(uraianArray[2] || "")}
+                                </td>
+
+                                <td style="text-align:center;">
+                                    ${expFormatInteger(qty)}
+                                    ${expEscape(satuanJmlOrder)}
+                                    ${ketQty ? "<br>" + ketQty : ""}
+                                </td>
+
+                                <td style="text-align:center;">
+                                    ${expEscape(item.KodeBarang || "")}
+                                </td>
+
+                                <td style="text-align:center; white-space:nowrap;">
+                                    ${expFormatHargaSatuan(item.HargaSatuan)}
+                                </td>
+                            </tr>
+                        `;
+
+                    } else {
+
+                        html += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>No Data</td>
+                                <td>No Data</td>
+                                <td style="text-align:center;">
+                                    ${expFormatInteger(qty)}
+                                    ${expEscape(satuanJmlOrder)}
+                                </td>
+                                <td style="text-align:center;">
+                                    ${expEscape(item.KodeBarang || "")}
+                                </td>
+                                <td style="text-align:center; white-space:nowrap;">
+                                    ${expFormatHargaSatuan(item.HargaSatuan)}
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+
+
+                // GRAND TOTAL
+                html += `
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td style="text-align:center;">
+                            <b>Grand Total</b>
+                        </td>
+                        <td style="text-align:center;">
+                            <b>
+                                ${expFormatInteger(grandTotalBarang)}
+                                ${expEscape(satuanJmlOrder)}
+                            </b>
+                        </td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                `;
+
+                $("#table_sp_ekspor_body").html(html);
+
+
+                // ==================================================
+                // KETERANGAN / REMARKS
+                // ==================================================
+
+                const keterangan = String(header.Ket || "");
+
+                if (keterangan.includes(" | ")) {
+
+                    const ketArray = keterangan
+                        .replace(/\r\n/g, "\n")
+                        .split(" | ");
+
+                    expSetText(
+                        "exp_remarks_quantityKolom",
+                        ketArray[2] || ""
+                    );
+
+                    expSetText(
+                        "exp_remarks_packingKolom",
+                        ketArray[3] || ""
+                    );
+
+                    expSetText(
+                        "exp_remarks_priceKolom",
+                        ketArray[4] || ""
+                    );
+
+                    expSetText(
+                        "exp_destination_portKolom",
+                        ketArray[5] || ""
+                    );
+
+                    expSetText(
+                        "exp_destination_kolom",
+                        ketArray[5] || ""
+                    );
+
+                } else {
+
+                    expSetText("exp_remarks_quantityKolom", "No Data");
+                    expSetText("exp_remarks_packingKolom", "No Data");
+                    expSetText("exp_remarks_priceKolom", "No Data");
+                    expSetText("exp_cargo_readyKolom", "No Data");
+                    expSetText("exp_destination_portKolom", "No Data");
+                    expSetText("exp_destination_kolom", "No Data");
+                }
+
+                // ==================================================
+                // PENERIMA ORDER DAN TANDA TANGAN SALES
+                // ==================================================
+
+                $("#exp_nama_penerimaOrderKolom").val(
+                    header.NamaSales || ""
+                );
+
+                $("#exp_sales_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                if (header.FotoTtdSales) {
+                    $("#exp_sales_ttdKolom")
+                        .attr("src", header.FotoTtdSales)
+                        .show();
+                }
+
+
+                // ==================================================
+                // CONDITION
+                // ==================================================
+
+                const jenisBarang = String(header.IDJnsBrg || "").trim();
+
+                if (["BBE", "WBE", "WBN", "BBN"].includes(jenisBarang)) {
+                    $("#exp_item_conditionKolom").show();
+                } else {
+                    $("#exp_item_conditionKolom").hide();
+                }
+
+                // Tampilkan modal setelah seluruh data SP selesai diisi
+                $("#modalPrintSPEkspor").modal("show");
+
+                // Beritahu pemanggil bahwa template SP sudah siap
+                if (typeof onReady === "function") {
+                    onReady("#modalPrintSPEkspor");
+                }
+
+            })
+            .catch(error => {
+                console.error("PRINT SP EKSPOR ERROR:", error);
+
+                $("#modalPrintSPEkspor").modal("hide");
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal",
+                    text: error.message
+                });
+
+                if (typeof onError === "function") {
+                    onError(error);
+                }
+            });
+    }
+
+    window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null) {
+        hapusPanelDokumentasi();
+        console.log("PRINT SP ID:", idSuratPesanan);
+
+        // Reset
+        $("#nomor_spSpan").text("No.");
+        $("#no_poKolom").text("");
+        $("#tgl_poKolom").text("");
+        $("#tgl_pesanKolom").text("");
+        $("#nama_customerKolom").text("");
+        $("#alamat_kantorKolom").text("");
+        $("#alamat_kirimKolom").text("");
+        $("#jenis_bayarKolom").text("");
+        $("#syarat_bayarKolom").text("");
+        $("#rencana_kirimKolom").text("");
+        $("#keterangan_kolom").text("");
+        $("#sales_ttdKolom")
+            .attr("src", "")
+            .hide();
+
+        $("#nama_salesKolom").text("");
+
+        $("#table_sp_print_body").html(`
+            <tr>
+                <td colspan="4" style="text-align:center;">
+                    Loading
+                </td>
+            </tr>
+        `);
+
+       // $("#modalPrintSP").modal("show");
+
+
+        $.ajax({
+            url: "/SuratPesananManager/PrintSP",
+            type: "GET",
+            data: {
+                idSuratPesanan: idSuratPesanan
+            },
+            dataType: "json",
+            success: function (response) {
+
+                console.log("PRINT SP RESPONSE:", response);
+
+                if (!response.success) {
+                    $("#modalPrintSP").modal("hide");
+
+                    const error = new Error(response.message || "Data Surat Pesanan tidak ditemukan.");
+                    Swal.fire({
+                        icon: "error",
+                        title: "Error",
+                        text: error.message
+                    });
+
+                    if (typeof onError === "function") {
+                        onError(error);
+                    }
+
+                    return;
+                }
+
+
+                const header = response.header;
+
+                // ==================================================
+                // CEK JENIS SURAT PESANAN
+                // ==================================================
+
+                if (String(header.JenisSP || "").trim().toUpperCase() === "E") {
+                    openModalPrintSPEkspor(
+                        idSuratPesanan,
+                        onReady,
+                        onError
+                    );
+
+                    return;
+                }
+
+                // ==================================================
+                // LANJUTKAN TEMPLATE LOKAL
+                // ==================================================
+
+                // $("#modalPrintSP").modal("show");
+
+                const customer = response.customer;
+                const details = response.details || [];
+                const sales = response.sales;
+
+
+                // =================================================
+                // HEADER
+                // =================================================
+                $("#nomor_spSpan").text("No. " + (header.IDSuratPesanan || ""));
+                $("#no_poKolom").text(header.NO_PO || "");
+                $("#tgl_poKolom").text(formatTanggalPrint(header.Tgl_PO));
+                $("#tgl_pesanKolom").text(formatTanggalPrint(header.Tgl_Pesan));
+                $("#nama_customerKolom").text(customer?.NamaCust || header.NamaCust || "");
+                $("#alamat_kantorKolom").text(customer?.Alamat || "");
+                $("#alamat_kirimKolom").text(customer?.AlamatKirim || "");
+                $("#jenis_bayarKolom").text(header.NamaPembayaran || "");
+                $("#syarat_bayarKolom").text(header.SyaratBayar || "");
+                $("#keterangan_kolom").text(header.Ket || "");
+
+                // =====================================================
+                // SALES
+                // =====================================================
+                $("#nama_salesKolom").text(header.NamaSales || "");
+                $("#sales_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                if (sales && sales.FotoTtd) {
+                    $("#sales_ttdKolom")
+                        .attr("src", sales.FotoTtd)
+                        .show();
+                }
+
+
+                // =================================================
+                // DETAIL BARANG
+                // =================================================
+                let html = "";
+
+                if (details.length === 0) {
+                    html = `
+                        <tr>
+                            <td colspan="4" style="text-align:center;">
+                                Tidak ada detail barang
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    details.forEach(function (item, index) {
+                        html += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>
+                                    <b>${item.JnsBarang ?? ""}</b><br>
+                                    ${item.NamaType ?? ""}
+                                </td>
+                                <td>${item.KodeBarang ?? ""}</td>
+                                <td>${item.JmlOrder ?? ""}
+                                    ${item.Satuan || ""}
+                                </td>
+                                <td style="text-align:left;">
+                                    ${Number(item.HargaSatuan || 0).toLocaleString('en-US', {
+                                        minimumFractionDigits: 5,
+                                        maximumFractionDigits: 5
+                                    })}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                $("#table_sp_print_body").html(html);
+
+                // =================================================
+                // RENCANA KIRIM
+                // =================================================
+                if (details.length > 0) {
+                    const tanggal = new Date(details[0].TglRencanaKirim);
+                    const bulan = String(tanggal.getMonth() + 1).padStart(2, "0");
+                    const hari = String(tanggal.getDate()).padStart(2, "0");
+                    const tahun = tanggal.getFullYear();
+
+                    $("#rencana_kirimKolom").text(
+                        `${bulan}-${hari}-${tahun}`
+                    );
+
+                    $("#modalPrintSP").modal("show");
+
+                    // Callback untuk menambahkan dokumentasi
+                    if (typeof onReady === "function") {
+                        onReady("#modalPrintSP");
+                    }
+                }
+            },
+
+            error: function (xhr) {
+
+                console.error(
+                    "PRINT SP ERROR:",
+                    xhr.status,
+                    xhr.responseText
+                );
+
+                $("#modalPrintSP").modal("hide");
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: "Gagal mengambil data Surat Pesanan."
+                });
+            }
+        });
+    };
 
     //#endregion
 
@@ -2747,3 +3347,365 @@ $("#table_SP tbody").on("change", 'input[name="selected[]"]', function () {
     // Menampilkan rowDataArray di console
     console.log(rowDataArray);
 });
+
+
+$(document).on("click", ".DetailSP", function () {
+    const idSuratPesanan = $(this).data("id");
+    openModalPrintSP(idSuratPesanan);
+});
+
+$("#btnPrintSP").on("click", function () {
+
+    const printContent = document.getElementById("contoh_printDiv").innerHTML;
+    const printWindow = window.open("", "_blank");
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+
+            <meta charset="UTF-8">
+
+            <title>Surat Pesanan</title>
+
+            <link rel="stylesheet"
+                  href="{{ asset('css/cetakSP.css') }}">
+
+            <link rel="stylesheet"
+                  href="{{ asset('css/cetak-sppdf.css') }}">
+
+            <style>
+                body {
+                    margin: 0;
+                    padding: 10px;
+                    background: white;
+                }
+
+                #sales_ttdKolom,
+                #manager_ttdKolom,
+                #direktur_ttdKolom {
+                    display: block !important;
+                    width: 200px !important;
+                    height: 95px !important;
+                    max-width: 200px !important;
+                    max-height: 95px !important;
+                    object-fit: contain !important;
+                }
+
+                #sales_ttdKolom {
+                    transform: translate(15px, -25px) !important;
+                }
+
+                #manager_ttdKolom {
+                    transform: translate(-3px, -40px) !important;
+                }
+
+                #direktur_ttdKolom {
+                    transform: none !important;
+                }
+
+                .sales-ttd-wrapper,
+                .manager-ttd-wrapper,
+                .direktur-ttd-wrapper {
+                    width: 100%;
+                    height: 90px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: flex-end;
+                    position: relative;
+                }
+
+                #nama_salesKolom,
+                #manager_namaKolom,
+                #direktur_namaKolom {
+                    display: block !important;
+                    text-align: center;
+                    text-decoration: underline;
+                    white-space: nowrap;
+                    font-weight: bold;
+                }
+
+                @media print {
+
+                    body {
+                        padding: 0;
+                    }
+
+                    #sales_ttdKolom,
+                    #manager_ttdKolom,
+                    #direktur_ttdKolom {
+                        display: block !important;
+                        visibility: visible !important;
+                    }
+
+                }
+
+            </style>
+        </head>
+
+        <body>
+            <div id="print-area">
+                ${printContent}
+            </div>
+
+            <script>
+                window.onload = function () {
+                    window.print();
+
+                    window.onafterprint = function () {
+                        window.close();
+                    };
+                };
+            <\/script>
+
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+});
+
+$(document).on("click", "#btnClosePrintSP", function () {
+    $("#modalPrintSP").modal("hide");
+});
+
+$(document).on("click", "#btnTutupPrintSP", function () {
+    $("#modalPrintSP").modal("hide");
+});
+
+// ======================================================
+// PRINT SURAT PESANAN EKSPOR
+// ======================================================
+
+$(document).on("click", "#btnPrintSPEkspor", function () {
+
+    const printContent = document.getElementById(
+        "contoh_printDivEkspor"
+    ).outerHTML;
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        Swal.fire({
+            icon: "warning",
+            title: "Popup diblokir",
+            text: "Izinkan popup pada browser untuk mencetak Surat Pesanan."
+        });
+
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+
+            <title>Surat Pesanan Ekspor</title>
+
+            <link rel="stylesheet"
+                href="{{ asset('css/cetakSPEksporModal.css') }}">
+
+            <style>
+                body {
+                    margin: 0;
+                    padding: 10px;
+                    background: white;
+                }
+            </style>
+        </head>
+
+        <body>
+
+            ${printContent}
+
+            <script>
+                window.onload = function () {
+
+                    window.onafterprint = function () {
+                        window.close();
+                    };
+
+                    window.focus();
+                    window.print();
+                };
+            <\/script>
+
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+});
+
+
+
+function renderDokumentasi(files, modalSelector) {
+
+    const $modalBody = $(`${modalSelector} .modal-body`);
+
+    // Hapus dokumentasi sebelumnya
+    $modalBody.find(".view-dokumentasi-panel").remove();
+
+    if (!Array.isArray(files) || files.length === 0) {
+        return;
+    }
+
+    // Buat panel dokumentasi
+    const $panel = $("<div>", {
+        class: "view-dokumentasi-panel"
+    });
+
+    // Judul dokumentasi
+    const $title = $("<div>", {
+        class: "view-dokumentasi-title"
+    }).text("Dokumentasi Surat Pesanan");
+
+    $panel.append($title);
+
+    files.forEach(function (file, index) {
+
+        if (!file || !file.data || !file.mime) {
+            return;
+        }
+
+        const mime = String(file.mime).toLowerCase();
+
+        const $item = $("<div>", {
+            class: "view-dokumentasi-item"
+        });
+
+        // =========================================
+        // FILE PDF
+        // =========================================
+
+        if (mime === "application/pdf") {
+
+            const $iframe = $("<iframe>", {
+                title: `Dokumentasi ${index + 1}`,
+                loading: "lazy"
+            });
+
+            $iframe.attr("src", file.data);
+
+            $item.append($iframe);
+
+        }
+
+        // =========================================
+        // FILE GAMBAR
+        // =========================================
+
+        else if (mime.startsWith("image/")) {
+
+            const $image = $("<img>", {
+                alt: `Dokumentasi ${index + 1}`,
+                loading: "lazy"
+            });
+
+            $image.attr("src", file.data);
+
+            $item.append($image);
+
+        }
+
+        else {
+            return;
+        }
+
+        $panel.append($item);
+    });
+
+    // Tambahkan setelah template SP
+    $modalBody.append($panel);
+
+    // Kembalikan posisi scroll ke atas
+    $modalBody.scrollTop(0);
+}
+
+
+// ======================================================
+// VIEW SP + DOKUMENTASI
+// ======================================================
+
+$(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function () {
+    const idSuratPesanan = String(
+        $(this).data("id") || ""
+    ).trim();
+
+    const button = $(this);
+
+    if (!idSuratPesanan) return;
+
+    button.prop("disabled", true);
+
+    $(".view-dokumentasi-panel").remove();
+
+    $.ajax({
+        url: "/SuratPesananManager/viewDokumentasi/" +
+            encodeURIComponent(idSuratPesanan),
+        type: "GET",
+        dataType: "json",
+
+        success: function (response) {
+            if (!response.success || !response.files?.length) {
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal",
+                    text: response.message ||
+                        "Dokumentasi tidak ditemukan."
+                });
+
+                button.prop("disabled", false);
+                return;
+            }
+
+            // Cetak SP sekaligus menentukan jenis Lokal/Ekspor
+            openModalPrintSP(
+                idSuratPesanan,
+
+                // SP selesai dimuat
+                function (modalSelector) {
+
+                    renderDokumentasi(
+                        response.files,
+                        modalSelector
+                    );
+
+                    button.prop("disabled", false);
+                },
+
+                // Jika gagal
+                function () {
+                    button.prop("disabled", false);
+                }
+            );
+        },
+
+        error: function (xhr) {
+            console.error(xhr.responseText);
+            Swal.fire({
+                icon: "error",
+                title: "Gagal",
+                text: xhr.responseJSON?.message ||
+                    "Gagal mengambil dokumentasi."
+            });
+
+            button.prop("disabled", false);
+        }
+    });
+});
+
+$("#modalPrintSP, #modalPrintSPEkspor").on("hidden.bs.modal", function () {
+    $(this)
+        .find(".view-dokumentasi-panel")
+        .remove();
+});
+
+// TUTUP MODAL EKSPOR
+$(document).on("click", "#btnClosePrintSPEkspor, #btnTutupPrintSPEkspor", function () {
+        $("#modalPrintSPEkspor").modal("hide");
+    }
+);

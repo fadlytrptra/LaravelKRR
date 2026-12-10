@@ -188,22 +188,76 @@
                                         <td></td>
                                         <td></td>
                                         <td></td>
-                                        <td>
-
-                                        </td>
+                                        <td></td>
                                     </tr>
-                                    <tr>
-                                        <th style="border: none !important;text-align: center;text-decoration: underline;vertical-align:bottom;padding-bottom: 20px;white-space: nowrap"
-                                            id="nama_salesKolom">
-                                            ADAM CHRISTIANTO</th>
+                                    <tr style="height: 125px !important;">
+                                        <th style="
+                                            border: none !important;
+                                            text-align: center;
+                                            vertical-align: bottom;
+                                            padding-bottom: 20px;
+                                            white-space: nowrap;
+                                        ">
+                                            <div class="sales-ttd-wrapper">
+
+                                                <img
+                                                    id="sales_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Sales"
+                                                >
+
+                                                <span id="nama_salesKolom">
+                                                    ADAM CHRISTIANTO
+                                                </span>
+
+                                            </div>
+                                        </th>
                                         <th style="border: none !important;text-align: center"></th>
                                         <th
-                                            style="border: none !important;text-align: center;vertical-align:bottom;padding-bottom: 20px;">
-                                            ______________________</th>
+                                            style="
+                                                border: none !important;
+                                                text-align: center;
+                                                vertical-align: bottom;
+                                                padding-bottom: 20px;
+                                            "
+                                        >
+                                            <div class="manager-ttd-wrapper">
+
+                                                <img
+                                                    id="manager_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Manager"
+                                                >
+
+                                                <span id="manager_namaKolom">
+                                                    ______________________
+                                                </span>
+
+                                            </div>
+                                        </th>
                                         <th style="border: none !important;text-align: center"></th>
                                         <th
-                                            style="border: none !important;text-align: center;vertical-align:bottom;padding-bottom: 20px;">
-                                            _______________________</th>
+                                            style="
+                                                border: none !important;
+                                                text-align: center;
+                                                vertical-align: bottom;
+                                                padding-bottom: 20px;
+                                            "
+                                        >
+                                            <div class="direktur-ttd-wrapper">
+
+                                                <img
+                                                    id="direktur_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Direktur"
+                                                >
+
+                                                <span id="direktur_namaKolom">
+                                                    _______________________
+                                                </span>
+
+                                            </div>
+                                        </th>
                                         <th style="border: none !important;text-align: center"></th>
                                         <th
                                             style="border: none !important;text-align: center;vertical-align:bottom;padding-bottom: 20px;">

@@ -441,14 +441,12 @@ jQuery(function ($) {
                     nilai_tagihan.value = numeral(data[0].NilaiTagihan).format(
                         "0,0.00",
                     );
-                    nilai_akhir.value = numeral(data[0].Nilai_Penagihan).format(
-                        "0,0.00",
-                    );
+                    nilai_akhir.value = "";
                     // total_detailPenagihan.value = numeral(
                     //     data[0].NilaiTagihan,
                     // ).format("0,0.00");
                 }
-                tampilDetailPO(id_penagihanSupplier.value);
+                tampilDetailPO();
             },
             error: function () {
                 Swal.fire({
@@ -460,7 +458,7 @@ jQuery(function ($) {
         });
     }
 
-    function tampilDetailPO(idInvSupp) {
+    function tampilDetailPO() {
         $.ajax({
             url: "/Kencana/MaintenancePenagihanKencana/getDetailPO",
             method: "GET",
@@ -469,12 +467,13 @@ jQuery(function ($) {
                 idPenagihan: id_penagihan.value,
             },
             dataType: "json",
+
             success: function (data) {
-                if (!data) {
+                if (!Array.isArray(data)) {
                     Swal.fire({
                         icon: "error",
                         title: "Error",
-                        text: "Fetching detail PO failed",
+                        text: data?.error || "Fetching detail PO failed",
                     });
                     return;
                 }
@@ -483,28 +482,34 @@ jQuery(function ($) {
 
                 data.forEach((item) => {
                     table_detailSPPB.row.add([
-                        item.Id_Divisi,
-                        item.No_SPPB,
-                        moment(item.Tgl_Faktur).format("MM-DD-YYYY"),
+                        item.Id_Divisi ?? "-",
+                        item.No_SPPB ?? "-",
 
-                        // Gunakan Invoice Supplier dari header
-                        idInvSupp || "-",
+                        item.Tgl_Faktur
+                            ? moment(item.Tgl_Faktur).format("MM-DD-YYYY")
+                            : "-",
+
+                        // No. Nota dari YTERIMA.Faktur
+                        item.No_Nota || "Tidak Ada",
 
                         numeral(item.Hrg_Terbayar).format("0,0.00"),
-                        item.No_SuratJalan,
+
+                        item.No_SuratJalan ?? "-",
                     ]);
                 });
 
-                // Hitung total dari seluruh Nilai Nota pada tabel detail
+                // Hitung total nilai nota
                 const totalDetail = data.reduce((total, item) => {
                     return total + (Number(item.Hrg_Terbayar) || 0);
                 }, 0);
 
-                // Tampilkan total detail penagihan
-                total_detailPenagihan.value = numeral(totalDetail).format("0,0.00");
+                total_detailPenagihan.value = numeral(totalDetail).format(
+                    "0,0.00"
+                );
 
                 table_detailSPPB.draw();
             },
+
             error: function (xhr) {
                 console.error(xhr.responseText);
 
@@ -516,6 +521,7 @@ jQuery(function ($) {
             },
         });
     }
+
 
 
     function tampilDetailPajak() {
@@ -568,21 +574,50 @@ jQuery(function ($) {
     }
 
     function hitungHargaPPN() {
-        let pajak_hargaMurniValue = numeral(pajak_hargaMurni.value).value();
-        pajak_hargaMurni.value = numeral(pajak_hargaMurniValue).format(
-            "0,0.0000",
-        );
-        let pajak_nilaiPajakValue = numeral(pajak_nilaiPajak.value).value();
-        if (pajak_nilaiPajakValue > 100) {
-            pajak_nilaiPajakValue = 100;
+        const hargaMurni = numeral(pajak_hargaMurni.value).value();
+        const nilaiPajak = numeral(pajak_nilaiPajak.value).value();
+
+        if (
+            hargaMurni === null ||
+            !Number.isFinite(hargaMurni) ||
+            hargaMurni <= 0 ||
+            nilaiPajak === null ||
+            !Number.isFinite(nilaiPajak) ||
+            nilaiPajak < 0 ||
+            nilaiPajak > 100
+        ) {
+            pajak_hargaPPN.value = "";
+            return false;
         }
-        pajak_nilaiPajak.value = numeral(pajak_nilaiPajakValue).format(
-            "0,0.00",
-        );
-        pajak_hargaPPN.value = numeral(
-            (pajak_hargaMurniValue * pajak_nilaiPajakValue) / 100,
-        ).format("0,0.0000");
+
+        // Hitung Harga PPN tanpa mengubah input Pajak (%)
+        const hargaPPN = (hargaMurni * nilaiPajak) / 100;
+
+        pajak_hargaPPN.value = numeral(hargaPPN).format("0,0.0000");
+
+        return true;
     }
+
+
+    // Harga Murni
+    pajak_hargaMurni.addEventListener("input", function () {
+        hitungHargaPPN();
+    });
+
+    // Pajak (%)
+    pajak_nilaiPajak.addEventListener("input", function () {
+        hitungHargaPPN();
+    });
+
+    // Format hanya setelah selesai mengetik
+    pajak_nilaiPajak.addEventListener("blur", function () {
+        const nilai = numeral(this.value).value();
+
+        if (nilai !== null && nilai >= 0 && nilai <= 100) {
+            this.value = numeral(nilai).format("0.00");
+        }
+    });
+
 
     // fungsi swal select pake arrow
     function handleTableKeydown(e, tableId) {
@@ -1631,18 +1666,52 @@ jQuery(function ($) {
     });
 
     pajak_buttonSimpan.addEventListener("click", function (e) {
-        if (pajak_hargaMurni.value < 1) {
+        e.preventDefault();
+
+        // WAJIB hitung ulang sebelum menyimpan
+        const hasilHitung = hitungHargaPPN();
+
+        if (!hasilHitung) {
             Swal.fire({
                 icon: "error",
                 title: "Error",
-                showConfirmButton: false,
-                timer: 1000,
-                text: "Nilai faktur tidak boleh 0",
-                returnFocus: false,
+                text: "Harga Murni dan Pajak (%) harus diisi dengan benar.",
             });
-            pajak_hargaMurni.focus();
             return;
         }
+
+        const hargaMurni = numeral(pajak_hargaMurni.value).value();
+        const nilaiPajak = numeral(pajak_nilaiPajak.value).value();
+        const hargaPPN = numeral(pajak_hargaPPN.value).value();
+        const kursPajak = numeral(pajak_kursPajak.value).value();
+
+        if (!kursPajak || kursPajak <= 0) {
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Kurs harus lebih besar dari 0.",
+            });
+            pajak_kursPajak.focus();
+            return;
+        }
+
+        if (!pajak_nomorFaktur.value.trim()) {
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Nomor Faktur harus diisi.",
+            });
+            pajak_nomorFaktur.focus();
+            return;
+        }
+
+        console.log("DATA FAKTUR PAJAK:", {
+            hargaMurni: hargaMurni,
+            nilaiPajak: nilaiPajak,
+            hargaPPN: hargaPPN,
+            kursPajak: kursPajak,
+        });
+
         $.ajax({
             url: "/Kencana/MaintenancePenagihanKencana",
             method: "POST",
@@ -1653,49 +1722,48 @@ jQuery(function ($) {
                     : "insertDataPajak",
                 idDetailFakturPajak: pajak_idDetail.value,
                 nomorFaktur: pajak_nomorFaktur.value,
-                hargaMurni: numeral(pajak_hargaMurni.value).value(),
-                nilaiPajak: numeral(pajak_nilaiPajak.value).value(),
-                hargaPPN: numeral(pajak_hargaPPN.value).value(),
-                kursPajak: numeral(pajak_kursPajak.value).value(),
+                hargaMurni: hargaMurni,
+                nilaiPajak: nilaiPajak,
+                hargaPPN: hargaPPN,
+                kursPajak: kursPajak,
                 idPenagihan: id_penagihan.value,
             },
             dataType: "json",
+
             success: function (data) {
-                if (!data) {
+                if (data && data.success) {
+                    Swal.fire({
+                        icon: "success",
+                        title: "Success",
+                        showConfirmButton: false,
+                        timer: 1000,
+                        text: data.success,
+                    }).then(() => {
+                        $("#modalTTPajak").modal("hide");
+                    });
+
+                    tampilDetailPajak();
+                } else {
                     Swal.fire({
                         icon: "error",
                         title: "Error",
-                        showConfirmButton: false,
-                        timer: 1000,
-                        text: "Post data Faktur Pajak failed ",
-                        returnFocus: false,
+                        text: data?.error || "Gagal menyimpan Faktur Pajak.",
                     });
-                } else {
-                    if (data.success) {
-                        Swal.fire({
-                            icon: "success",
-                            title: "Success",
-                            showConfirmButton: false,
-                            timer: 1000,
-                            text: data.success,
-                            returnFocus: false,
-                        });
-                        $("#modalTTPajak").modal("hide");
-                        tampilDetailPajak();
-                    } else {
-                        console.error(data);
-                    }
                 }
             },
-            error: function () {
+
+            error: function (xhr) {
+                console.error(xhr.responseText);
+
                 Swal.fire({
                     icon: "error",
                     title: "Error",
-                    text: "Failed to post Faktur Pajak.",
+                    text: "Failed to save Faktur Pajak.",
                 });
             },
         });
     });
+
 
     sppb_nomorSPPB.addEventListener("keypress", function (e) {
         if (e.key == "Enter") {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sales\Transaksi\SuratPesanan;
 
 use App\Models\Sales\SuratPesanan;
 use Illuminate\Http\Request;
+use ZipArchive;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,106 +32,246 @@ class SuratPesananController extends Controller
     //get data SP dengan parameter sudah ACC manager, AKTIF dan Belum LUNAS.
     function splokal(Request $request)
     {
-        // dd($request->all());
         $columns = array(
-            0 => 'IDSuratPesanan',
-            1 => 'NamaCust',
-            2 => 'Tgl_Pesan'
+            0 => 'T_HeaderPesanan.IDSuratPesanan',
+            1 => 'T_Customer.NamaCust',
+            2 => 'T_HeaderPesanan.Tgl_Pesan',
+            3 => 'T_Status_SP.Status'
         );
-
-        $totalData = DB::connection('ConnSales')
-            ->table('T_HeaderPesanan')
-            ->select('IDSuratPesanan', 'Tgl_Pesan', 'NamaCust')
-            ->leftJoin('T_Customer', 'T_HeaderPesanan.IDCust', '=', 'T_Customer.IDCust')
-            ->where('IDJnsSuratPesanan', '=', 1)
-            ->where('Aktive', '=', 'Y')
-            ->whereNull('Deleted')
-            ->whereNotNull('AccManager')
-            ->count();
-
-        $totalFiltered = $totalData;
 
         $limit = $request->input('length');
         $start = $request->input('start');
-        $order = $columns[$request->input('order.0.column')];
-        $dir = $request->input('order.0.dir');
+        $orderColumn = $request->input('order.0.column', 0);
+        $order = $columns[$orderColumn] ?? 'T_HeaderPesanan.IDSuratPesanan';
+        $dir = $request->input('order.0.dir', 'asc');
+        $status = $request->input('status');
+        $search = $request->input('search.value');
+        $jenisStore = $request->input('jenisStore');
+        $baseQuery = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->leftJoin('T_Customer', 'T_HeaderPesanan.IDCust', '=', 'T_Customer.IDCust')
+            ->leftJoin('T_Status_SP', 'T_HeaderPesanan.StatusSP', '=', 'T_Status_SP.KdStatus')
+            ->where('T_HeaderPesanan.IDJnsSuratPesanan', '=', 1)
+            ->where('T_HeaderPesanan.Aktive', '=', 'Y');
+            // ->whereNull('T_HeaderPesanan.Deleted');
 
-        if (empty($request->input('search.value'))) {
-            $sp = DB::connection('ConnSales')
-                ->table('T_HeaderPesanan')
-                ->select('IDSuratPesanan', 'Tgl_Pesan', 'NamaCust')
-                ->leftJoin('T_Customer', 'T_HeaderPesanan.IDCust', '=', 'T_Customer.IDCust')
-                ->where('IDJnsSuratPesanan', '=', 1)
-                ->where('Aktive', '=', 'Y')
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->offset($start)
-                ->limit($limit)
-                ->orderBy($order, $dir)
-                ->get();
-        } else {
-            $search = $request->input('search.value');
-            $sp = DB::connection('ConnSales')
-                ->table('T_HeaderPesanan')
-                ->select('IDSuratPesanan', 'Tgl_Pesan', 'NamaCust')
-                ->leftJoin('T_Customer', 'T_HeaderPesanan.IDCust', '=', 'T_Customer.IDCust')
-                ->where('IDJnsSuratPesanan', '=', 1)
-                ->where('Aktive', '=', 'Y')
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->where('IDSuratPesanan', 'LIKE', "%{$search}%")
-                ->orWhere('Tgl_Pesan', 'LIKE', "%{$search}%")
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->orWhere('NamaCust', 'LIKE', "%{$search}%")
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->offset($start)
-                ->limit($limit)
-                ->orderBy($order, $dir)
-                ->get();
-
-            $totalFiltered = DB::connection('ConnSales')
-                ->table('T_HeaderPesanan')
-                ->select('IDSuratPesanan', 'Tgl_Pesan', 'NamaCust')
-                ->leftJoin('T_Customer', 'T_HeaderPesanan.IDCust', '=', 'T_Customer.IDCust')
-                ->where('IDJnsSuratPesanan', '=', 1)
-                ->where('Aktive', '=', 'Y')
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->where('IDSuratPesanan', 'LIKE', "%{$search}%")
-                ->orWhere('Tgl_Pesan', 'LIKE', "%{$search}%")
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->orWhere('NamaCust', 'LIKE', "%{$search}%")
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->count();
+        if (in_array((string) $status, ['1', '2', '3', '4', '5'], true)) {
+            $baseQuery->where(
+                'T_HeaderPesanan.StatusSP',
+                '=',
+                (int) $status
+            );
         }
 
-        $data = array();
-        if (!empty($sp)) {
-            foreach ($sp as $datasp) {
-                $nestedData['IDSuratPesanan'] = $datasp->IDSuratPesanan;
-                $nestedData['NamaCust'] = $datasp->NamaCust;
-                $nestedData['Tgl_Pesan'] = substr($datasp->Tgl_Pesan, 0, 10);
-                if (strstr($datasp->IDSuratPesanan, '/')) {
-                    $no_spValue = str_replace('/', '.', $datasp->IDSuratPesanan);
-                } else {
-                    $no_spValue = $datasp->IDSuratPesanan;
-                }
-                $csrfToken = Session::get('_token');
-                $nestedData['Actions'] = "<button class=\"btn btn-sm btn-success\" id=\"btn_copy\" style=\"width: 110px\" data-nosp=\"" . $no_spValue . "\">&#128196; Copy SP</button>
-                                        <br>
-                                        <button class=\"btn btn-sm btn-info\" id=\"btn_penyesuaian\" style=\"width: 110px\" data-nosp=\"" . $no_spValue . "\">&#x270E; Penyesuaian</button>
-                                        <br>
-                                        <form onsubmit=\"return confirm('Apakah Anda Yakin ?');\" action=\"/batalsplokal/" . $no_spValue . "\" method=\"POST\" enctype=\"multipart/form-data\">
-                                            <button type=\"submit\" style=\"width: 110px\" class=\"btn btn-sm btn-danger\"><span>&#x1F5D1;</span> Batal SP</button>
-                                            <input type=\"hidden\" name=\"_token\" value=\"" . $csrfToken . "\">
-                                        </form>";
-
-                $data[] = $nestedData;
+        // =====================================================
+        // EXPORT EXCEL
+        // =====================================================
+        if ($jenisStore === 'exportToExcel') {
+            if (!empty($search)) {
+                $baseQuery->where(function ($query) use ($search) {
+                    $query->where('T_HeaderPesanan.IDSuratPesanan', 'LIKE', "%{$search}%")
+                    ->orWhere('T_HeaderPesanan.Tgl_Pesan', 'LIKE', "%{$search}%")
+                    ->orWhere('T_Customer.NamaCust', 'LIKE', "%{$search}%")
+                    ->orWhere('T_Status_SP.Status', 'LIKE', "%{$search}%");
+                });
             }
+
+            $data = $baseQuery
+                ->select(
+                    'T_HeaderPesanan.IDSuratPesanan',
+                    'T_HeaderPesanan.Tgl_Pesan',
+                    'T_Customer.NamaCust',
+                    'T_Status_SP.Status'
+                )
+                ->orderBy(
+                    'T_HeaderPesanan.IDSuratPesanan',
+                    'asc'
+                )
+                ->get();
+
+            return response()->json([
+                'data' => $data->values()
+            ]);
+        }
+
+        $totalData = (clone $baseQuery)->count(
+            'T_HeaderPesanan.IDSuratPesanan'
+        );
+
+        if (!empty($search)) {
+            $searchQuery = clone $baseQuery;
+            $searchQuery->where(function ($query) use ($search) {
+                $query->where('T_HeaderPesanan.IDSuratPesanan', 'LIKE', "%{$search}%")
+                ->orWhere('T_HeaderPesanan.Tgl_Pesan','LIKE',"%{$search}%")
+                ->orWhere('T_Customer.NamaCust','LIKE',"%{$search}%")
+                ->orWhere('T_Status_SP.Status','LIKE',"%{$search}%");
+            });
+
+            $totalFiltered = (clone $searchQuery)->count(
+                'T_HeaderPesanan.IDSuratPesanan'
+            );
+
+            $sp = $searchQuery
+                ->select(
+                    'T_HeaderPesanan.IDSuratPesanan',
+                    'T_HeaderPesanan.Tgl_Pesan',
+                    'T_HeaderPesanan.StatusSP',
+                    'T_Customer.NamaCust',
+                    'T_Status_SP.Status'
+                )
+                ->offset($start)
+                ->limit($limit)
+                ->orderBy($order, $dir)
+                ->get();
+
+        } else {
+            $totalFiltered = $totalData;
+            $sp = (clone $baseQuery)
+                ->select(
+                    'T_HeaderPesanan.IDSuratPesanan',
+                    'T_HeaderPesanan.Tgl_Pesan',
+                    'T_HeaderPesanan.StatusSP',
+                    'T_Customer.NamaCust',
+                    'T_Status_SP.Status'
+                )
+                ->offset($start)
+                ->limit($limit)
+                ->orderBy($order, $dir)
+                ->get();
+        }
+
+
+        $data = array();
+
+        foreach ($sp as $datasp) {
+            $nestedData = array();
+            $nestedData['IDSuratPesanan'] = $datasp->IDSuratPesanan;
+            $nestedData['NamaCust'] = $datasp->NamaCust;
+            $nestedData['Tgl_Pesan'] = substr((string) $datasp->Tgl_Pesan, 0, 10);
+
+            $nestedData['Status'] = $datasp->Status ?? 'BELUM ADA STATUS';
+            $statusSP = (int) $datasp->StatusSP;
+
+            if (strstr($datasp->IDSuratPesanan, '/')) {
+                $no_spValue = str_replace(
+                    '/',
+                    '.',
+                    $datasp->IDSuratPesanan
+                );
+
+            } else {
+                $no_spValue = $datasp->IDSuratPesanan;
+            }
+
+
+            $csrfToken = Session::get('_token');
+
+            if (is_null($datasp->StatusSP) || in_array($statusSP, [1, 2, 3, 4, 5], true)) {
+                $copyButton = "
+                    <button
+                        type=\"button\"
+                        class=\"btn btn-sm btn-success\"
+                        id=\"btn_copy\"
+                        style=\"width: 110px\"
+                        data-nosp=\"" . $no_spValue . "\">
+
+                        &#128196; Copy SP
+
+                    </button>
+                ";
+
+            } else {
+                $copyButton = "
+                    <button
+                        type=\"button\"
+                        class=\"btn btn-sm btn-secondary\"
+                        id=\"btn_copy\"
+                        style=\"width: 110px\"
+                        disabled>
+
+                        &#128196; Copy SP
+
+                    </button>
+                ";
+            }
+
+            if ($statusSP === 1 || is_null($datasp->StatusSP)) {
+                $penyesuaianButton = "
+                    <button
+                        type=\"button\"
+                        class=\"btn btn-sm btn-info\"
+                        id=\"btn_penyesuaian\"
+                        style=\"width: 110px\"
+                        data-nosp=\"" . $no_spValue . "\">
+
+                        &#x270E; Penyesuaian
+
+                    </button>
+                ";
+
+            } else {
+                $penyesuaianButton = "
+                    <button
+                        type=\"button\"
+                        class=\"btn btn-sm btn-secondary\"
+                        id=\"btn_penyesuaian\"
+                        style=\"width: 110px\"
+                        disabled>
+
+                        &#x270E; Penyesuaian
+
+                    </button>
+                ";
+            }
+
+            if ($statusSP === 1 || is_null($datasp->StatusSP)) {
+                $batalButton = "
+                    <form
+                        onsubmit=\"return confirm('Apakah Anda Yakin ?');\"
+                        action=\"/batalsplokal/" . $no_spValue . "\"
+                        method=\"POST\">
+
+                        <button
+                            type=\"submit\"
+                            style=\"width: 110px\"
+                            class=\"btn btn-sm btn-danger\">
+
+                            <span>&#x1F5D1;</span> Batal SP
+
+                        </button>
+
+                        <input
+                            type=\"hidden\"
+                            name=\"_token\"
+                            value=\"" . $csrfToken . "\">
+
+                    </form>
+                ";
+
+            } else {
+
+                $batalButton = "
+                    <button
+                        type=\"button\"
+                        style=\"width: 110px\"
+                        class=\"btn btn-sm btn-secondary\"
+                        disabled>
+
+                        <span>&#x1F5D1;</span> Batal SP
+
+                    </button>
+                ";
+            }
+
+            $nestedData['Actions'] =
+                $copyButton .
+                "<br>" .
+                $penyesuaianButton .
+                "<br>" .
+                $batalButton;
+
+
+            $data[] = $nestedData;
         }
 
         $json_data = array(
@@ -139,8 +280,8 @@ class SuratPesananController extends Controller
             "recordsFiltered" => intval($totalFiltered),
             "data" => $data
         );
-        // dd($sp);
-        echo json_encode($json_data);
+
+        return response()->json($json_data);
     }
     //Show the form for creating a new resource.
     public function create()
@@ -236,6 +377,10 @@ class SuratPesananController extends Controller
     //Store a newly created resource in storage.
     public function store(Request $request)
     {
+        $request->validate([
+            'dokumentasi' => 'nullable|array',
+            'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
+        ]);
         // dd($request->all());
         $UraianPesanan = null;
         $Lunas = null;
@@ -289,6 +434,29 @@ class SuratPesananController extends Controller
         $bs2 = $request->barang32; //berat standard total MTR
         $kode = 1;
 
+        $totalDokumentasiBaru = 0;
+        if ($request->hasFile('dokumentasi')) {
+            foreach ($request->file('dokumentasi') as $file) {
+                $totalDokumentasiBaru += $file->getSize();
+            }
+        }
+
+        $maxDokumentasi = 10 * 1024 * 1024;
+
+        if ($totalDokumentasiBaru > $maxDokumentasi) {
+
+            return response()->json([
+                'error' =>
+                    'Total seluruh dokumentasi maksimal 10 MB. ' .
+                    'Ukuran yang dipilih: ' .
+                    number_format(
+                        $totalDokumentasiBaru / 1024 / 1024,
+                        2
+                    ) .
+                    ' MB.'
+            ], 422);
+        }
+
         //maintenance header dulu yaw..
         DB::connection('ConnSales')->statement(
             'exec SP_5409_SLS_MAINT_HEADERPESANAN
@@ -329,6 +497,34 @@ class SuratPesananController extends Controller
             ->latest('IDSuratPesanan')
             ->first();
         // dd($no_sp->IDSuratPesanan);
+
+
+        if ($request->hasFile('dokumentasi')) {
+            $base64Files = [];
+
+            foreach ($request->file('dokumentasi') as $file) {
+
+                $mime = $file->getMimeType();
+
+                $base64Files[] =
+                    'data:' . $mime .
+                    ';base64,' .
+                    base64_encode(
+                        file_get_contents($file->getRealPath())
+                    );
+            }
+
+            // Simpan dengan separator koma
+            $dokumentasi = implode(',', $base64Files);
+
+            DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp->IDSuratPesanan)
+                ->update([
+                    'Dokumentasi' => $dokumentasi
+                ]);
+        }
+
 
         // kemudian beralih ke maintenance detail pesanan nich...
         for ($i = 0; $i < count($bkarung); $i++) {
@@ -407,7 +603,21 @@ class SuratPesananController extends Controller
                 @UserId = \'' . trim($user) . '\''
             );
         }
-        return response()->json(['message' => (string) 'Surat Pesanan ' . $no_sp->IDSuratPesanan . ' Sudah Dibuat!',]);
+
+        // Set status SP menjadi SUBMITTED
+        DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where(
+                'IDSuratPesanan',
+                $no_sp->IDSuratPesanan
+            )
+            ->update([
+                'StatusSP' => 2,
+                'UserInput' => trim((string) $user),
+                'TglInput' => now(),
+                'JenisSP' => 'L'
+            ]);
+        return response()->json(['message' => (string) 'Surat Pesanan ' . $no_sp->IDSuratPesanan . ' Sudah Dibuat!', 'id_surat_pesanan' => (string) $no_sp->IDSuratPesanan,]);
         // return redirect()->back()->with('success', 'Surat Pesanan ' . $no_sp->IDSuratPesanan . ' Sudah Dibuat!');
     }
 
@@ -416,26 +626,136 @@ class SuratPesananController extends Controller
     {
         if ($id == 'Copy') {
             $no_sp = $request->query('no_sp');
-            // dd($no_sp);
-            $results = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SP_SDH_ACC @IDSURATPESANAN = ?, @Kode = ?', [$no_sp, 1]);
-            // dd($results);
-            // $response = [];
-            // foreach ($results as $row) {
-            //     $response[] = [
-            //         'Nama_Dokumen' => trim($row->Nama_Dokumen),
-            //         'Id_Jenis_Dokumen' => trim($row->Id_Jenis_Dokumen),
-            //     ];
-            // }
+
+            $results = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                // ->whereNull('Deleted')
+                ->select([
+                    'IDSuratPesanan',
+                    'Tgl_Pesan',
+                    'IDJnsSuratPesanan',
+                    'IDCust',
+                    'NO_PO',
+                    'Tgl_PO',
+                    'NO_PI',
+                    'IDSales',
+                    'IDMataUang',
+                    'IDPembayaran',
+                    'SyaratBayar',
+                    'Ket',
+                    'KetSKBDN',
+                    'SyaratPenyerahanSKBDN',
+                    'JnsFakturPjk',
+                    'StatusSP',
+                    'Dokumentasi',
+                ])
+                ->get();
 
             return response()->json($results);
-            // return datatables($response)->make(true);
         } else if ($id == 'CopyDetails') {
+
             $no_sp = $request->query('no_sp');
-            // dd($no_sp);
-            $results = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SESUAI_SP @IDSURATPESANAN = ?, @Kode = ?', [$no_sp, 2]);
-            // dd($results);
+
+            // Cek Status SP
+            $statusSP = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->value('StatusSP');
+
+
+            if (in_array((int) $statusSP, [1, 5], true)) {
+                $results = DB::connection('ConnSales')
+                    ->table('T_DetailPesanan')
+                    ->join(DB::raw('PURCHASE.dbo.Y_BARANG AS YB'),'YB.KD_BRG','=','T_DetailPesanan.IDBarang')
+                    ->join(DB::raw('VW_PRG_5409_BERAT_STD AS BRT'),'BRT.KD_BRG','=','YB.KD_BRG')
+                    ->leftJoin('T_JnsBrg','T_DetailPesanan.IDJnsBarang','=','T_JnsBrg.IDJnsBrg')
+                    ->join('T_HeaderPesanan','T_DetailPesanan.IDSuratPesanan','=','T_HeaderPesanan.IDSuratPesanan')
+                    ->leftJoin('T_Sales','T_HeaderPesanan.IDSales','=','T_Sales.IDSales')
+                    ->leftJoin('T_MataUang','T_HeaderPesanan.IDMataUang','=','T_MataUang.IDMataUang')
+                    ->leftJoin('T_Billing','T_HeaderPesanan.IDBill','=','T_Billing.IDBill')
+                    ->leftJoin('T_JnsBayar','T_HeaderPesanan.IDPembayaran','=','T_JnsBayar.IdPembayaran')
+                    ->leftJoin('T_Customer','T_HeaderPesanan.IDCust','=','T_Customer.IDCust')
+                    ->where('T_HeaderPesanan.IDSuratPesanan',$no_sp)
+                    ->when((int) $statusSP !== 5, function ($query) {
+                        $query->whereNull('T_HeaderPesanan.Deleted');
+                    })
+                    ->select([
+                        'T_HeaderPesanan.IDSuratPesanan',
+                        'T_HeaderPesanan.Tgl_Pesan',
+                        'T_HeaderPesanan.IDCust',
+                        'T_Customer.NamaCust',
+                        'T_HeaderPesanan.NO_PO',
+                        'T_HeaderPesanan.Tgl_PO',
+                        'T_HeaderPesanan.IDPembayaran',
+                        'T_JnsBayar.NamaPembayaran',
+                        'T_HeaderPesanan.IDBill',
+                        'T_Billing.NamaBill',
+                        'T_HeaderPesanan.IDSales',
+                        'T_Sales.NamaSales',
+                        'T_HeaderPesanan.IDMataUang',
+                        'T_MataUang.MataUang',
+                        'T_HeaderPesanan.TglInput',
+                        'T_HeaderPesanan.AccManager',
+                        'T_HeaderPesanan.TglAccManager',
+                        'T_DetailPesanan.IDPesanan',
+                        'T_DetailPesanan.IDBarang',
+                        'T_DetailPesanan.IDJnsBarang',
+                        'T_JnsBrg.NamaJnsBrg',
+                        'T_DetailPesanan.Qty',
+                        'T_DetailPesanan.Satuan',
+                        'T_DetailPesanan.HargaSatuan',
+                        'T_DetailPesanan.Discount',
+                        'T_DetailPesanan.UraianPesanan',
+                        'T_DetailPesanan.TglRencanaKirim',
+                        'T_DetailPesanan.Lunas',
+                        'T_DetailPesanan.TerKirim',
+                        'T_DetailPesanan.SaldoAwal',
+                        'T_DetailPesanan.PPN',
+                        DB::raw('YB.NAMA_BRG AS namabarang'),
+                        'T_DetailPesanan.KodeHS',
+                        'T_DetailPesanan.HARGA_KARUNG',
+                        'T_DetailPesanan.HARGA_INNER',
+                        'T_DetailPesanan.HARGA_LAMI',
+                        'T_DetailPesanan.HARGA_OPP',
+                        'T_DetailPesanan.HARGA_KERTAS',
+                        'T_DetailPesanan.HARGA_LAIN2',
+                        'T_DetailPesanan.HARGA_TOTAL',
+                        'BRT.BERAT_KARUNG',
+                        'BRT.BERAT_KARUNG3',
+                        'BRT.BERAT_INNER',
+                        'BRT.BERAT_INNER3',
+                        'BRT.BERAT_LAMI',
+                        'BRT.BERAT_LAMI3',
+                        'BRT.BERAT_OPP',
+                        'BRT.BERAT_OPP3',
+                        'BRT.BERAT_CONDUCTIVE',
+                        'BRT.BERAT_KERTAS3',
+                        'BRT.BERAT_TOTAL',
+                        'BRT.BERAT_TOTAL3',
+                        'T_DetailPesanan.INDEX_KARUNG',
+                        'T_DetailPesanan.INDEX_INNER',
+                        'T_DetailPesanan.INDEX_OPP',
+                        'T_DetailPesanan.INDEX_LAMI',
+                        'T_DetailPesanan.INDEX_KERTAS',
+                        'T_DetailPesanan.Informasi',
+                    ])
+
+                    ->orderBy('T_DetailPesanan.IDPesanan')
+                    ->get();
+
+                return datatables($results)->make(true);
+            }
+
+            $results = DB::connection('ConnSales')->select(
+                'exec SP_1486_SLS_LIST_SESUAI_SP @IDSURATPESANAN = ?, @Kode = ?',
+                [$no_sp, 2]
+            );
+
             $response = [];
+
             foreach ($results as $row) {
+
                 $response[] = [
                     'IDSuratPesanan' => $row->IDSuratPesanan,
                     'Tgl_Pesan' => $row->Tgl_Pesan,
@@ -454,6 +774,7 @@ class SuratPesananController extends Controller
                     'TglInput' => $row->TglInput,
                     'AccManager' => $row->AccManager,
                     'TglAccManager' => $row->TglAccManager,
+
                     'IDPesanan' => $row->IDPesanan,
                     'IDBarang' => $row->IDBarang,
                     'IDJnsBarang' => $row->IDJnsBarang,
@@ -470,6 +791,7 @@ class SuratPesananController extends Controller
                     'PPN' => $row->PPN,
                     'namabarang' => $row->namabarang,
                     'KodeHS' => $row->KodeHS,
+
                     'HARGA_KARUNG' => $row->HARGA_KARUNG,
                     'HARGA_INNER' => $row->HARGA_INNER,
                     'HARGA_LAMI' => $row->HARGA_LAMI,
@@ -477,6 +799,7 @@ class SuratPesananController extends Controller
                     'HARGA_KERTAS' => $row->HARGA_KERTAS,
                     'HARGA_LAIN2' => $row->HARGA_LAIN2,
                     'HARGA_TOTAL' => $row->HARGA_TOTAL,
+
                     'BERAT_KARUNG' => $row->BERAT_KARUNG,
                     'BERAT_KARUNG3' => $row->BERAT_KARUNG3,
                     'BERAT_INNER' => $row->BERAT_INNER,
@@ -489,11 +812,13 @@ class SuratPesananController extends Controller
                     'BERAT_KERTAS3' => $row->BERAT_KERTAS3,
                     'BERAT_TOTAL' => $row->BERAT_TOTAL,
                     'BERAT_TOTAL3' => $row->BERAT_TOTAL3,
+
                     'INDEX_KARUNG' => $row->INDEX_KARUNG,
                     'INDEX_INNER' => $row->INDEX_INNER,
                     'INDEX_LAMI' => $row->INDEX_LAMI,
                     'INDEX_OPP' => $row->INDEX_OPP,
                     'INDEX_KERTAS' => $row->INDEX_KERTAS,
+
                     'Informasi' => $row->Informasi,
                 ];
             }
@@ -574,6 +899,10 @@ class SuratPesananController extends Controller
         // dd($request->all());
         // $data = $request->all();
         // dd($request->all());
+        $request->validate([
+            'dokumentasi' => 'nullable|array',
+            'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
+        ]);
         $UraianPesanan = null;
         $Lunas = null;
         $user = Auth::user()->NomorUser;
@@ -624,6 +953,69 @@ class SuratPesananController extends Controller
         $bkertas2 = $request->barang31; //berat kertas MTR
         $bs2 = $request->barang32; //berat standard total MTR
         $kode = 2;
+
+        $dokumentasiLama = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $no_sp)
+            ->value('Dokumentasi');
+
+        $totalDokumentasiLama = 0;
+
+        if (!empty($dokumentasiLama)) {
+
+            preg_match_all(
+                '/data:(.*?);base64,([A-Za-z0-9+\/=\r\n]+)/',
+                $dokumentasiLama,
+                $matches,
+                PREG_SET_ORDER
+            );
+
+            foreach ($matches as $match) {
+
+                $decoded = base64_decode($match[2], true);
+
+                if ($decoded !== false) {
+                    $totalDokumentasiLama += strlen($decoded);
+                }
+            }
+        }
+
+
+        // Hitung ukuran dokumentasi baru
+        $totalDokumentasiBaru = 0;
+        if ($request->hasFile('dokumentasi')) {
+            foreach ($request->file('dokumentasi') as $file) {
+                $totalDokumentasiBaru += $file->getSize();
+            }
+        }
+
+
+        // Total dokumentasi
+        $totalDokumentasi = $totalDokumentasiLama + $totalDokumentasiBaru;
+
+        // Maksimal 10 MB
+        $maxDokumentasi = 10 * 1024 * 1024;
+
+        if ($totalDokumentasi > $maxDokumentasi) {
+            $sisa = max(0, $maxDokumentasi - $totalDokumentasiLama);
+            return response()->json([
+                'error' =>
+                    'Total seluruh dokumentasi untuk SP ' . $no_sp .
+                    ' maksimal 10 MB. ' .
+                    'Dokumentasi lama: ' .
+                    number_format($totalDokumentasiLama / 1024 / 1024, 2) .
+                    ' MB. ' .
+                    'Dokumentasi baru: ' .
+                    number_format($totalDokumentasiBaru / 1024 / 1024, 2) .
+                    ' MB. ' .
+                    'Sisa kapasitas: ' .
+                    number_format($sisa / 1024 / 1024, 2) .
+                    ' MB.'
+            ], 422);
+        }
+
+
+
         //update header dulu yaa..
 
         DB::connection('ConnSales')->statement(
@@ -645,6 +1037,44 @@ class SuratPesananController extends Controller
         @JnsFakturPjk = ?',
             [$kode, $no_sp, $jenis_sp, $tgl_pesan, $IdCust, $no_po, $tgl_po, $no_pi, $jenis_bayar, $list_sales, $mata_uang, $syarat_bayar, $user, $keterangan, $faktur_pjk],
         );
+
+        if ($request->hasFile('dokumentasi')) {
+
+            $base64Files = [];
+
+            foreach ($request->file('dokumentasi') as $file) {
+
+                $mime = $file->getMimeType();
+
+                $base64Files[] =
+                    'data:' . $mime .
+                    ';base64,' .
+                    base64_encode(
+                        file_get_contents($file->getRealPath())
+                    );
+            }
+
+            $dokumentasiBaru = implode(',', $base64Files);
+
+            if (!empty($dokumentasiLama)) {
+
+                $dokumentasi =
+                    $dokumentasiLama . ',' . $dokumentasiBaru;
+
+            } else {
+
+                $dokumentasi = $dokumentasiBaru;
+            }
+
+            DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->update([
+                    'Dokumentasi' => $dokumentasi
+                ]);
+        }
+
+
         // dd($no_sp);
         for ($i = 0; $i < count($id_pesanan); $i++) {
             // dd($id_pesanan);
@@ -786,4 +1216,149 @@ class SuratPesananController extends Controller
         DB::connection('ConnSales')->statement('exec SP_1486_SLS_DEL_HEADER_DETAIL_PESANAN @IdSuratPesanan = ?', [$id]);
         return redirect()->back()->with('success', 'Surat Pesanan ' . $id . ' Sudah Dihapus!'); //->with(['success' => 'Data berhasil dihapus!']);
     }
+
+    public function downloadDokumentasi($id)
+    {
+        $header = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $id)
+            ->first();
+
+        if (!$header || empty($header->Dokumentasi)) {
+            abort(404, 'Dokumentasi tidak ditemukan.');
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Folder temporary
+        |--------------------------------------------------------------------------
+        */
+
+        $folder = storage_path('app/temp_surat_pesanan');
+
+        if (!file_exists($folder)) {
+            mkdir($folder, 0777, true);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Ambil semua Base64
+        |--------------------------------------------------------------------------
+        */
+
+        preg_match_all(
+            '/data:(.*?);base64,([A-Za-z0-9+\/=\r\n]+)/',
+            $header->Dokumentasi,
+            $matches,
+            PREG_SET_ORDER
+        );
+
+        if (count($matches) === 0) {
+            abort(404, 'Dokumentasi tidak valid.');
+        }
+
+        $savedFiles = [];
+
+        foreach ($matches as $index => $match) {
+            $mime = $match[1];
+            $data = base64_decode($match[2], true);
+
+            if ($data === false) {
+                continue;
+            }
+
+            switch ($mime) {
+
+                case 'image/jpeg':
+                    $ext = 'jpg';
+                    break;
+
+                case 'image/png':
+                    $ext = 'png';
+                    break;
+
+                case 'image/gif':
+                    $ext = 'gif';
+                    break;
+
+                case 'image/webp':
+                    $ext = 'webp';
+                    break;
+
+                case 'application/pdf':
+                    $ext = 'pdf';
+                    break;
+
+                default:
+                    $ext = 'bin';
+                    break;
+            }
+
+            $filename =
+                'SP_' .
+                $header->IDSuratPesanan .
+                '_' .
+                ($index + 1) .
+                '.' .
+                $ext;
+
+            $path = $folder . DIRECTORY_SEPARATOR . $filename;
+
+            file_put_contents($path, $data);
+
+            $savedFiles[] = $path;
+        }
+
+        if (count($savedFiles) === 0) {
+            abort(404, 'Tidak ada dokumentasi yang valid.');
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Buat ZIP
+        |--------------------------------------------------------------------------
+        */
+
+        $zipPath =
+            $folder .
+            DIRECTORY_SEPARATOR .
+            'Dokumentasi_SP_' .
+            $header->IDSuratPesanan .
+            '.zip';
+
+        $zip = new ZipArchive();
+
+        if (
+            $zip->open(
+                $zipPath,
+                ZipArchive::CREATE | ZipArchive::OVERWRITE
+            ) !== true
+        ) {
+
+            foreach ($savedFiles as $file) {
+                @unlink($file);
+            }
+
+            abort(500, 'Gagal membuat file ZIP.');
+        }
+
+        foreach ($savedFiles as $file) {
+
+            $zip->addFile(
+                $file,
+                basename($file)
+            );
+        }
+
+        $zip->close();
+
+        foreach ($savedFiles as $file) {
+            @unlink($file);
+        }
+
+        return response()
+            ->download($zipPath)
+            ->deleteFileAfterSend(true);
+    }
+
 }

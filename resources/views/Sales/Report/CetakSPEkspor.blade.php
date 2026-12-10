@@ -179,40 +179,75 @@
                                         </tr>
                                     </table>
                                 </div>
+
                                 <div class="cetak-sppdf-container10">
-                                    {{-- <span>If you accept with the above terms and conditions, please sign and fax by return.</span>
-                                    <br>
-                                    <span>Confirmed by:</span> --}}
                                     <div class="cetak-sppdf-container-tanda-tangan">
-                                        <div class="cetak-sppdf-tanda-tangan">
-                                            <span>Penerima Order</span>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <input type="text" class="signature" id="nama_penerimaOrderKolom">
+
+                                        {{-- PENERIMA ORDER / SALES --}}
+                                        <div class="cetak-sppdf-tanda-tangan signature-column">
+
+                                            <span class="signature-title">Penerima Order</span>
+
+                                            <div class="signature-image-area">
+                                                <img
+                                                    id="sales_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Sales"
+                                                >
+                                            </div>
+
+                                            <input
+                                                type="text"
+                                                class="signature-name-line"
+                                                id="nama_penerimaOrderKolom"
+                                            >
+
                                         </div>
-                                        <div class="cetak-sppdf-tanda-tangan2">
-                                            <span style="white-space: nowrap">Sales Manager</span>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <span class="signature">Rudy Santoso</span>
+
+                                        {{-- SALES MANAGER --}}
+                                        <div class="cetak-sppdf-tanda-tangan2 signature-column">
+
+                                            <span class="signature-title">Sales Manager</span>
+
+                                            <div class="signature-image-area">
+                                                <img
+                                                    id="manager_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Manager"
+                                                >
+                                            </div>
+
+                                            <span
+                                                class="signature-name-line"
+                                                id="manager_namaKolom"
+                                            >Rudy Santoso</span>
+
                                         </div>
-                                        <div class="cetak-sppdf-tanda-tangan1">
-                                            <span>Pimpinan</span>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <br>
-                                            <span contenteditable="true" class="signature">Tjahyo Santoso</span>
+
+                                        {{-- PIMPINAN / DIREKTUR --}}
+                                        <div class="cetak-sppdf-tanda-tangan1 signature-column">
+
+                                            <span class="signature-title">Pimpinan</span>
+
+                                            <div class="signature-image-area">
+                                                <img
+                                                    id="direktur_ttdKolom"
+                                                    src=""
+                                                    alt="Tanda Tangan Direktur"
+                                                >
+                                            </div>
+
+                                            <span
+                                                contenteditable="true"
+                                                class="signature-name-line"
+                                                id="direktur_namaKolom"
+                                            >Tjahyo Santoso</span>
+
                                         </div>
+
                                     </div>
                                 </div>
+
                             </div>
                         </div>
                     </body>

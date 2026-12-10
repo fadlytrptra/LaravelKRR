@@ -19,7 +19,7 @@
                     <div class="card-body RDZOverflow RDZMobilePaddingLR0">
                         <div class="permohonan-s-p-container">
                             <form class="permohonan-s-p-form" id="form_suratPesanan" method="POST"
-                                action="{{ url('SuratPesananEkspor') }}">
+                                action="{{ url('SuratPesananEkspor') }}" enctype="multipart/form-data">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" id="methodForm">
                                 <div class="acs-div-container toggle-group" id="div_headerSuratPesanan">
@@ -81,6 +81,22 @@
                                                     <option value="{{ $data->IDMataUang }}">{{ $data->MataUang }}</option>
                                                 @endforeach
                                             </select>
+                                        </div>
+                                        <div class="permohonan-s-p-container-dokumentasi dokumentasi-row">
+                                            <div class="dokumentasi-label">
+                                                <span>Dokumentasi</span>
+                                            </div>
+                                            <div class="dokumentasi-content">
+                                                <div class="dokumentasi-upload-wrapper">
+                                                    <div class="dokumentasi-input-wrapper">
+                                                        <input type="file" id="dokumentasi" name="dokumentasi[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="form-control">
+                                                        <small class="text-muted">
+                                                            Maksimal total 10 MB.
+                                                        </small>
+                                                    </div>
+                                                    <div id="dokumentasiList" class="dokumentasi-list"></div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="acs-div-container1">

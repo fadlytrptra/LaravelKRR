@@ -182,6 +182,77 @@ print_button.addEventListener("click", function (event) {
                 }
                 keterangan_kolom.innerHTML = ketWithLineBreaks;
                 nama_salesKolom.innerHTML = data[0].NamaSales;
+                $("#sales_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                if (data[0].FotoTtd) {
+                    $("#sales_ttdKolom")
+                        .attr("src", data[0].FotoTtd)
+                        .show();
+                }
+                // =====================================================
+                // MANAGER
+                // =====================================================
+
+                $("#manager_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                $("#manager_namaKolom")
+                    .text("______________________");
+
+
+                if (
+                    data[0].ManagerApproved &&
+                    data[0].FotoTtdManager
+                ) {
+
+                    $("#manager_ttdKolom")
+                        .attr(
+                            "src",
+                            data[0].FotoTtdManager
+                        )
+                        .show();
+
+                    $("#manager_namaKolom")
+                        .text(
+                            data[0].Manager ||
+                            "______________________"
+                        );
+                }
+
+
+                // =====================================================
+                // DIREKTUR
+                // =====================================================
+
+                $("#direktur_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                $("#direktur_namaKolom")
+                    .text("_______________________");
+
+
+                if (
+                    data[0].DirekturApproved &&
+                    data[0].FotoTtdDirektur
+                ) {
+
+                    $("#direktur_ttdKolom")
+                        .attr(
+                            "src",
+                            data[0].FotoTtdDirektur
+                        )
+                        .show();
+
+                    $("#direktur_namaKolom")
+                        .text(
+                            data[0].Direktur ||
+                            "_______________________"
+                        );
+                }
             })
             .finally(() => {
                 $("#loading-screen").css("display", "none");

@@ -232,7 +232,73 @@ print_button.addEventListener("click", function (event) {
                     destination_kolom.innerHTML = "No Data";
                 }
                 // sales_managerKolom.innerHTML = data[0].Manager;
-                nama_penerimaOrderKolom.value = data[0].NamaSales;
+
+                // =====================================================
+                // SALES / PENERIMA ORDER
+                // =====================================================
+
+                nama_penerimaOrderKolom.value = data[0].NamaSales || "";
+
+                $("#sales_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                if (data[0].FotoTtd) {
+                    $("#sales_ttdKolom")
+                        .attr("src", data[0].FotoTtd)
+                        .show();
+                }
+
+                // =====================================================
+                // MANAGER
+                // =====================================================
+
+                $("#manager_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                $("#manager_namaKolom")
+                    .text("");
+
+                if (
+                    data[0].ManagerApproved &&
+                    data[0].FotoTtdManager
+                ) {
+                    $("#manager_ttdKolom")
+                        .attr("src", data[0].FotoTtdManager)
+                        .show();
+
+                    $("#manager_namaKolom")
+                        .text(
+                            data[0].Manager || ""
+                        );
+                }
+
+                // =====================================================
+                // DIREKTUR
+                // =====================================================
+
+                $("#direktur_ttdKolom")
+                    .attr("src", "")
+                    .hide();
+
+                $("#direktur_namaKolom")
+                    .text("");
+
+                if (
+                    data[0].DirekturApproved &&
+                    data[0].FotoTtdDirektur
+                ) {
+                    $("#direktur_ttdKolom")
+                        .attr("src", data[0].FotoTtdDirektur)
+                        .show();
+
+                    $("#direktur_namaKolom")
+                        .text(
+                            data[0].Direktur || ""
+                        );
+                }
+
                 if (
                     data[0].IDJnsBrg == "BBE" ||
                     data[0].IDJnsBrg == "WBE" ||

@@ -58,6 +58,9 @@ let terkirim = document.getElementById("terkirim");
 let tgl_pesan = document.getElementById("tgl_pesan");
 let tgl_po = document.getElementById("tgl_po");
 let update_button = document.getElementById("update_button");
+let dokumentasiInput = document.getElementById("dokumentasi");
+let dokumentasiList = document.getElementById("dokumentasiList");
+let dokumentasiLamaList = document.getElementById("dokumentasiLamaList");
 var cekSP;
 
 //#endregion
@@ -79,6 +82,10 @@ tgl_pesan.focus();
 lihat_spButton.style.display = "none";
 for (let i = 0; i < itemsArray.length; i++) {
     funcInsertRow(itemsArray[i]);
+}
+
+if (typeof dokumentasiLamaArray !== "undefined" && dokumentasiLamaArray.length > 0) {
+    tampilkanDokumentasiLama(dokumentasiLamaArray);
 }
 nomor_urutCetak.value =
     Math.max(...list_view.rows().column(0).data().toArray().map(Number)) + 1;
@@ -247,7 +254,10 @@ no_spText.addEventListener("keypress", function (event) {
             fetch("/SuratPesananEkspor/" + no_spData + "/edit")
                 .then((response) => response.json())
                 .then((data) => {
-                    console.log(data);
+                    console.log("DATA:", data);
+                    console.log("DATA[2] DOKUMENTASI:", data[2]);
+                    console.log("JUMLAH DOKUMENTASI:", data[2] ? data[2].length : 0);
+                    console.log("ELEMENT DOKUMENTASI LAMA:", dokumentasiLamaList);
                     tgl_pesan.value = data[0][0].Tgl_Pesan.substr(0, 10);
                     no_po.value = data[0][0].NO_PO;
                     no_pi.value = data[0][0].NO_PI;
@@ -260,6 +270,11 @@ no_spText.addEventListener("keypress", function (event) {
                     destination_port.value = keteranganSplit[5] ?? "";
                     remarks_note.value = keteranganSplit[6] ?? "";
                     mata_uang.selectedIndex = 0;
+                    dokumentasiLamaList.innerHTML = "";
+                    dokumentasiList.innerHTML = "";
+                    if (data[2] && data[2].length > 0) {
+                        tampilkanDokumentasiLama(data[2]);
+                    }
                     for (let i = 0; i < mata_uang.length - 1; i++) {
                         mata_uang.selectedIndex += 1;
                         if (mata_uang.value === data[0][0].IDMataUang) {
@@ -1051,6 +1066,194 @@ function formatDate(date) {
     var month = date.toLocaleString("id-ID", { month: "long" });
     var year = date.getFullYear();
     return day + " " + month + " " + year;
+}
+
+function tampilkanDokumentasi() {
+    if (!dokumentasiInput || !dokumentasiList) {
+        return;
+    }
+
+        // Hanya hapus dokumentasi BARU,
+        // dokumentasi lama tetap dipertahankan
+        dokumentasiList
+            .querySelectorAll(".dokumentasi-baru")
+            .forEach(function (element) {
+                element.remove();
+            });
+
+        Array.from(dokumentasiInput.files).forEach(function (file, index) {
+        const item = document.createElement("div");
+        item.className = "dokumentasi-item dokumentasi-baru";
+
+        const info = document.createElement("div");
+        info.className = "dokumentasi-info";
+
+        const icon = document.createElement("img");
+        icon.className = "dokumentasi-icon";
+
+        if (file.type.startsWith("image/")) {
+            icon.src = URL.createObjectURL(file);
+        } else {
+            // gambar
+            icon.src =
+                "data:image/svg+xml;charset=UTF-8," +
+                encodeURIComponent(`
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         width="35"
+                         height="35">
+                        <rect width="35" height="35"
+                              fill="#f1f1f1"/>
+                        <text x="17.5"
+                              y="22"
+                              text-anchor="middle"
+                              font-size="12">
+                            PDF
+                        </text>
+                    </svg>
+                `);
+        }
+
+        const textWrapper = document.createElement("div");
+        const name = document.createElement("span");
+        name.className = "dokumentasi-name";
+        name.textContent = file.name;
+        name.title = file.name;
+
+        const size = document.createElement("span");
+        size.className = "dokumentasi-size";
+        size.textContent = formatUkuranFile(file.size);
+
+        textWrapper.appendChild(name);
+        textWrapper.appendChild(size);
+
+        info.appendChild(icon);
+        info.appendChild(textWrapper);
+
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.className = "dokumentasi-delete";
+        deleteButton.textContent = "Hapus";
+
+        deleteButton.addEventListener("click", function () {
+            let dataTransfer = new DataTransfer();
+            Array.from(dokumentasiInput.files).forEach(function (fileItem, i) {
+                if (i !== index) {
+                    dataTransfer.items.add(fileItem);
+                }
+            });
+            dokumentasiInput.files = dataTransfer.files;
+            tampilkanDokumentasi();
+        });
+
+        item.appendChild(info);
+        item.appendChild(deleteButton);
+        dokumentasiList.appendChild(item);
+    });
+}
+
+function tampilkanDokumentasiLama(dokumentasiArray) {
+    if (!dokumentasiLamaList) {
+        return;
+    }
+
+    dokumentasiLamaList.innerHTML = "";
+
+    dokumentasiArray.forEach(function (base64, index) {
+
+        if (!base64) {
+            return;
+        }
+
+        let mime = "application/octet-stream";
+
+        if (base64.startsWith("/9j/")) {
+            mime = "image/jpeg";
+        } else if (base64.startsWith("iVBORw0KGgo")) {
+            mime = "image/png";
+        } else if (base64.startsWith("R0lGOD")) {
+            mime = "image/gif";
+        } else if (base64.startsWith("UklGR")) {
+            mime = "image/webp";
+        } else if (base64.startsWith("JVBER")) {
+            mime = "application/pdf";
+        }
+
+        const item = document.createElement("div");
+        item.className = "dokumentasi-item dokumentasi-lama";
+
+        const preview = document.createElement("div");
+        preview.className = "dokumentasi-preview";
+
+        if (mime.startsWith("image/")) {
+
+            const img = document.createElement("img");
+
+            img.src = "data:" + mime + ";base64," + base64;
+
+            img.style.width = "80px";
+            img.style.height = "80px";
+            img.style.objectFit = "cover";
+            img.style.cursor = "pointer";
+
+            img.onclick = function () {
+                window.open(
+                    "data:" + mime + ";base64," + base64,
+                    "_blank"
+                );
+            };
+
+            preview.appendChild(img);
+
+        } else if (mime === "application/pdf") {
+
+            const pdfLink = document.createElement("a");
+
+            pdfLink.href =
+                "data:application/pdf;base64," + base64;
+
+            pdfLink.target = "_blank";
+            pdfLink.textContent = "Lihat PDF";
+
+            preview.appendChild(pdfLink);
+
+        } else {
+
+            preview.textContent = "File";
+
+        }
+
+        const name = document.createElement("div");
+
+        name.textContent =
+            "Dokumentasi " + (index + 1);
+
+        name.className = "dokumentasi-name";
+
+        item.appendChild(preview);
+        item.appendChild(name);
+
+        dokumentasiLamaList.appendChild(item);
+    });
+}
+
+function formatUkuranFile(bytes) {
+    if (bytes < 1024) {
+        return bytes + " Bytes";
+    }
+
+    if (bytes < 1024 * 1024) {
+        return (bytes / 1024).toFixed(2) + " KB";
+    }
+
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+if (dokumentasiInput) {
+    dokumentasiInput.addEventListener("change", function () {
+        tampilkanDokumentasi();
+    });
+
 }
 
 //#endregion

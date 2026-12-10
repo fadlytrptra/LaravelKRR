@@ -269,6 +269,17 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/list-bon-kas-putih', [App\Http\Controllers\BonKasController::class, 'listPutih'])->name('listBonKasPutih');
     Route::get('/list-bon-kas-merah', [App\Http\Controllers\BonKasController::class, 'listMerah'])->name('listBonKasMerah');
 
+    Route::post('/surat-mohon/{id}/kirim', [App\Http\Controllers\SuratMohonController::class, 'kirim'])->name('surat-mohon.kirim');
+    Route::patch('/surat-mohon/{id}/batal', [App\Http\Controllers\SuratMohonController::class, 'batal'])->name('surat-mohon.batal');
+    Route::resource('surat-mohon', App\Http\Controllers\SuratMohonController::class);
+    Route::patch('/list-surat-mohon/{id}/batal', [App\Http\Controllers\ListSuratMohonController::class, 'batal'])->name('list-surat-mohon.batal');
+    Route::resource('list-surat-mohon', App\Http\Controllers\ListSuratMohonController::class);
+
+    Route::post('/surat-cuti/{id}/kirim', [App\Http\Controllers\SuratCutiController::class, 'kirim'])->name('surat-cuti.kirim');
+    Route::patch('/surat-cuti/{id}/batal', [App\Http\Controllers\SuratCutiController::class, 'batal'])->name('surat-cuti.batal');
+    Route::resource('surat-cuti', App\Http\Controllers\SuratCutiController::class);
+    Route::patch('/list-surat-cuti/{id}/batal', [App\Http\Controllers\ListSuratCutiController::class, 'batal'])->name('list-surat-cuti.batal');
+    Route::resource('list-surat-cuti', App\Http\Controllers\ListSuratCutiController::class);
 
     #region Beli
     Route::get('Beli', 'App\Http\Controllers\HomeController@Beli');
@@ -444,8 +455,13 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('SuratPesananEkspor', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class);
     Route::resource('SuratPesanan', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class);
     Route::get('/SuratPesananManager/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class,'printSP'])->name('SuratPesananManager.PrintSP');
+    Route::get('/SuratPesananManager/PrintSPEkspor', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@printSPEkspor')->name('SuratPesananManager.PrintSPEkspor');
+    Route::delete('/SuratPesananManager', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'destroy'])->name('SuratPesananManager.destroy');
     Route::resource('SuratPesananManager', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class);
     Route::get('/SuratPesananDirektur/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class,'printSP'])->name('SuratPesananDirektur.printSP');
+    Route::get('/SuratPesananDirektur/viewDokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'viewDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.viewDokumentasi');
+    Route::get('SuratPesananDirektur/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class,'downloadDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.dokumentasi');
+    Route::get('/SuratPesananDirektur/PrintSPEkspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'printSPEkspor'])->name('SuratPesananDirektur.PrintSPEkspor');
     Route::resource('SuratPesananDirektur', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class);
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);
@@ -495,12 +511,13 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/penyesuaiansp/batalsp', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@batalspPenyesuaianSP');
     Route::post('/batalsplokal/{nosp}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@batalspPenyesuaianSP');
     Route::post('/SuratPesananManager/upPenyesuaian', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@updatePenyesuaian');
-    Route::get('SuratPesananManager/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'downloadDokumentasi'])->name('SuratPesananManager.dokumentasi');
+    Route::get('/SuratPesananManager/viewDokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'viewDokumentasi'])->where('id', '.*')->name('SuratPesananManager.viewDokumentasi');
+    Route::get('/SuratPesananManager/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'downloadDokumentasi'])->where('id', '.*')->name('SuratPesananManager.dokumentasi');
     Route::post('SuratPesananDirektur/upall', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'updateAll'])->name('SuratPesananDirektur.updateAll');
-    Route::get('SuratPesananDirektur/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class,'downloadDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.dokumentasi');
     Route::post('SuratPesananDirektur/batal', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'batal'])->name('SuratPesananDirektur.batal');
     Route::get('ListSPSudahAcc/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'downloadDokumentasi'])->where('id', '.*')->name('ListSPSudahAcc.dokumentasi');
     Route::post('ListSPSudahAcc/exportExcel', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'exportExcel'])->name('ListSPSudahAcc.exportExcel');
+    Route::post('/ListSPSudahAcc/BatalSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'batalSP'])->name('ListSPSudahAcc.batalSP');
     Route::get('/options/kategori/{kategoriUtama}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController@getKategori');
     Route::get('/options/subKategori/{kategori}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController@getSubKategori');
     Route::get('/options/namaBarang/{subKategori}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController@getNamaBarang');

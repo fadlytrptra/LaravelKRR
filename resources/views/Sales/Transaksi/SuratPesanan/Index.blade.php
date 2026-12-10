@@ -2,40 +2,479 @@
     @include('Sales.Transaksi.SuratPesanan.DetailSP'){{-- <script type="text/javascript"> $(function() { var table = $('.SP_datatable').DataTable({ processing: true, serverSide: true, ajax: "{{ url('SuratPesanan') }}", column: [{ data: 'IDSuratPesanan', name: 'IDSuratPesanan' }, { data: 'NamaCust', name: 'NamaCust' }, { data: 'JnsSuratPesanan', name: 'JnsSuratPesanan' }, { data: 'Tgl_Pesan', name: 'Tgl_Pesan' }, { data: 'action', name: 'action', orderable: false, searchable: false }, ] }); }); </script> --}} {{-- <script> $(document).ready(function() { $('#search-btn').click(function() { var search = $('#search').val(); $.ajax({ url: 'SuratPesanan', type: 'GET', data: { search: search }, success: function(data) { $('#data').html(data); } }); }); }); </script> --}}
     {{-- @include('Sales.Transaksi.SuratPesanan.ModalTambah') --}}
 @section('title', 'Surat Pesanan Lokal')
+
 <style>
     .custom-modal-width {
         max-width: 95%;
-        /* Adjust the percentage as needed */
+    }
+
+    #createSPModal .modal-dialog,
+    #createSPModal .modal-content,
+    #createSPModal .modal-body {
+        overflow: visible !important;
+    }
+
+    #div_headerSuratPesanan {
+        overflow: visible !important;
+    }
+
+    .permohonan-s-p-container01,
+    .permohonan-s-p-container03,
+    .permohonan-s-p-container16 {
+        overflow: visible !important;
+    }
+
+    .permohonan-s-p-container16 {
+        position: relative;
+        box-sizing: border-box;
+    }
+
+    .dokumentasi-row {
+        position: relative;
+        margin-top: 35px !important;
+        width: 100%;
+        overflow: visible !important;
+        box-sizing: border-box;
+    }
+
+    .dokumentasi-row #dokumentasi {
+        display: block !important;
+        width: 300px !important;
+        min-width: 300px !important;
+        max-width: 300px !important;
+        height: 35px !important;
+        margin: 0 !important;
+        padding: 4px !important;
+        box-sizing: border-box;
+        position: relative;
+        z-index: 10;
+    }
+
+    .dokumentasi-row > small {
+        display: block;
+        width: 300px;
+        margin-top: 5px;
+        margin-bottom: 0;
+        font-size: 12px;
+        line-height: 16px;
+        color: #6c757d;
+        position: relative;
+        z-index: 10;
+    }
+
+    .dokumentasi-list {
+        display: grid;
+        grid-template-columns: repeat(4, 210px);
+        grid-auto-flow: row;
+        gap: 8px;
+
+        width: 864px;
+        min-width: 864px;
+        max-width: 864px;
+
+        margin-top: 10px;
+        margin-bottom: 10px;
+        padding: 0;
+
+        box-sizing: border-box;
+        position: relative;
+        z-index: 1;
+        overflow: visible !important;
+    }
+
+    .dokumentasi-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 210px;
+        min-width: 210px;
+        max-width: 230px;
+        height: 58px;
+        padding: 6px 8px;
+        gap: 8px;
+        box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background: #f8f9fa;
+        overflow: hidden;
+    }
+
+    .dokumentasi-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .dokumentasi-icon {
+        width: 35px !important;
+        min-width: 35px !important;
+        height: 35px !important;
+        min-height: 35px !important;
+        flex-shrink: 0;
+        object-fit: cover;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+        background: #fff;
+    }
+
+    .dokumentasi-name {
+        display: block;
+        min-width: 0;
+        max-width: 110px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14px;
+    }
+
+    .dokumentasi-size {
+        display: block;
+        color: #777;
+        font-size: 12px;
+        line-height: 15px;
+        white-space: nowrap;
+    }
+
+    .dokumentasi-delete {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: auto !important;
+        min-width: 55px;
+        height: 32px;
+        padding: 4px 9px;
+        border: none;
+        border-radius: 4px;
+        background: #dc3545;
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .dokumentasi-delete:hover {
+        background: #bb2d3b;
+    }
+
+    .dokumentasi-delete:focus {
+        outline: none;
+
+        box-shadow: none;
+    }
+
+    .dokumentasi-preview {
+        cursor: pointer;
+    }
+
+    .dokumentasi-preview:hover {
+        opacity: 0.85;
+    }
+
+
+    #div_headerSuratPesanan .permohonan-s-p-container02,
+    #div_headerSuratPesanan .permohonan-s-p-container03,
+    #div_headerSuratPesanan .permohonan-s-p-container10,
+    #div_headerSuratPesanan .permohonan-s-p-container11,
+    #div_headerSuratPesanan .permohonan-s-p-container16 {
+        overflow: visible !important;
+    }
+    .dokumentasi-container {
+        display: block;
+        width: 100%;
+        margin: 0;
+        overflow: visible !important;
+    }
+
+    .dokumentasi-container > label {
+        width: auto;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .dokumentasi-field {
+        width: 100%;
+        overflow: visible !important;
+    }
+
+    .dokumentasi-field input[type="file"] {
+        width: auto !important;
+    }
+
+    .dokumentasi-field small {
+        display: block;
+        margin-top: 5px;
+        font-size: 12px;
+        color: #6c757d;
+    }
+
+    @media (min-width: 1401px) {
+        .dokumentasi-list {
+            grid-template-columns: repeat(4, 210px) !important;
+            width: 864px !important;
+            min-width: 864px !important;
+            max-width: 864px !important;
+        }
+
+        .dokumentasi-item {
+            width: 210px !important;
+            min-width: 210px !important;
+            max-width: 210px !important;
+        }
+    }
+
+    @media (min-width: 1101px) and (max-width: 1400px) {
+        .dokumentasi-list {
+            grid-template-columns: repeat(3, 210px);
+            width: 864px !important;
+            min-width: 864px !important;
+        }
+
+        .dokumentasi-item {
+            width: 210px;
+            min-width: 210px;
+        }
+    }
+
+    @media (min-width: 851px) and (max-width: 1100px) {
+        .dokumentasi-list {
+            grid-template-columns: repeat(2, 210px);
+            width: 428px !important;
+            min-width: 428px !important;
+        }
+
+        .dokumentasi-item {
+            width: 210px;
+            min-width: 210px;
+        }
+    }
+
+    @media (min-width: 651px) and (max-width: 850px) {
+        .dokumentasi-list {
+            grid-template-columns: repeat(2, 190px);
+            width: 388px !important;
+            min-width: 388px !important;
+        }
+        .dokumentasi-item {
+            width: 190px;
+            min-width: 190px;
+        }
+        .dokumentasi-name {
+            max-width: 85px;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .dokumentasi-row {
+            width: 100% !important;
+            margin-top: 20px !important;
+        }
+        .dokumentasi-row #dokumentasi {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+        .dokumentasi-row > small {
+            width: 100% !important;
+        }
+        .dokumentasi-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            gap: 8px;
+        }
+
+        .dokumentasi-item {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .dokumentasi-name {
+            max-width: none;
+        }
     }
 </style>
+
 <script>
     $(document).ready(function() {
-        // console.log(dataArray.data);
-        $('#table_SP').DataTable({
+        var tableSP = $('#table_SP').DataTable({
             processing: true,
             serverSide: true,
-            "ajax": {
-                "url": "{{ url('splokal') }}",
-                "dataType": "json",
-                "type": "POST",
-                "data": {
-                    _token: "{{ csrf_token() }}"
+
+            ajax: {
+                url: "{{ url('splokal') }}",
+                dataType: "json",
+                type: "POST",
+                data: function(d) {
+                    d._token = "{{ csrf_token() }}";
+                    d.status = $('#filter_status').val();
                 }
             },
-            "columns": [{
-                    "data": "IDSuratPesanan"
+
+            columns: [
+                {
+                    data: "IDSuratPesanan",
+                    name: "IDSuratPesanan"
                 },
                 {
-                    "data": "NamaCust"
+                    data: "NamaCust",
+                    name: "NamaCust"
                 },
                 {
-                    "data": "Tgl_Pesan"
+                    data: "Tgl_Pesan",
+                    name: "Tgl_Pesan"
                 },
                 {
-                    "data": "Actions"
+                    data: "Status",
+                    name: "Status"
+                },
+                {
+                    data: "Actions",
+                    name: "Actions",
+                    orderable: false,
+                    searchable: false
                 }
             ]
         });
+
+        // Filter Status
+        $('#filter_status').on('change', function() {
+            tableSP.ajax.reload();
+        });
+
+
+        $("#btnExportExcel").on("click", function () {
+
+            let requestData = {
+                _token: "{{ csrf_token() }}",
+                jenisStore: "exportToExcel",
+
+                // Ambil filter status yang sedang dipilih
+                status: $("#filter_status").val(),
+
+                // Ambil search DataTables
+                search: {
+                    value: tableSP.search()
+                }
+            };
+
+            $.ajax({
+                url: "{{ url('splokal') }}",
+                method: "POST",
+                data: requestData,
+
+                success: function (response) {
+
+                    console.log("TYPE:", typeof response);
+                    console.log("RESPONSE:", response);
+
+                    let rows = response.data ?? response;
+
+                    if (!Array.isArray(rows)) {
+
+                        alert("Format response tidak valid");
+
+                        console.error(
+                            "Response bukan array:",
+                            rows
+                        );
+
+                        return;
+                    }
+
+                    // ==========================================
+                    // DATA UNTUK EXCEL
+                    // ==========================================
+
+                    let dataToExport = rows.map(function (row) {
+
+                        return {
+
+                            "Nomor SP":
+                                row.IDSuratPesanan ?? "",
+
+                            "Nama Customer":
+                                row.NamaCust ?? "",
+
+                            "Tanggal Pesan":
+                                row.Tgl_Pesan
+                                    ? moment(row.Tgl_Pesan).format("DD-MM-YYYY")
+                                    : "",
+
+                            "Status":
+                                row.Status ?? "BELUM ADA STATUS"
+                        };
+                    });
+
+                    // ==========================================
+                    // BUAT WORKSHEET
+                    // ==========================================
+
+                    let ws = XLSX.utils.json_to_sheet(
+                        dataToExport
+                    );
+
+                    // ==========================================
+                    // BUAT WORKBOOK
+                    // ==========================================
+
+                    let wb = XLSX.utils.book_new();
+
+                    // ==========================================
+                    // NAMA SHEET
+                    // ==========================================
+
+                    let now = moment().format(
+                        "MM-DD-YYYY_HH-mm-ss"
+                    );
+
+                    let sheetName =
+                        `SuratPesanan_${now}`.substring(0, 31);
+
+                    XLSX.utils.book_append_sheet(
+                        wb,
+                        ws,
+                        sheetName
+                    );
+
+                    // ==========================================
+                    // NAMA FILE
+                    // ==========================================
+
+                    let fileName =
+                        `SuratPesanan_${now}.xlsx`;
+
+                    // ==========================================
+                    // DOWNLOAD
+                    // ==========================================
+
+                    XLSX.writeFile(
+                        wb,
+                        fileName
+                    );
+                },
+
+                error: function (xhr) {
+
+                    console.error(
+                        "Export Excel Error:",
+                        xhr.responseText
+                    );
+
+                    alert(
+                        "Gagal mengambil data untuk export Excel."
+                    );
+                }
+            });
+
+        });
+
     });
 </script>
 <link href="{{ asset('css/permohonan-s-p.css') }}" rel="stylesheet">
@@ -61,9 +500,30 @@
                 <div class="acs-btn-txt">Tambah SP</div>
             </button>
             <div class="card">
-                <div class="card-header" id="headerCard">Surat Pesanan Sudah ACC Manager</div>
+                <div class="card-header" id="headerCard">List Surat Pesanan</div>
                 <div class="card-body RDZOverflow RDZMobilePaddingLR0">
-                    <div class="mb-2">
+                    <div class="mb-3 d-flex align-items-center" style="gap: 10px;">
+                        <label for="filter_status" class="mb-0">
+                            Status:
+                        </label>
+
+                        <select id="filter_status" class="form-control" style="width: 220px;">
+                            {{-- <option value="">-- Semua Status --</option> --}}
+                            <option value="1">SAVED</option>
+                            <option value="2">SUBMIT</option>
+                            <option value="3">ACC MANAGER</option>
+                            <option value="4">ACC DIREKTUR</option>
+                            <option value="5">BATAL</option>
+                        </select>
+
+                        <div class="d-flex gap-2 mb-2">
+                            <button
+                                type="button"
+                                class="btn btn-success"
+                                id="btnExportExcel">
+                                Export to Excel
+                            </button>
+                        </div>
                     </div>
                     <table id="table_SP" class="table table-bordered table-striped SP_datatable" style="width:100%">
                         <thead class="thead-light">
@@ -71,6 +531,7 @@
                                 <th>Nomor SP</th>
                                 <th>Nama Customer</th>
                                 <th>Tanggal Pesan</th>
+                                <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -113,7 +574,7 @@
             </div>
             <div class="modal-body">
                 <form class="permohonan-s-p-form" id="form_suratPesanan" method="POST"
-                    action="{{ url('SuratPesanan') }}">
+                    action="{{ url('SuratPesanan') }}" enctype="multipart/form-data">
                     {{ csrf_field() }}
                     <div class="permohonan-s-p-container01" id="div_headerSuratPesanan">
                         <div class="permohonan-s-p-container02">
@@ -124,6 +585,7 @@
                             <span class="permohonan-s-p-text04">Tgl. PO</span>
                             <span class="permohonan-s-p-text05">No. PI</span>
                             <span class="permohonan-s-p-text13">Keterangan SKBDN</span>
+                            <span class="permohonan-s-p-text13">Dokumentasi</span>
                         </div>
                         <div class="permohonan-s-p-container03">
                             <div class="permohonan-s-p-container04"> <input type="date" id="tgl_pesan"
@@ -171,6 +633,14 @@
                             <div class="permohonan-s-p-container16">
                                 <textarea class="input" name="keteranganSKBDN" id="keteranganSKBDN" cols="60" rows="3"
                                     placeholder="Keterangan SKBDN"></textarea>
+                            </div>
+                            <!-- DOKUMENTASI -->
+                            <div class="permohonan-s-p-container16 dokumentasi-row">
+                                <input type="file" id="dokumentasi" name="dokumentasi[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="form-control">
+                                <small class="text-muted">
+                                    Maksimal total 10 MB.
+                                </small>
+                                <div id="dokumentasiList" class="dokumentasi-list"></div>
                             </div>
                         </div>
                         <div class="permohonan-s-p-container10"> <span class="permohonan-s-p-text06">Sales</span>
@@ -686,6 +1156,12 @@
                     <div class="permohonan-s-p-container61">
                         <button id="isi_button" class="permohonan-s-p-button14 button">
                             <span>Proses</span></button>
+                        {{-- <button type="button" id="btn_saveSP" class="btn btn-success">
+                            Save
+                        </button> --}}
+                        {{-- <button type="button" id="btn_submitSP" class="btn btn-primary">
+                            Proses
+                        </button> --}}
                         <button id="edit_button" class="permohonan-s-p-button16 button">
                             <span>Koreksi</span></button>
                         <button id="hapus_button" class="permohonan-s-p-button17 button" style="display: none">
@@ -695,6 +1171,7 @@
             </div>
         </div>
     </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script type="text/javascript" src="{{ asset('js/Sales/permohonan-sp.js') }}"></script>
 </div>
 @endsection

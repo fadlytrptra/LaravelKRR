@@ -70,9 +70,224 @@ class CetakSPController extends Controller
         return response()->json($jnssp);
     }
 
+    // public function getViewPrint($nosp)
+    // {
+    //     $data = db::connection('ConnSales')->select('Select * from VW_PRG_1486_SLS_CETAK_SP1 where NO_SP = ?', [$nosp]);
+    //     return response()->json($data);
+    // }
+
     public function getViewPrint($nosp)
     {
-        $data = db::connection('ConnSales')->select('Select * from VW_PRG_1486_SLS_CETAK_SP1 where NO_SP = ?', [$nosp]);
+        $data = DB::connection('ConnSales')
+            ->select(
+                'SELECT * FROM VW_PRG_1486_SLS_CETAK_SP1 WHERE NO_SP = ?',
+                [$nosp]
+            );
+
+        if (empty($data)) {
+            return response()->json([]);
+        }
+
+        // =====================================================
+        // AMBIL HEADER SP + STATUS APPROVAL
+        // =====================================================
+
+        $header = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->select([
+                'IDSuratPesanan',
+                'IDSales',
+                'StatusSP',
+                'AccManager',
+                'TglAccManager',
+                'AccDirektur',
+                'TglAccDirektur',
+            ])
+            ->where('IDSuratPesanan', $nosp)
+            ->first();
+
+
+        // =====================================================
+        // FUNCTION FORMAT TANDA TANGAN
+        // =====================================================
+
+        $getFotoTtd = function ($nomorUser) {
+            if (empty($nomorUser)) {
+                return null;
+            }
+
+            $user = DB::connection('ConnEDP')
+                ->table('UserMaster')
+                ->select([
+                    'NomorUser',
+                    'NamaUser',
+                    'FotoTtd',
+                ])
+                ->whereRaw(
+                    "LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?",
+                    [
+                        trim((string) $nomorUser)
+                    ]
+                )
+                ->first();
+
+            if (!$user) {
+                return null;
+            }
+
+            if (empty($user->FotoTtd)) {
+                return $user;
+            }
+
+            $fotoTtd = trim(
+                (string) $user->FotoTtd
+            );
+
+            if (str_starts_with(strtolower($fotoTtd), 'data:image/')) {
+                $user->FotoTtd = $fotoTtd;
+                return $user;
+            }
+
+            // Base64 tanpa prefix
+            $decoded = base64_decode($fotoTtd, true);
+
+            if ($decoded === false) {
+                $user->FotoTtd = null;
+                return $user;
+            }
+
+
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+
+            $mime = $finfo->buffer(
+                $decoded
+            );
+
+
+            if (in_array(
+                    $mime,
+                    [
+                        'image/jpeg',
+                        'image/png',
+                        'image/gif',
+                        'image/webp'
+                    ],
+                    true
+                )
+            ) {
+
+                $user->FotoTtd =
+                    'data:' .
+                    $mime .
+                    ';base64,' .
+                    $fotoTtd;
+
+            } else {
+                $user->FotoTtd = null;
+            }
+            return $user;
+        };
+
+
+        // =====================================================
+        // TANDA TANGAN SALES
+        // =====================================================
+
+        $sales = null;
+        $fotoTtdSales = null;
+
+        if ($header && !empty($header->IDSales)) {
+            $salesData = DB::connection('ConnSales')
+                ->table('T_Sales')
+                ->select([
+                    'IDSales',
+                    'NamaSales',
+                    'ID_User',
+                ])
+                ->where('IDSales', $header->IDSales)->first();
+
+            if ($salesData && !empty($salesData->ID_User)) {
+                $sales = $getFotoTtd($salesData->ID_User);
+
+                if ($sales && !empty($sales->FotoTtd)) {
+                    $fotoTtdSales = $sales->FotoTtd;
+                }
+            }
+        }
+
+
+        // =====================================================
+        // TANDA TANGAN MANAGER
+        // =====================================================
+
+        $manager = null;
+        $fotoTtdManager = null;
+
+        if ($header && (int) $header->StatusSP >= 3 && !empty($header->AccManager) && !empty($header->TglAccManager)) {
+            $manager = $getFotoTtd($header->AccManager);
+
+            if ($manager && !empty($manager->FotoTtd)) {
+                $fotoTtdManager = $manager->FotoTtd;
+            }
+        }
+
+
+        // =====================================================
+        // TANDA TANGAN DIREKTUR
+        // =====================================================
+
+        $direktur = null;
+        $fotoTtdDirektur = null;
+
+
+        if ($header && !empty($header->AccDirektur) && !empty($header->TglAccDirektur)) {
+            $direktur = $getFotoTtd($header->AccDirektur);
+
+            if ($direktur && !empty($direktur->FotoTtd)) {
+                $fotoTtdDirektur = $direktur->FotoTtd;
+            }
+        }
+
+
+        // =====================================================
+        // MASUKKAN DATA KE SETIAP ROW
+        // =====================================================
+
+        foreach ($data as $item) {
+            // Sales
+            $item->FotoTtd = $fotoTtdSales;
+
+            // Manager
+            $item->ManagerApproved =
+                (
+                    $header &&
+                    (int) $header->StatusSP >= 3 &&
+                    !empty($header->AccManager) &&
+                    !empty($header->TglAccManager)
+                );
+
+            $item->Manager = $manager->NamaUser ?? null;
+            $item->FotoTtdManager = $fotoTtdManager;
+
+            // Direktur
+            $item->DirekturApproved =
+                (
+                    $header &&
+                    !empty($header->AccDirektur) &&
+                    !empty($header->TglAccDirektur)
+                );
+
+            $item->Direktur = $direktur->NamaUser ?? null;
+            $item->FotoTtdDirektur = $fotoTtdDirektur;
+
+            // Status
+            $item->StatusSP = $header->StatusSP ?? null;
+            $item->AccManager = $header->AccManager ?? null;
+            $item->TglAccManager = $header->TglAccManager ?? null;
+            $item->AccDirektur = $header->AccDirektur ?? null;
+            $item->TglAccDirektur = $header->TglAccDirektur ?? null;
+        }
+
         return response()->json($data);
     }
 

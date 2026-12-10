@@ -82,18 +82,349 @@ $(document).ready(function () {
     let update_button = document.getElementById("update_button");
     let createSPModal = document.getElementById("createSPModal");
     let btn_tambahModal = document.getElementById("btn_tambahModal");
+    // let btn_saveSP = document.getElementById("btn_saveSP");
+    // let btn_submitSP = document.getElementById("btn_submitSP");
     let lbl_lunas = document.getElementById("lbl_lunas");
     let lbl_informasi = document.getElementById("lbl_informasi");
     let lunas = document.getElementById("lunas");
     let informasi_tambahan = document.getElementById("informasi_tambahan");
     let terkirim = document.getElementById("terkirim");
     let jml_terkirim = document.getElementById("jml_terkirim");
-
+    let dokumentasiInput = document.getElementById("dokumentasi");
     edit_button.style.display = "none";
+
+
+    let selectedFiles = [];
+    let dokumentasiLama = [];
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(2) + " KB";
+        }
+
+        return (bytes / 1024 / 1024).toFixed(2) + " MB";
+    }
+
+
+    function getTotalSize() {
+        return selectedFiles.reduce(
+            (total, file) => total + file.size,
+            0
+        );
+    }
+
+    function previewGambar(src, altText) {
+        Swal.fire({
+            imageUrl: src,
+            imageAlt: altText,
+            showCloseButton: true,
+            showConfirmButton: false,
+            allowEscapeKey: true,
+            width: "auto",
+
+            didOpen: () => {
+                document.addEventListener("keydown", handlePreviewEscape, true);
+            },
+
+            willClose: () => {
+                document.removeEventListener("keydown", handlePreviewEscape, true);
+            }
+        });
+    }
+
+    function handlePreviewEscape(event) {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            Swal.close();
+        }
+    }
+
+
+    function renderDokumentasi() {
+        dokumentasiList.innerHTML = "";
+
+        // =====================================================
+        // DOKUMENTASI LAMA
+        // =====================================================
+        dokumentasiLama.forEach(function (src, index) {
+            if (!src || !src.startsWith("data:")) {
+                return;
+            }
+
+            const mimeMatch = src.match(/^data:([^;]+);base64,/);
+            if (!mimeMatch) {
+                return;
+            }
+
+            const mime = mimeMatch[1];
+            const item = document.createElement("div");
+            item.className = "dokumentasi-item";
+            item.dataset.oldFile = "true";
+
+            const info = document.createElement("div");
+            info.className = "dokumentasi-info";
+
+            // =========================
+            // PREVIEW FILE LAMA
+            // =========================
+
+            if (mime.startsWith("image/")) {
+                const img = document.createElement("img");
+                img.className = "dokumentasi-icon dokumentasi-preview";
+                img.src = src;
+                img.title = "Klik untuk melihat gambar";
+                img.addEventListener("click", function () {
+                    previewGambar(
+                        src,
+                        "Dokumentasi " + (index + 1)
+                    );
+                });
+
+                info.appendChild(img);
+
+            } else if (mime === "application/pdf") {
+                const pdfIcon = document.createElement("div");
+                pdfIcon.className = "dokumentasi-file-icon dokumentasi-preview";
+                pdfIcon.innerHTML = "📄";
+                pdfIcon.title = "Klik untuk membuka PDF";
+
+                pdfIcon.addEventListener("click", function () {
+                    window.open(src, "_blank");
+                });
+
+                info.appendChild(pdfIcon);
+
+            } else {
+                const fileIcon = document.createElement("div");
+                fileIcon.className = "dokumentasi-file-icon dokumentasi-preview";
+                fileIcon.innerHTML = "📎";
+                info.appendChild(fileIcon);
+            }
+
+            // =========================
+            // NAMA FILE LAMA
+            // =========================
+
+            const detail = document.createElement("div");
+            const name = document.createElement("div");
+            name.className = "dokumentasi-name";
+            name.textContent = "Dokumentasi " + (index + 1);
+            const size = document.createElement("div");
+            size.className = "dokumentasi-size";
+            size.textContent = "File lama";
+
+            detail.appendChild(name);
+            detail.appendChild(size);
+            info.appendChild(detail);
+            item.appendChild(info);
+
+            // Tidak ada tombol Hapus untuk file lama
+            // karena file lama berasal dari database.
+
+            dokumentasiList.appendChild(item);
+        });
+
+
+        // =====================================================
+        // DOKUMENTASI BARU
+        // =====================================================
+
+        selectedFiles.forEach(function (file, index) {
+            const item = document.createElement("div");
+            item.className = "dokumentasi-item";
+            item.dataset.newFile = "true";
+
+            const info = document.createElement("div");
+            info.className = "dokumentasi-info";
+
+            // =========================
+            // PREVIEW
+            // =========================
+
+            if (file.type.startsWith("image/")) {
+                const img = document.createElement("img");
+                img.className = "dokumentasi-icon dokumentasi-preview";
+                img.src = URL.createObjectURL(file);
+                img.title = "Klik untuk melihat gambar";
+                img.addEventListener("click", function () {
+                    previewGambar(
+                        img.src,
+                        file.name
+                    );
+                });
+                info.appendChild(img);
+
+            } else {
+
+                const pdfIcon = document.createElement("div");
+                pdfIcon.className = "dokumentasi-file-icon dokumentasi-preview";
+                pdfIcon.innerHTML = "📄";
+                pdfIcon.title = "Klik untuk membuka PDF";
+                pdfIcon.addEventListener("click", function () {
+                    const url = URL.createObjectURL(file);
+                    window.open(url, "_blank");
+                });
+
+                info.appendChild(pdfIcon);
+            }
+
+
+            // =========================
+            // NAMA + UKURAN
+            // =========================
+
+            const detail = document.createElement("div");
+            const name = document.createElement("div");
+            name.className = "dokumentasi-name";
+            name.textContent = file.name;
+            const size = document.createElement("div");
+            size.className = "dokumentasi-size";
+            size.textContent = formatFileSize(file.size);
+
+            detail.appendChild(name);
+            detail.appendChild(size);
+            info.appendChild(detail);
+
+
+            // =========================
+            // TOMBOL DELETE
+            // =========================
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "dokumentasi-delete";
+            deleteButton.innerHTML = "Hapus";
+
+            deleteButton.addEventListener(
+                "click",
+                function () {
+                    selectedFiles.splice(index, 1);
+                    updateInputFiles();
+                    renderDokumentasi();
+                }
+            );
+
+            item.appendChild(info);
+            item.appendChild(deleteButton);
+            dokumentasiList.appendChild(item);
+
+        });
+    }
+
+
+    // =========================
+    // UPDATE INPUT FILE
+    // =========================
+    function updateInputFiles() {
+        const dataTransfer = new DataTransfer();
+        selectedFiles.forEach(function (file) {
+            dataTransfer.items.add(file);
+        });
+
+        dokumentasiInput.files = dataTransfer.files;
+    }
 
     //#endregion
 
     //#region Load Form
+
+    if (dokumentasiInput) {
+        const dokumentasiList = document.getElementById("dokumentasiList");
+        const maxTotalSize = 10 * 1024 * 1024;
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+        ];
+
+        // =========================
+        // PILIH FILE
+        // =========================
+
+        dokumentasiInput.addEventListener(
+            "change",
+            function () {
+                const newFiles = Array.from(this.files);
+
+                for (const file of newFiles) {
+                    if (!allowedTypes.includes(file.type)) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "File tidak valid",
+                            text: file.name + " bukan file yang diperbolehkan."
+                        });
+
+                        return;
+                    }
+                }
+
+                // cek file duplikat
+                newFiles.forEach(function (newFile) {
+                    const duplicate = selectedFiles.some(function (oldFile) {
+                        return oldFile.name.toLowerCase() === newFile.name.toLowerCase();
+                    });
+
+                    if (duplicate) {
+                        Swal.fire({
+                            icon: "warning",
+                            title: "File sudah ada",
+                            text: `"${newFile.name}" sudah ada di dalam list dokumentasi.`,
+                            confirmButtonText: "OK"
+                        });
+
+                        return;
+                    }
+                    selectedFiles.push(newFile);
+                });
+
+
+                // =========================
+                // CEK TOTAL 10 MB
+                // =========================
+                const totalSize = getTotalSize();
+
+                if (totalSize > maxTotalSize) {
+                    newFiles.forEach(function (newFile) {
+                        const index = selectedFiles.findIndex(function (file) {
+                            return (
+                                file.name === newFile.name &&
+                                file.size === newFile.size &&
+                                file.lastModified ===
+                                    newFile.lastModified
+                            );
+                        });
+
+                        if (index !== -1) {
+                            selectedFiles.splice(index, 1);
+                        }
+                    });
+
+                    updateInputFiles();
+                    renderDokumentasi();
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Ukuran terlalu besar",
+                        text: "Total seluruh dokumentasi tidak boleh lebih dari 10 MB."
+                    });
+                    return;
+                }
+
+                updateInputFiles();
+                renderDokumentasi();
+
+            }
+        );
+    }
 
     setInputFilter(
         document.getElementById("qty_pesan"),
@@ -558,6 +889,10 @@ $(document).ready(function () {
             funcClearHeaderPesanan();
             funcClearInputBarang();
             list_view.clear().draw();
+            dokumentasiLama = [];
+            selectedFiles = [];
+            updateInputFiles();
+            renderDokumentasi();
             mata_uang.value = "IDR";
             jenis_sp.selectedIndex = 1;
             lbl_sp.style.display = "none";
@@ -713,6 +1048,9 @@ $(document).ready(function () {
 
     $(document).on("click", "#btn_penyesuaian", function (event) {
         event.preventDefault();
+        dokumentasiLama = [];
+        selectedFiles = [];
+        updateInputFiles();
         funcClearHeaderPesanan();
         funcClearInputBarang();
         list_view.clear().draw();
@@ -751,6 +1089,27 @@ $(document).ready(function () {
                     keterangan.value = response[0].Ket;
                     keteranganSKBDN.value = response[0].KetSKBDN;
                     syaratPenyerahanSKBDN.value = response[0].SyaratPenyerahanSKBDN; //prettier-ignore
+                    // load dokumentasi lama
+                    dokumentasiLama = [];
+
+                    if (response[0].Dokumentasi) {
+                        dokumentasiLama = response[0].Dokumentasi
+                            .split(",data:")
+                            .map(function (item, index) {
+
+                                if (index === 0) {
+                                    return item;
+                                }
+
+                                return "data:" + item;
+
+                            })
+                            .filter(function (item) {
+                                return item && item.startsWith("data:");
+                            });
+                    }
+
+                    renderDokumentasi();
                     if (response[0].JnsFakturPjk == "0") {
                         faktur_pjkBiasa.value = response[0].JnsFakturPjk;
                     } else {
@@ -846,6 +1205,25 @@ $(document).ready(function () {
     isi_button.addEventListener("click", function (event) {
         event.preventDefault();
         if (createSPModalLabel.innerHTML == "Tambah Surat Pesanan") {
+             // VALIDASI DOKUMENTASI
+            if (dokumentasiInput && dokumentasiInput.files.length > 0) {
+                let totalSize = 0;
+
+                for (const file of dokumentasiInput.files) {
+                    totalSize += file.size;
+                }
+
+                if (totalSize > 10 * 1024 * 1024) {
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Ukuran Dokumentasi Terlalu Besar",
+                        text: "Total seluruh dokumentasi maksimal 10 MB."
+                    });
+
+                    return;
+                }
+            }
             funcDatatablesIntoInput();
             // Ambil form data menggunakan FormData
             var formData = new FormData(form_suratPesanan);
@@ -857,25 +1235,83 @@ $(document).ready(function () {
                 processData: false, // Jangan proses data karena FormData sudah ter-serialize
                 contentType: false, // Biarkan jQuery menentukan content type
                 headers: {
-                    "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
+                    "X-CSRF-TOKEN": csrfToken,
                 },
                 success: function (response) {
                     console.log(response);
 
                     if (response.message) {
                         Swal.fire({
-                            icon: "success",
-                            title: "Success!",
-                            text: response.message,
-                            showConfirmButton: true,
-                        }).then(() => {
-                            funcClearHeaderPesanan();
-                            funcClearInputBarang();
-                            list_view.clear().draw();
-                            removeHiddenInputsWithoutToken();
-                            $("#createSPModal").modal("hide");
-                            // Lakukan tindakan setelah sukses
-                        });
+                        icon: "success",
+                        title: "Success!",
+                        html: `
+                            <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;">
+                                <span style="
+                                    font-size:16px;
+                                    color:#545454;
+                                ">
+                                    ${response.message}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    id="btnCopySwal"
+                                    style="
+                                        border:none;
+                                        background:#6c63ff;
+                                        color:white;
+                                        border-radius:4px;
+                                        padding:7px 14px;
+                                        cursor:pointer;
+                                        font-size:14px;
+                                    "
+                                >
+                                    Salin No SP
+                                </button>
+                            </div>
+                        `,
+
+                        didOpen: () => {
+                            const btnCopy = document.getElementById("btnCopySwal");
+
+                            btnCopy.addEventListener("click", async function () {
+                                try {
+                                    await navigator.clipboard.writeText(
+                                        response.id_surat_pesanan
+                                    );
+
+                                    this.innerText = "Berhasil Disalin";
+
+                                    setTimeout(() => {
+                                        this.innerText = "Salin No SP";
+                                    }, 1500);
+
+                                } catch (error) {
+                                    // fallback jika clipboard API tidak tersedia
+                                    const textarea = document.createElement("textarea");
+                                    textarea.value = response.id_surat_pesanan;
+
+                                    document.body.appendChild(textarea);
+                                    textarea.select();
+                                    document.execCommand("copy");
+                                    textarea.remove();
+
+                                    this.innerText = "Salin No SP";
+
+                                    setTimeout(() => {
+                                        this.innerText = "Salin No SP";
+                                    }, 1500);
+                                }
+                            });
+                        }
+
+                    }).then(() => {
+                        funcClearHeaderPesanan();
+                        funcClearInputBarang();
+                        list_view.clear().draw();
+                        removeHiddenInputsWithoutToken();
+                        $("#createSPModal").modal("hide");
+                    });
                     } else if (response.error) {
                         Swal.fire({
                             icon: "info",
@@ -902,8 +1338,30 @@ $(document).ready(function () {
             createSPModalLabel.innerHTML == "Penyesuaian Surat Pesanan"
         ) {
             funcDatatablesIntoInput();
-            // Ambil form data menggunakan FormData
             var formData = new FormData(form_suratPesanan);
+
+            console.log("FILE YANG DIKIRIM:");
+
+            for (const [key, value] of formData.entries()) {
+                if (key === "dokumentasi[]") {
+                    console.log(
+                        value.name,
+                        value.size,
+                        value.type
+                    );
+                }
+            }
+
+            for (const [key, value] of formData.entries()) {
+                if (key === "dokumentasi[]") {
+                    console.log(
+                        key,
+                        value.name,
+                        value.size,
+                        value.type
+                    );
+                }
+            }
 
             $.ajax({
                 // url: "/SuratPesanan/" + no_spText.value + "/up",
@@ -919,19 +1377,130 @@ $(document).ready(function () {
                     console.log(response);
 
                     if (response.message) {
+                        const noSPHasil = no_spText.value;
+
                         Swal.fire({
                             icon: "success",
                             title: "Success!",
-                            text: response.message,
+                            html: `
+                                <div style="
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    gap: 10px;
+                                    margin-top: 10px;
+                                ">
+                                    <span style="
+                                        user-select: text !important;
+                                        -webkit-user-select: text !important;
+                                        cursor: text;
+                                        font-size: 16px;
+                                        color: #545454;
+                                    ">
+                                        ${response.message}
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        id="btnCopySwalPenyesuaian"
+                                        style="
+                                            border: none;
+                                            background: #6c63ff;
+                                            color: white;
+                                            border-radius: 4px;
+                                            padding: 6px 12px;
+                                            cursor: pointer;
+                                            font-size: 14px;
+                                        "
+                                    >
+                                        Salin No SP
+                                    </button>
+                                </div>
+                            `,
+
                             showConfirmButton: true,
+
+                            didOpen: () => {
+                                const btnCopy = document.getElementById("btnCopySwalPenyesuaian");
+
+                                btnCopy.addEventListener("click", async function (event) {
+
+                                    event.preventDefault();
+                                    event.stopPropagation();
+
+                                    const tombol = this;
+
+                                    try {
+
+                                        // Cara utama
+                                        if (navigator.clipboard && window.isSecureContext) {
+
+                                            await navigator.clipboard.writeText(noSPHasil);
+
+                                        } else {
+
+                                            // Fallback untuk HTTP seperti krr.local
+                                            const textarea = document.createElement("textarea");
+
+                                            textarea.value = noSPHasil;
+
+                                            textarea.style.position = "fixed";
+                                            textarea.style.top = "0";
+                                            textarea.style.left = "0";
+                                            textarea.style.width = "1px";
+                                            textarea.style.height = "1px";
+                                            textarea.style.padding = "0";
+                                            textarea.style.border = "0";
+                                            textarea.style.outline = "0";
+                                            textarea.style.boxShadow = "none";
+                                            textarea.style.background = "transparent";
+
+                                            document.body.appendChild(textarea);
+
+                                            textarea.focus();
+                                            textarea.select();
+                                            textarea.setSelectionRange(0, textarea.value.length);
+
+                                            const berhasil = document.execCommand("copy");
+
+                                            document.body.removeChild(textarea);
+
+                                            if (!berhasil) {
+                                                throw new Error("document.execCommand copy gagal");
+                                            }
+                                        }
+
+                                        // Berhasil
+                                        tombol.innerText = "No SP berhasil Tersalin";
+
+                                        setTimeout(() => {
+                                            tombol.innerText = "Salin No SP";
+                                        }, 1500);
+
+                                    } catch (error) {
+
+                                        console.error("Gagal menyalin nomor SP:", error);
+
+                                        Swal.fire({
+                                            icon: "error",
+                                            title: "Gagal",
+                                            text: "Nomor SP tidak dapat disalin."
+                                        });
+                                    }
+                                });
+                            },
+
                         }).then(() => {
+
                             funcClearHeaderPesanan();
                             funcClearInputBarang();
                             list_view.clear().draw();
                             removeHiddenInputsWithoutToken();
-                            // Lakukan tindakan setelah sukses
+
                         });
+
                     } else if (response.error) {
+
                         Swal.fire({
                             icon: "info",
                             title: "Info!",
@@ -969,21 +1538,125 @@ $(document).ready(function () {
                     "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
                 },
                 success: function (response) {
-                    console.log(response);
+                    console.log("Response Salin SP:", response);
 
                     if (response.message) {
+                        const noSPHasil = response.id_surat_pesanan;
+
                         Swal.fire({
                             icon: "success",
                             title: "Success!",
-                            text: response.message,
+                            html: `
+                                <div style="
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    gap: 10px;
+                                    margin-top: 10px;
+                                ">
+                                    <span style="
+                                        user-select: text !important;
+                                        -webkit-user-select: text !important;
+                                        cursor: text;
+                                        font-size: 16px;
+                                        color: #545454;
+                                    ">
+                                        ${response.message}
+                                    </span>
+
+                                    <button
+                                        type="button"
+                                        id="btnCopySwalCopy"
+                                        style="
+                                            border: none;
+                                            background: #6c63ff;
+                                            color: white;
+                                            border-radius: 4px;
+                                            padding: 6px 12px;
+                                            cursor: pointer;
+                                            font-size: 14px;
+                                        "
+                                    >
+                                        Salin No SP
+                                    </button>
+                                </div>
+                            `,
+
                             showConfirmButton: true,
+
+                            didOpen: () => {
+                                const btnCopy = document.getElementById("btnCopySwalCopy");
+
+                                btnCopy.addEventListener("click", async function (event) {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+
+                                    const tombol = this;
+
+                                    try {
+                                        if (navigator.clipboard && window.isSecureContext) {
+                                            await navigator.clipboard.writeText(noSPHasil);
+                                        } else {
+                                            const textarea = document.createElement("textarea");
+
+                                            textarea.value = noSPHasil;
+                                            textarea.style.position = "fixed";
+                                            textarea.style.top = "0";
+                                            textarea.style.left = "0";
+                                            textarea.style.width = "1px";
+                                            textarea.style.height = "1px";
+                                            textarea.style.padding = "0";
+                                            textarea.style.border = "0";
+                                            textarea.style.outline = "0";
+                                            textarea.style.background = "transparent";
+
+                                            document.body.appendChild(textarea);
+
+                                            textarea.focus();
+                                            textarea.select();
+                                            textarea.setSelectionRange(
+                                                0,
+                                                textarea.value.length
+                                            );
+
+                                            const berhasil = document.execCommand("copy");
+                                            document.body.removeChild(textarea);
+
+                                            if (!berhasil) {
+                                                throw new Error(
+                                                    "document.execCommand copy gagal"
+                                                );
+                                            }
+                                        }
+
+                                        tombol.innerText = "No SP berhasil Tersalin";
+
+                                        setTimeout(() => {
+                                            tombol.innerText = "Salin No SP";
+                                        }, 1500);
+
+                                    } catch (error) {
+                                        console.error(
+                                            "Gagal menyalin nomor SP:",
+                                            error
+                                        );
+
+                                        Swal.fire({
+                                            icon: "error",
+                                            title: "Gagal",
+                                            text: "Nomor SP tidak dapat disalin.",
+                                        });
+                                    }
+                                });
+                            },
+
                         }).then(() => {
                             funcClearHeaderPesanan();
                             funcClearInputBarang();
                             list_view.clear().draw();
                             removeHiddenInputsWithoutToken();
-                            // Lakukan tindakan setelah sukses
                         });
+
                     } else if (response.error) {
                         Swal.fire({
                             icon: "info",
@@ -994,16 +1667,6 @@ $(document).ready(function () {
                             removeHiddenInputsWithoutToken();
                         });
                     }
-                },
-                error: function (xhr) {
-                    Swal.fire({
-                        icon: "error",
-                        title: "Error!",
-                        text: "Something went wrong.",
-                        showConfirmButton: true,
-                    }).then(() => {
-                        removeHiddenInputsWithoutToken();
-                    });
                 },
             });
         } else {
@@ -1734,6 +2397,33 @@ $(document).ready(function () {
         div_beratStandardMeter.disabled = false;
     });
 
+    // if (btn_saveSP) {
+    //     btn_saveSP.addEventListener("click", function(event) {
+    //         event.preventDefault();
+    //         simpanSP(1);
+    //     });
+    // }
+
+    // if (btn_submitSP) {
+    //     btn_submitSP.addEventListener("click", function(event) {
+
+    //         event.preventDefault();
+
+    //         Swal.fire({
+    //             title: "Submit Surat Pesanan?",
+    //             text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
+    //             icon: "question",
+    //             showCancelButton: true,
+    //             confirmButtonText: "Ya, Submit",
+    //             cancelButtonText: "Batal"
+    //         }).then(function(result) {
+    //             if (result.isConfirmed) {
+    //                 simpanSP(2);
+    //             }
+    //         });
+    //     });
+    // }
+
     //#endregion
 
     //#region Function
@@ -2387,6 +3077,156 @@ $(document).ready(function () {
             trigger = 0;
         }
     }
+
+    $(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function () {
+        const idSuratPesanan = String(
+            $(this).data("id") || ""
+        ).trim();
+
+        const button = $(this);
+
+        if (!idSuratPesanan) return;
+
+        button.prop("disabled", true);
+
+        $(".view-dokumentasi-panel").remove();
+
+        $.ajax({
+            url: "/SuratPesanan/viewDokumentasi/" +
+                encodeURIComponent(idSuratPesanan),
+            type: "GET",
+            dataType: "json",
+
+            success: function (response) {
+                if (!response.success || !response.files?.length) {
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Gagal",
+                        text: response.message ||
+                            "Dokumentasi tidak ditemukan."
+                    });
+
+                    button.prop("disabled", false);
+                    return;
+                }
+
+                // Cetak SP sekaligus menentukan jenis Lokal/Ekspor
+                openModalPrintSP(
+                    idSuratPesanan,
+
+                    // SP selesai dimuat
+                    function (modalSelector) {
+
+                        renderDokumentasi(
+                            response.files,
+                            modalSelector
+                        );
+
+                        button.prop("disabled", false);
+                    },
+
+                    // Jika gagal
+                    function () {
+                        button.prop("disabled", false);
+                    }
+                );
+            },
+
+            error: function (xhr) {
+                console.error(xhr.responseText);
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message ||
+                        "Gagal mengambil dokumentasi."
+                });
+
+                button.prop("disabled", false);
+            }
+        });
+    });
+
+
+
+    // function simpanSP(statusSP) {
+    //     funcDatatablesIntoInput();
+
+    //     if (list_view.rows().count() === 0) {
+
+    //         Swal.fire({
+    //             icon: "warning",
+    //             title: "Data Barang Belum Ada",
+    //             text: "Silakan tambahkan barang terlebih dahulu."
+    //         });
+
+    //         return;
+    //     }
+
+    //     let formData = new FormData(form_suratPesanan);
+
+    //     formData.append("statusSP", statusSP);
+
+    //     $.ajax({
+    //         url: form_suratPesanan.action,
+    //         type: "POST",
+    //         data: formData,
+    //         processData: false,
+    //         contentType: false,
+
+    //         success: function(response) {
+
+    //             Swal.fire({
+    //                 icon: "success",
+    //                 title: "Berhasil",
+    //                 text: statusSP == 1
+    //                     ? "Surat Pesanan berhasil disimpan."
+    //                     : "Surat Pesanan berhasil disubmit.",
+    //                 timer: 1500,
+    //                 showConfirmButton: false
+    //             }).then(function() {
+
+    //                 $("#createSPModal").modal("hide");
+
+    //                 $("#table_SP")
+    //                     .DataTable()
+    //                     .ajax.reload(null, false);
+
+    //             });
+
+    //         },
+
+    //         error: function(xhr) {
+
+    //             console.log(xhr.responseText);
+
+    //             let message =
+    //                 "Terjadi kesalahan saat menyimpan Surat Pesanan.";
+
+    //             if (xhr.responseJSON) {
+
+    //                 if (xhr.responseJSON.message) {
+    //                     message = xhr.responseJSON.message;
+    //                 }
+
+    //                 if (xhr.responseJSON.errors) {
+
+    //                     let errors = xhr.responseJSON.errors;
+
+    //                     message = Object.values(errors)
+    //                         .flat()
+    //                         .join("<br>");
+    //                 }
+    //             }
+
+    //             Swal.fire({
+    //                 icon: "error",
+    //                 title: "Gagal",
+    //                 html: message
+    //             });
+    //         }
+    //     });
+    // }
 
     // function formatangka(objek) {
     //     console.log(objek);

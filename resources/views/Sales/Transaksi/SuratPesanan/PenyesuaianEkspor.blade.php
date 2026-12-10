@@ -2,6 +2,7 @@
 @section('title', 'Penyesuaian SP Ekspor')
     <script>
         var detailPesananArray = @json($detail_pesanan);
+        var dokumentasiLamaArray = @json($dokumentasiArray ?? []);
         var itemsArray = [];
         console.log(detailPesananArray.length);
         for (var i = 0; i < detailPesananArray.length; i++) {
@@ -54,7 +55,7 @@
                     <div class="card-header">Penyesuaian Surat Pesanan Ekspor</div>
                     <div class="card-body RDZOverflow RDZMobilePaddingLR0">
                         <div class="permohonan-s-p-container">
-                            <form class="permohonan-s-p-form" id="form_suratPesanan" method="POST"
+                            <form class="permohonan-s-p-form" id="form_suratPesanan" method="POST" enctype="multipart/form-data"
                                 action="{{ url('penyesuaianEkspor/' . str_replace('/', '.', $header_pesanan[0]->IDSuratPesanan)) }}">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" id="methodForm">
@@ -123,6 +124,45 @@
                                                         {{ $data->MataUang }}</option>
                                                 @endforeach
                                             </select>
+                                        </div>
+                                        <div class="permohonan-s-p-container-dokumentasi dokumentasi-row">
+                                            <div class="dokumentasi-label">
+                                                <span>Dokumentasi</span>
+                                            </div>
+
+                                            <div class="dokumentasi-content">
+                                                <div class="dokumentasi-upload-wrapper">
+
+                                                    {{-- Upload file baru --}}
+                                                    <div class="dokumentasi-input-wrapper">
+                                                        <input
+                                                            type="file"
+                                                            id="dokumentasi"
+                                                            name="dokumentasi[]"
+                                                            multiple
+                                                            accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                                                            class="form-control"
+                                                        >
+
+                                                        <small class="text-muted">
+                                                            Maksimal total 10 MB.
+                                                        </small>
+                                                    </div>
+
+                                                    {{-- Dokumentasi lama dari database --}}
+                                                    <div
+                                                        id="dokumentasiLamaList"
+                                                        class="dokumentasi-list dokumentasi-lama-list">
+                                                    </div>
+
+                                                    {{-- Dokumentasi baru yang dipilih --}}
+                                                    <div
+                                                        id="dokumentasiList"
+                                                        class="dokumentasi-list dokumentasi-baru-list">
+                                                    </div>
+
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     <div class="acs-div-container1">

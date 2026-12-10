@@ -126,36 +126,133 @@
     width: 100%;
     margin-top: 5px;
 }
+
+/* =========================================
+   TANDA TANGAN SURAT PESANAN EKSPOR
+========================================= */
+
+.cetak-sppdf-container10 {
+    width: 100%;
+    margin-top: 15px;
+}
+
 .cetak-sppdf-container-tanda-tangan {
     width: 100%;
+    min-height: 145px;
+
     display: flex;
-    position: relative;
     flex-direction: row;
-    height: 150px;
-    align-items: end;
+    justify-content: space-between;
+    align-items: stretch;
+
+    gap: 15px;
+    padding: 0 10px;
+    box-sizing: border-box;
 }
-.cetak-sppdf-tanda-tangan {
-    position: absolute;
+
+/* Ketiga kolom tanda tangan */
+.signature-column {
+    position: static !important;
+
+    flex: 1 1 0;
+    min-width: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     text-align: center;
 }
-.signature {
-    border: 0;
-    border-bottom: 1px solid #000;
-    text-align: center;
+
+/* Judul tanda tangan */
+.signature-title {
+    display: block;
     width: 100%;
-    text-decoration: underline;
-}
-.cetak-sppdf-tanda-tangan1 {
-    position: absolute;
-    right: 0%;
     text-align: center;
+    white-space: nowrap;
+    margin-bottom: 3px;
+    font-size: 15px;
 }
-.cetak-sppdf-tanda-tangan2 {
-    position: absolute;
-    left: 40%;
-    min-width: 200px;
+
+/* Area khusus gambar tanda tangan */
+.signature-image-area {
+    width: 100%;
+    height: 85px;
+
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+
+    margin-bottom: 5px;
+}
+
+/* Gambar tanda tangan */
+.signature-image-area img {
+    display: none;
+
+    max-width: 120px;
+    max-height: 65px;
+
+    width: auto;
+    height: auto;
+
+    object-fit: contain;
+}
+
+/* Nama penandatangan dan satu garis underline */
+.signature-name-line {
+    display: block;
+
+    width: 85%;
+    min-height: 21px;
+
+    padding: 2px 3px;
+    box-sizing: border-box;
+
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #000;
+
     text-align: center;
+    text-decoration: none !important;
+
+    border: none !important;
+    border-bottom: 1px solid #000 !important;
+
+    background: transparent;
+    outline: none;
 }
+
+/* Khusus input nama Sales */
+input.signature-name-line {
+    border-radius: 0;
+}
+
+/* Mencegah blok tanda tangan terpotong saat print */
+@media print {
+    .cetak-sppdf-container10 {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .cetak-sppdf-container-tanda-tangan {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
+    }
+
+    .signature-column {
+        position: static !important;
+        flex: 1 1 0 !important;
+    }
+
+    .signature-name-line {
+        text-decoration: none !important;
+        border: none !important;
+        border-bottom: 1px solid #000 !important;
+    }
+}
+
 .acs-garis-tt {
     border: solid 0.1rem rgba(0, 0, 0, 0.5);
 }

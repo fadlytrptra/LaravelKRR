@@ -53,11 +53,27 @@ class PenyesuaianSuratPesananController extends Controller
         $jenis_brg = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_JNSBRG');
         $kategori_utama = DB::connection('ConnPurchase')->select('exec SP_1273_PRG_KATEGORI_UTAMA');
         $list_satuan = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SATUAN');
-        if (strstr($id, '.')) { //ekspor
+        if (strstr($id, '.')) { // ekspor
             $no_spValue = str_replace('.', '/', $id);
             $header_pesanan = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SP_SDH_ACC @IDSURATPESANAN = ?, @Kode = ?', [$no_spValue, 1]);
             $detail_pesanan = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SESUAI_SP @IDSURATPESANAN = ?, @Kode = ?', [$no_spValue, 3]);
-            return view('Sales.Transaksi.SuratPesanan.PenyesuaianEkspor', compact('header_pesanan', 'detail_pesanan', 'id', 'jenis_sp', 'list_customer', 'list_sales', 'jenis_bayar', 'jenis_brg', 'kategori_utama', 'list_satuan'));
+            // ==========================================
+            // AMBIL DOKUMENTASI LAMA
+            // ==========================================
+            $dokumentasi = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IdSuratPesanan', $no_spValue)
+                ->value('Dokumentasi');
+
+            $dokumentasiArray = [];
+            if (!empty($dokumentasi)) {
+                $dokumentasiArray = array_values(
+                    array_filter(
+                        explode(',', $dokumentasi)
+                    )
+                );
+            }
+            return view('Sales.Transaksi.SuratPesanan.PenyesuaianEkspor', compact('header_pesanan','detail_pesanan','id','jenis_sp','list_customer','list_sales','jenis_bayar','jenis_brg','kategori_utama','list_satuan','dokumentasiArray'));
         } else { //lokal
             $no_spValue = $id;
             $header_pesanan = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SP_SDH_ACC @IDSURATPESANAN = ?, @Kode = ?', [$no_spValue, 1]);

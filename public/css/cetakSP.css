@@ -107,3 +107,47 @@
         font-size: 17px;
     }
 }
+
+
+.sales-ttd-wrapper,
+.manager-ttd-wrapper,
+.direktur-ttd-wrapper {
+    width: 100%;
+    height: 90px !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+
+    position: relative;
+    overflow: visible;
+}
+
+/* Gambar tanda tangan */
+#sales_ttdKolom,
+#manager_ttdKolom,
+#direktur_ttdKolom {
+    display: none;
+    width: 150px !important;
+    height: 65px !important;
+    max-width: 150px !important;
+    max-height: 65px !important;
+    object-fit: contain;
+    margin: 0;
+    transform: translateY(-20px);
+}
+
+/* Nama penanda tangan */
+#nama_salesKolom,
+#manager_namaKolom,
+#direktur_namaKolom {
+    display: block;
+
+    text-align: center;
+    text-decoration: underline;
+    white-space: nowrap;
+    font-weight: bold;
+
+    margin: 0;
+}

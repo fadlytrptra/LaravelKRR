@@ -552,6 +552,7 @@ class SuratPesananDirekturController extends Controller
             ->whereNull('H.Deleted')
             ->select([
                 'H.IDSuratPesanan',
+                'H.JenisSP',
                 'H.Tgl_Pesan',
                 'H.IDCust',
                 'C.NamaCust',
@@ -686,6 +687,8 @@ class SuratPesananDirekturController extends Controller
                 'H.Tgl_PO',
                 'D.Qty as JmlOrder',
                 'D.TerKirim as JmlKirim',
+                // Harga Satuan
+                'D.HargaSatuan as HargaSatuan',
                 DB::raw("
                     ISNULL(D.Qty, 0) -
                     ISNULL(D.TerKirim, 0)
@@ -903,5 +906,311 @@ class SuratPesananDirekturController extends Controller
             'sales' => $sales,
         ]);
     }
+
+    public function printSPEkspor(Request $request)
+    {
+        $idSuratPesanan = trim(
+            (string) $request->query('idSuratPesanan')
+        );
+
+        if ($idSuratPesanan === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Surat Pesanan tidak ditemukan.'
+            ], 400);
+        }
+
+        // =====================================================
+        // HEADER SP EKSPOR
+        // =====================================================
+
+        $header = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan as H')
+            ->leftJoin(
+                'T_Customer as C',
+                'H.IDCust',
+                '=',
+                'C.IDCust'
+            )
+            ->leftJoin(
+                'T_Sales as S',
+                'H.IDSales',
+                '=',
+                'S.IDSales'
+            )
+            ->where('H.IDSuratPesanan', $idSuratPesanan)
+            ->whereNull('H.Deleted')
+            ->select([
+                'H.IDSuratPesanan',
+                'H.JenisSP',
+                'H.NO_PI',
+                'H.NO_PO',
+                'H.Tgl_Pesan',
+                'H.IDSales',
+                'H.AccManager',
+                'H.TglAccManager',
+                'H.Ket',
+
+                'C.NamaCust',
+                'C.Alamat',
+
+                'S.NamaSales',
+            ])
+            ->first();
+
+        if (!$header) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data Surat Pesanan tidak ditemukan.'
+            ], 404);
+        }
+
+        if (strtoupper(trim((string) $header->JenisSP)) !== 'E') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Surat Pesanan bukan jenis Ekspor.'
+            ], 422);
+        }
+
+        // =====================================================
+        // DETAIL BARANG
+        // =====================================================
+
+        $details = DB::connection('ConnSales')
+            ->table('T_DetailPesanan')
+            ->where('IDSuratPesanan', $idSuratPesanan)
+            ->select([
+                'Qty as JmlOrder',
+                'Satuan',
+                'HargaSatuan',
+                'UraianPesanan',
+                'KodeBarang',
+                'IDJnsBarang as IDJnsBrg',
+                'IDPesanan',
+            ])
+            ->orderBy('IDPesanan')
+            ->get();
+
+        // =====================================================
+        // FORMAT FOTO TANDA TANGAN
+        // =====================================================
+
+        $formatFotoTtd = function ($user) {
+
+            if (!$user || empty($user->FotoTtd)) {
+                return $user;
+            }
+
+            $foto = trim((string) $user->FotoTtd);
+
+            if (str_starts_with(strtolower($foto), 'data:image/')) {
+                $user->FotoTtd = $foto;
+
+                return $user;
+            }
+
+            $decoded = base64_decode($foto, true);
+
+            if ($decoded === false) {
+                $user->FotoTtd = null;
+
+                return $user;
+            }
+
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $mime = $finfo->buffer($decoded);
+
+            if (in_array($mime, [
+                'image/jpeg',
+                'image/png',
+                'image/gif',
+                'image/webp'
+            ], true)) {
+
+                $user->FotoTtd =
+                    'data:' .
+                    $mime .
+                    ';base64,' .
+                    $foto;
+
+            } else {
+                $user->FotoTtd = null;
+            }
+
+            return $user;
+        };
+
+        // =====================================================
+        // TANDA TANGAN MANAGER
+        // ACC MANAGER DARI T_HeaderPesanan.AccManager
+        // =====================================================
+
+        $manager = null;
+
+        $nomorUserManager = trim(
+            (string) $header->AccManager
+        );
+
+        if ($nomorUserManager !== '') {
+
+            $manager = DB::connection('ConnEDP')
+                ->table('UserMaster')
+                ->select([
+                    'NomorUser',
+                    'NamaUser',
+                    'FotoTtd',
+                ])
+                ->whereRaw(
+                    "LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?",
+                    [$nomorUserManager]
+                )
+                ->first();
+
+            $manager = $formatFotoTtd($manager);
+        }
+
+        // =====================================================
+        // TANDA TANGAN SALES
+        // =====================================================
+
+        $sales = null;
+
+        $idSales = trim((string) $header->IDSales);
+
+        if ($idSales !== '') {
+
+            $salesData = DB::connection('ConnSales')
+                ->table('T_Sales')
+                ->select([
+                    'IDSales',
+                    'NamaSales',
+                    'ID_User',
+                ])
+                ->where('IDSales', $idSales)
+                ->first();
+
+            if ($salesData && !empty($salesData->ID_User)) {
+
+                $sales = DB::connection('ConnEDP')
+                    ->table('UserMaster')
+                    ->select([
+                        'NomorUser',
+                        'NamaUser',
+                        'FotoTtd',
+                    ])
+                    ->whereRaw(
+                        "LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?",
+                        [trim((string) $salesData->ID_User)]
+                    )
+                    ->first();
+
+                $sales = $formatFotoTtd($sales);
+            }
+        }
+
+        // =====================================================
+        // RESPONSE
+        // =====================================================
+
+        return response()->json([
+            'success' => true,
+            'header' => $header,
+            'details' => $details,
+            'manager' => $manager,
+            'sales' => $sales,
+        ]);
+    }
+
+    public function viewDokumentasi($id)
+    {
+        try {
+            $id = trim((string) $id);
+
+            if ($id === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ID Surat Pesanan tidak ditemukan.'
+                ], 400);
+            }
+
+            // Ambil dokumentasi dari T_HeaderPesanan
+            $dokumentasi = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $id)
+                ->value('Dokumentasi');
+
+            if (empty($dokumentasi)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Dokumentasi tidak ditemukan.'
+                ], 404);
+            }
+
+            // Pisahkan beberapa file Base64
+            $files = array_values(array_filter(
+                array_map('trim', explode(',', $dokumentasi))
+            ));
+
+            $result = [];
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+
+            foreach ($files as $base64) {
+
+                $content = base64_decode($base64, true);
+
+                if ($content === false) {
+                    continue;
+                }
+
+                $mime = $finfo->buffer($content);
+
+                // Batasi jenis file yang boleh ditampilkan
+                if (!in_array($mime, [
+                    'application/pdf',
+                    'image/jpeg',
+                    'image/png',
+                    'image/gif',
+                    'image/webp'
+                ], true)) {
+                    continue;
+                }
+
+                $result[] = [
+                    'nama' => 'Dokumentasi',
+                    'mime' => $mime,
+                    'data' => 'data:' . $mime . ';base64,' .
+                        base64_encode($content)
+                ];
+            }
+
+            if (empty($result)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak ada dokumentasi valid.'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'idSuratPesanan' => $id,
+                'files' => $result
+            ]);
+
+        } catch (\Throwable $e) {
+
+            \Log::error('View Dokumentasi Direktur Error', [
+                'id' => $id ?? null,
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal mengambil dokumentasi Surat Pesanan.'
+            ], 500);
+        }
+    }
+
 
 }

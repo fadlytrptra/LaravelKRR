@@ -418,36 +418,49 @@ document.addEventListener("DOMContentLoaded", function () {
                             bagType.textContent = result[0].Bag_Type;
                             poNo.textContent = result[0].PO_No;
 
-                            // Production Date
-                            if (result[0].Tanggal_Prod) {
-                                var prodDateObj = new Date(result[0].Tanggal_Prod);
+                            // Cek approval Manager
+                            const managerApproved =
+                                result[0].ManagerACC != null &&
+                                String(result[0].ManagerACC).trim() !== '';
 
-                                prodDate.textContent = !isNaN(prodDateObj.getTime())
-                                    ? prodDateObj.toLocaleDateString('en-US', {
-                                        month: 'long',
-                                        day: 'numeric',
-                                        year: 'numeric'
-                                    })
-                                    : '';
+                            // Production Date dan Testing Date
+                            if (managerApproved) {
+
+                                // Production Date
+                                if (result[0].Tanggal_Prod) {
+                                    const prodDateObj = new Date(result[0].Tanggal_Prod);
+
+                                    prodDate.textContent = !isNaN(prodDateObj.getTime())
+                                        ? prodDateObj.toLocaleDateString('en-US', {
+                                            month: 'long',
+                                            day: 'numeric',
+                                            year: 'numeric'
+                                        })
+                                        : '';
+                                } else {
+                                    prodDate.textContent = '';
+                                }
+
+                                // Testing Date
+                                if (result[0].Tanggal_Testing) {
+                                    const testingDateObj = new Date(result[0].Tanggal_Testing);
+
+                                    testingDate.textContent = !isNaN(testingDateObj.getTime())
+                                        ? testingDateObj.toLocaleDateString('en-US', {
+                                            month: 'long',
+                                            day: 'numeric',
+                                            year: 'numeric'
+                                        })
+                                        : '';
+                                } else {
+                                    testingDate.textContent = '';
+                                }
+
                             } else {
+                                // Jika approval Manager belum lengkap, kedua tanggal dikosongkan
                                 prodDate.textContent = '';
-                            }
-
-                            // Testing Date
-                            if (result[0].Tanggal_Testing) {
-                                var testingDateObj = new Date(result[0].Tanggal_Testing);
-
-                                testingDate.textContent = !isNaN(testingDateObj.getTime())
-                                    ? testingDateObj.toLocaleDateString('en-US', {
-                                        month: 'long',
-                                        day: 'numeric',
-                                        year: 'numeric'
-                                    })
-                                    : '';
-                            } else {
                                 testingDate.textContent = '';
                             }
-
 
                             // box kanan info
                             size.textContent = (result[0].Size) + ' CM';
