@@ -465,6 +465,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('SuratPesananDirektur', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class);
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);
+    Route::post('/SuratPesananDraft/submit', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'submitDraft'])->name('SuratPesananDraft.submit');
     Route::resource('PenyesuaianSuratPesanan', App\Http\Controllers\Sales\Transaksi\SuratPesanan\PenyesuaianSuratPesananController::class);
     Route::resource('BarcodeKerta2', App\Http\Controllers\Sales\ToolPenjualan\BarcodeKerta2Controller::class);
     Route::resource('BatalJual', App\Http\Controllers\Sales\ToolPenjualan\BatalJualController::class);

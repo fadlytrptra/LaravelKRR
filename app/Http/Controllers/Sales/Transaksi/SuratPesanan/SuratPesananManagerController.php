@@ -442,6 +442,13 @@ class SuratPesananManagerController extends Controller
     public function koreksiPenyesuaianSP(Request $request)
     {
         // dd($request->all());
+
+        $request->validate([
+            'statusSP' => 'required|integer|in:1,2'
+        ]);
+
+        $statusSP = (int) $request->input('statusSP');
+
         $UraianPesanan = null;
         $user = Auth::user()->NomorUser;
         $tgl_pesan = $request->tgl_pesan;
@@ -840,7 +847,30 @@ class SuratPesananManagerController extends Controller
                 ],
             );
         }
-        return response()->json(['message' => (string) 'Surat Pesanan ' . $no_sp . ' Sudah Disesuaikan!',]);
+        // ======================================
+        // UPDATE STATUS SURAT PESANAN
+        // ======================================
+
+        DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $no_sp)
+            ->update([
+                'StatusSP' => $statusSP
+            ]);
+
+        $storedStatus = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $no_sp)
+            ->value('StatusSP');
+
+        return response()->json([
+            'success' => true,
+            'message' => $statusSP === 1
+                ? "Surat Pesanan {$no_sp} berhasil disimpan."
+                : "Surat Pesanan {$no_sp} berhasil disubmit.",
+            'statusSP' => (int) $storedStatus,
+            'id_surat_pesanan' => $no_sp
+        ]);
         // return redirect()->back()->with('success', 'Surat Pesanan ' . $no_sp . ' Sudah Disesuaikan!');
         //SP_1486_SLS_MAINT_HEADERPESANAN @kode = 2
         //SP_1486_SLS_MAINT_DETAILPESANAN1 @kode = 4

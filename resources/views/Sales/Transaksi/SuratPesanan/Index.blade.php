@@ -1,5 +1,6 @@
 @extends('layouts.appSales') @section('content')
-    @include('Sales.Transaksi.SuratPesanan.DetailSP'){{-- <script type="text/javascript"> $(function() { var table = $('.SP_datatable').DataTable({ processing: true, serverSide: true, ajax: "{{ url('SuratPesanan') }}", column: [{ data: 'IDSuratPesanan', name: 'IDSuratPesanan' }, { data: 'NamaCust', name: 'NamaCust' }, { data: 'JnsSuratPesanan', name: 'JnsSuratPesanan' }, { data: 'Tgl_Pesan', name: 'Tgl_Pesan' }, { data: 'action', name: 'action', orderable: false, searchable: false }, ] }); }); </script> --}} {{-- <script> $(document).ready(function() { $('#search-btn').click(function() { var search = $('#search').val(); $.ajax({ url: 'SuratPesanan', type: 'GET', data: { search: search }, success: function(data) { $('#data').html(data); } }); }); }); </script> --}}
+    {{-- @include('Sales.Transaksi.SuratPesanan.ModalPrintSP') --}}
+    {{-- <script type="text/javascript"> $(function() { var table = $('.SP_datatable').DataTable({ processing: true, serverSide: true, ajax: "{{ url('SuratPesanan') }}", column: [{ data: 'IDSuratPesanan', name: 'IDSuratPesanan' }, { data: 'NamaCust', name: 'NamaCust' }, { data: 'JnsSuratPesanan', name: 'JnsSuratPesanan' }, { data: 'Tgl_Pesan', name: 'Tgl_Pesan' }, { data: 'action', name: 'action', orderable: false, searchable: false }, ] }); }); </script> --}} {{-- <script> $(document).ready(function() { $('#search-btn').click(function() { var search = $('#search').val(); $.ajax({ url: 'SuratPesanan', type: 'GET', data: { search: search }, success: function(data) { $('#data').html(data); } }); }); }); </script> --}}
     {{-- @include('Sales.Transaksi.SuratPesanan.ModalTambah') --}}
 @section('title', 'Surat Pesanan Lokal')
 
@@ -461,7 +462,6 @@
                 },
 
                 error: function (xhr) {
-
                     console.error(
                         "Export Excel Error:",
                         xhr.responseText
@@ -1154,14 +1154,14 @@
                         </table>
                     </div>
                     <div class="permohonan-s-p-container61">
-                        <button id="isi_button" class="permohonan-s-p-button14 button">
-                            <span>Proses</span></button>
-                        {{-- <button type="button" id="btn_saveSP" class="btn btn-success">
+                        {{-- <button id="isi_button" class="permohonan-s-p-button14 button">
+                            <span>Proses</span></button> --}}
+                        <button type="button" id="btn_saveSP" class="btn btn-success">
                             Save
-                        </button> --}}
-                        {{-- <button type="button" id="btn_submitSP" class="btn btn-primary">
-                            Proses
-                        </button> --}}
+                        </button>
+                        <button type="button" id="btn_submitSP" class="btn btn-primary">
+                            Submit
+                        </button>
                         <button id="edit_button" class="permohonan-s-p-button16 button">
                             <span>Koreksi</span></button>
                         <button id="hapus_button" class="permohonan-s-p-button17 button" style="display: none">

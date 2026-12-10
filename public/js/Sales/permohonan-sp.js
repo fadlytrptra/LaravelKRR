@@ -82,8 +82,8 @@ $(document).ready(function () {
     let update_button = document.getElementById("update_button");
     let createSPModal = document.getElementById("createSPModal");
     let btn_tambahModal = document.getElementById("btn_tambahModal");
-    // let btn_saveSP = document.getElementById("btn_saveSP");
-    // let btn_submitSP = document.getElementById("btn_submitSP");
+    let btn_saveSP = document.getElementById("btn_saveSP");
+    let btn_submitSP = document.getElementById("btn_submitSP");
     let lbl_lunas = document.getElementById("lbl_lunas");
     let lbl_informasi = document.getElementById("lbl_informasi");
     let lunas = document.getElementById("lunas");
@@ -457,7 +457,7 @@ $(document).ready(function () {
     tgl_pesan.valueAsDate = new Date();
     tgl_po.valueAsDate = new Date();
     rencana_kirim.valueAsDate = new Date();
-    isi_button.focus();
+    btn_saveSP.focus();
     div_headerSuratPesanan.classList.toggle("disabled");
     div_tabelSuratPesanan.classList.toggle("disabled");
     div_detailSuratPesanan.classList.toggle("disabled");
@@ -1202,215 +1202,69 @@ $(document).ready(function () {
         });
     });
 
-    isi_button.addEventListener("click", function (event) {
-        event.preventDefault();
-        if (createSPModalLabel.innerHTML == "Tambah Surat Pesanan") {
-             // VALIDASI DOKUMENTASI
-            if (dokumentasiInput && dokumentasiInput.files.length > 0) {
-                let totalSize = 0;
+    if (isi_button) {
+        isi_button.addEventListener("click", function (event) {
+            event.preventDefault();
+            if (createSPModalLabel.innerHTML == "Tambah Surat Pesanan") {
+                // VALIDASI DOKUMENTASI
+                if (dokumentasiInput && dokumentasiInput.files.length > 0) {
+                    let totalSize = 0;
 
-                for (const file of dokumentasiInput.files) {
-                    totalSize += file.size;
-                }
-
-                if (totalSize > 10 * 1024 * 1024) {
-
-                    Swal.fire({
-                        icon: "error",
-                        title: "Ukuran Dokumentasi Terlalu Besar",
-                        text: "Total seluruh dokumentasi maksimal 10 MB."
-                    });
-
-                    return;
-                }
-            }
-            funcDatatablesIntoInput();
-            // Ambil form data menggunakan FormData
-            var formData = new FormData(form_suratPesanan);
-
-            $.ajax({
-                url: "SuratPesanan",
-                type: "POST",
-                data: formData,
-                processData: false, // Jangan proses data karena FormData sudah ter-serialize
-                contentType: false, // Biarkan jQuery menentukan content type
-                headers: {
-                    "X-CSRF-TOKEN": csrfToken,
-                },
-                success: function (response) {
-                    console.log(response);
-
-                    if (response.message) {
-                        Swal.fire({
-                        icon: "success",
-                        title: "Success!",
-                        html: `
-                            <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;">
-                                <span style="
-                                    font-size:16px;
-                                    color:#545454;
-                                ">
-                                    ${response.message}
-                                </span>
-
-                                <button
-                                    type="button"
-                                    id="btnCopySwal"
-                                    style="
-                                        border:none;
-                                        background:#6c63ff;
-                                        color:white;
-                                        border-radius:4px;
-                                        padding:7px 14px;
-                                        cursor:pointer;
-                                        font-size:14px;
-                                    "
-                                >
-                                    Salin No SP
-                                </button>
-                            </div>
-                        `,
-
-                        didOpen: () => {
-                            const btnCopy = document.getElementById("btnCopySwal");
-
-                            btnCopy.addEventListener("click", async function () {
-                                try {
-                                    await navigator.clipboard.writeText(
-                                        response.id_surat_pesanan
-                                    );
-
-                                    this.innerText = "Berhasil Disalin";
-
-                                    setTimeout(() => {
-                                        this.innerText = "Salin No SP";
-                                    }, 1500);
-
-                                } catch (error) {
-                                    // fallback jika clipboard API tidak tersedia
-                                    const textarea = document.createElement("textarea");
-                                    textarea.value = response.id_surat_pesanan;
-
-                                    document.body.appendChild(textarea);
-                                    textarea.select();
-                                    document.execCommand("copy");
-                                    textarea.remove();
-
-                                    this.innerText = "Salin No SP";
-
-                                    setTimeout(() => {
-                                        this.innerText = "Salin No SP";
-                                    }, 1500);
-                                }
-                            });
-                        }
-
-                    }).then(() => {
-                        funcClearHeaderPesanan();
-                        funcClearInputBarang();
-                        list_view.clear().draw();
-                        removeHiddenInputsWithoutToken();
-                        $("#createSPModal").modal("hide");
-                    });
-                    } else if (response.error) {
-                        Swal.fire({
-                            icon: "info",
-                            title: "Info!",
-                            text: response.error,
-                            showConfirmButton: false,
-                        }).then(() => {
-                            removeHiddenInputsWithoutToken();
-                        });
+                    for (const file of dokumentasiInput.files) {
+                        totalSize += file.size;
                     }
-                },
-                error: function (xhr) {
-                    Swal.fire({
-                        icon: "error",
-                        title: "Error!",
-                        text: "Something went wrong.",
-                        showConfirmButton: true,
-                    }).then(() => {
-                        removeHiddenInputsWithoutToken();
-                    });
-                },
-            });
-        } else if (
-            createSPModalLabel.innerHTML == "Penyesuaian Surat Pesanan"
-        ) {
-            funcDatatablesIntoInput();
-            var formData = new FormData(form_suratPesanan);
 
-            console.log("FILE YANG DIKIRIM:");
-
-            for (const [key, value] of formData.entries()) {
-                if (key === "dokumentasi[]") {
-                    console.log(
-                        value.name,
-                        value.size,
-                        value.type
-                    );
-                }
-            }
-
-            for (const [key, value] of formData.entries()) {
-                if (key === "dokumentasi[]") {
-                    console.log(
-                        key,
-                        value.name,
-                        value.size,
-                        value.type
-                    );
-                }
-            }
-
-            $.ajax({
-                // url: "/SuratPesanan/" + no_spText.value + "/up",
-                url: "/penyesuaiansp/koreksi",
-                type: "POST",
-                data: formData,
-                processData: false, // Jangan proses data karena FormData sudah ter-serialize
-                contentType: false, // Biarkan jQuery menentukan content type
-                headers: {
-                    "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
-                },
-                success: function (response) {
-                    console.log(response);
-
-                    if (response.message) {
-                        const noSPHasil = no_spText.value;
+                    if (totalSize > 10 * 1024 * 1024) {
 
                         Swal.fire({
+                            icon: "error",
+                            title: "Ukuran Dokumentasi Terlalu Besar",
+                            text: "Total seluruh dokumentasi maksimal 10 MB."
+                        });
+
+                        return;
+                    }
+                }
+                funcDatatablesIntoInput();
+                // Ambil form data menggunakan FormData
+                var formData = new FormData(form_suratPesanan);
+
+                $.ajax({
+                    url: "SuratPesanan",
+                    type: "POST",
+                    data: formData,
+                    processData: false, // Jangan proses data karena FormData sudah ter-serialize
+                    contentType: false, // Biarkan jQuery menentukan content type
+                    headers: {
+                        "X-CSRF-TOKEN": csrfToken,
+                    },
+                    success: function (response) {
+                        console.log(response);
+
+                        if (response.message) {
+                            Swal.fire({
                             icon: "success",
                             title: "Success!",
                             html: `
-                                <div style="
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    gap: 10px;
-                                    margin-top: 10px;
-                                ">
+                                <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;">
                                     <span style="
-                                        user-select: text !important;
-                                        -webkit-user-select: text !important;
-                                        cursor: text;
-                                        font-size: 16px;
-                                        color: #545454;
+                                        font-size:16px;
+                                        color:#545454;
                                     ">
                                         ${response.message}
                                     </span>
 
                                     <button
                                         type="button"
-                                        id="btnCopySwalPenyesuaian"
+                                        id="btnCopySwal"
                                         style="
-                                            border: none;
-                                            background: #6c63ff;
-                                            color: white;
-                                            border-radius: 4px;
-                                            padding: 6px 12px;
-                                            cursor: pointer;
-                                            font-size: 14px;
+                                            border:none;
+                                            background:#6c63ff;
+                                            color:white;
+                                            border-radius:4px;
+                                            padding:7px 14px;
+                                            cursor:pointer;
+                                            font-size:14px;
                                         "
                                     >
                                         Salin No SP
@@ -1418,268 +1272,416 @@ $(document).ready(function () {
                                 </div>
                             `,
 
-                            showConfirmButton: true,
-
                             didOpen: () => {
-                                const btnCopy = document.getElementById("btnCopySwalPenyesuaian");
+                                const btnCopy = document.getElementById("btnCopySwal");
 
-                                btnCopy.addEventListener("click", async function (event) {
-
-                                    event.preventDefault();
-                                    event.stopPropagation();
-
-                                    const tombol = this;
-
+                                btnCopy.addEventListener("click", async function () {
                                     try {
-
-                                        // Cara utama
-                                        if (navigator.clipboard && window.isSecureContext) {
-
-                                            await navigator.clipboard.writeText(noSPHasil);
-
-                                        } else {
-
-                                            // Fallback untuk HTTP seperti krr.local
-                                            const textarea = document.createElement("textarea");
-
-                                            textarea.value = noSPHasil;
-
-                                            textarea.style.position = "fixed";
-                                            textarea.style.top = "0";
-                                            textarea.style.left = "0";
-                                            textarea.style.width = "1px";
-                                            textarea.style.height = "1px";
-                                            textarea.style.padding = "0";
-                                            textarea.style.border = "0";
-                                            textarea.style.outline = "0";
-                                            textarea.style.boxShadow = "none";
-                                            textarea.style.background = "transparent";
-
-                                            document.body.appendChild(textarea);
-
-                                            textarea.focus();
-                                            textarea.select();
-                                            textarea.setSelectionRange(0, textarea.value.length);
-
-                                            const berhasil = document.execCommand("copy");
-
-                                            document.body.removeChild(textarea);
-
-                                            if (!berhasil) {
-                                                throw new Error("document.execCommand copy gagal");
-                                            }
-                                        }
-
-                                        // Berhasil
-                                        tombol.innerText = "No SP berhasil Tersalin";
-
-                                        setTimeout(() => {
-                                            tombol.innerText = "Salin No SP";
-                                        }, 1500);
-
-                                    } catch (error) {
-
-                                        console.error("Gagal menyalin nomor SP:", error);
-
-                                        Swal.fire({
-                                            icon: "error",
-                                            title: "Gagal",
-                                            text: "Nomor SP tidak dapat disalin."
-                                        });
-                                    }
-                                });
-                            },
-
-                        }).then(() => {
-
-                            funcClearHeaderPesanan();
-                            funcClearInputBarang();
-                            list_view.clear().draw();
-                            removeHiddenInputsWithoutToken();
-
-                        });
-
-                    } else if (response.error) {
-
-                        Swal.fire({
-                            icon: "info",
-                            title: "Info!",
-                            text: response.error,
-                            showConfirmButton: false,
-                        }).then(() => {
-                            removeHiddenInputsWithoutToken();
-                        });
-                    }
-                },
-                error: function (xhr) {
-                    Swal.fire({
-                        icon: "error",
-                        title: "Error!",
-                        text: "Something went wrong.",
-                        showConfirmButton: true,
-                    }).then(() => {
-                        removeHiddenInputsWithoutToken();
-                    });
-                },
-            });
-        } else if (createSPModalLabel.innerHTML == "Salin Surat Pesanan") {
-            funcDatatablesIntoInput();
-            // Ambil form data menggunakan FormData
-            var formData = new FormData(form_suratPesanan);
-            console.log(formData);
-
-            $.ajax({
-                url: "SuratPesanan",
-                type: "POST",
-                data: formData,
-                processData: false, // Jangan proses data karena FormData sudah ter-serialize
-                contentType: false, // Biarkan jQuery menentukan content type
-                headers: {
-                    "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
-                },
-                success: function (response) {
-                    console.log("Response Salin SP:", response);
-
-                    if (response.message) {
-                        const noSPHasil = response.id_surat_pesanan;
-
-                        Swal.fire({
-                            icon: "success",
-                            title: "Success!",
-                            html: `
-                                <div style="
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    gap: 10px;
-                                    margin-top: 10px;
-                                ">
-                                    <span style="
-                                        user-select: text !important;
-                                        -webkit-user-select: text !important;
-                                        cursor: text;
-                                        font-size: 16px;
-                                        color: #545454;
-                                    ">
-                                        ${response.message}
-                                    </span>
-
-                                    <button
-                                        type="button"
-                                        id="btnCopySwalCopy"
-                                        style="
-                                            border: none;
-                                            background: #6c63ff;
-                                            color: white;
-                                            border-radius: 4px;
-                                            padding: 6px 12px;
-                                            cursor: pointer;
-                                            font-size: 14px;
-                                        "
-                                    >
-                                        Salin No SP
-                                    </button>
-                                </div>
-                            `,
-
-                            showConfirmButton: true,
-
-                            didOpen: () => {
-                                const btnCopy = document.getElementById("btnCopySwalCopy");
-
-                                btnCopy.addEventListener("click", async function (event) {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-
-                                    const tombol = this;
-
-                                    try {
-                                        if (navigator.clipboard && window.isSecureContext) {
-                                            await navigator.clipboard.writeText(noSPHasil);
-                                        } else {
-                                            const textarea = document.createElement("textarea");
-
-                                            textarea.value = noSPHasil;
-                                            textarea.style.position = "fixed";
-                                            textarea.style.top = "0";
-                                            textarea.style.left = "0";
-                                            textarea.style.width = "1px";
-                                            textarea.style.height = "1px";
-                                            textarea.style.padding = "0";
-                                            textarea.style.border = "0";
-                                            textarea.style.outline = "0";
-                                            textarea.style.background = "transparent";
-
-                                            document.body.appendChild(textarea);
-
-                                            textarea.focus();
-                                            textarea.select();
-                                            textarea.setSelectionRange(
-                                                0,
-                                                textarea.value.length
-                                            );
-
-                                            const berhasil = document.execCommand("copy");
-                                            document.body.removeChild(textarea);
-
-                                            if (!berhasil) {
-                                                throw new Error(
-                                                    "document.execCommand copy gagal"
-                                                );
-                                            }
-                                        }
-
-                                        tombol.innerText = "No SP berhasil Tersalin";
-
-                                        setTimeout(() => {
-                                            tombol.innerText = "Salin No SP";
-                                        }, 1500);
-
-                                    } catch (error) {
-                                        console.error(
-                                            "Gagal menyalin nomor SP:",
-                                            error
+                                        await navigator.clipboard.writeText(
+                                            response.id_surat_pesanan
                                         );
 
-                                        Swal.fire({
-                                            icon: "error",
-                                            title: "Gagal",
-                                            text: "Nomor SP tidak dapat disalin.",
-                                        });
+                                        this.innerText = "Berhasil Disalin";
+
+                                        setTimeout(() => {
+                                            this.innerText = "Salin No SP";
+                                        }, 1500);
+
+                                    } catch (error) {
+                                        // fallback jika clipboard API tidak tersedia
+                                        const textarea = document.createElement("textarea");
+                                        textarea.value = response.id_surat_pesanan;
+
+                                        document.body.appendChild(textarea);
+                                        textarea.select();
+                                        document.execCommand("copy");
+                                        textarea.remove();
+
+                                        this.innerText = "Salin No SP";
+
+                                        setTimeout(() => {
+                                            this.innerText = "Salin No SP";
+                                        }, 1500);
                                     }
                                 });
-                            },
+                            }
 
                         }).then(() => {
                             funcClearHeaderPesanan();
                             funcClearInputBarang();
                             list_view.clear().draw();
                             removeHiddenInputsWithoutToken();
+                            $("#createSPModal").modal("hide");
                         });
-
-                    } else if (response.error) {
+                        } else if (response.error) {
+                            Swal.fire({
+                                icon: "info",
+                                title: "Info!",
+                                text: response.error,
+                                showConfirmButton: false,
+                            }).then(() => {
+                                removeHiddenInputsWithoutToken();
+                            });
+                        }
+                    },
+                    error: function (xhr) {
                         Swal.fire({
-                            icon: "info",
-                            title: "Info!",
-                            text: response.error,
-                            showConfirmButton: false,
+                            icon: "error",
+                            title: "Error!",
+                            text: "Something went wrong.",
+                            showConfirmButton: true,
                         }).then(() => {
                             removeHiddenInputsWithoutToken();
                         });
+                    },
+                });
+            } else if (
+                createSPModalLabel.innerHTML == "Penyesuaian Surat Pesanan"
+            ) {
+                funcDatatablesIntoInput();
+                var formData = new FormData(form_suratPesanan);
+
+                console.log("FILE YANG DIKIRIM:");
+
+                for (const [key, value] of formData.entries()) {
+                    if (key === "dokumentasi[]") {
+                        console.log(
+                            value.name,
+                            value.size,
+                            value.type
+                        );
                     }
-                },
-            });
-        } else {
-            Swal.fire({
-                icon: "error",
-                title: "Error!",
-                text: "Something went wrong.",
-                showConfirmButton: true,
-            }).then(() => {
-                removeHiddenInputsWithoutToken();
-            });
-        }
-    });
+                }
+
+                for (const [key, value] of formData.entries()) {
+                    if (key === "dokumentasi[]") {
+                        console.log(
+                            key,
+                            value.name,
+                            value.size,
+                            value.type
+                        );
+                    }
+                }
+
+                $.ajax({
+                    // url: "/SuratPesanan/" + no_spText.value + "/up",
+                    url: "/penyesuaiansp/koreksi",
+                    type: "POST",
+                    data: formData,
+                    processData: false, // Jangan proses data karena FormData sudah ter-serialize
+                    contentType: false, // Biarkan jQuery menentukan content type
+                    headers: {
+                        "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
+                    },
+                    success: function (response) {
+                        console.log(response);
+
+                        if (response.message) {
+                            const noSPHasil = no_spText.value;
+
+                            Swal.fire({
+                                icon: "success",
+                                title: "Success!",
+                                html: `
+                                    <div style="
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        gap: 10px;
+                                        margin-top: 10px;
+                                    ">
+                                        <span style="
+                                            user-select: text !important;
+                                            -webkit-user-select: text !important;
+                                            cursor: text;
+                                            font-size: 16px;
+                                            color: #545454;
+                                        ">
+                                            ${response.message}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            id="btnCopySwalPenyesuaian"
+                                            style="
+                                                border: none;
+                                                background: #6c63ff;
+                                                color: white;
+                                                border-radius: 4px;
+                                                padding: 6px 12px;
+                                                cursor: pointer;
+                                                font-size: 14px;
+                                            "
+                                        >
+                                            Salin No SP
+                                        </button>
+                                    </div>
+                                `,
+
+                                showConfirmButton: true,
+
+                                didOpen: () => {
+                                    const btnCopy = document.getElementById("btnCopySwalPenyesuaian");
+
+                                    btnCopy.addEventListener("click", async function (event) {
+
+                                        event.preventDefault();
+                                        event.stopPropagation();
+
+                                        const tombol = this;
+
+                                        try {
+
+                                            // Cara utama
+                                            if (navigator.clipboard && window.isSecureContext) {
+
+                                                await navigator.clipboard.writeText(noSPHasil);
+
+                                            } else {
+
+                                                // Fallback untuk HTTP seperti krr.local
+                                                const textarea = document.createElement("textarea");
+
+                                                textarea.value = noSPHasil;
+
+                                                textarea.style.position = "fixed";
+                                                textarea.style.top = "0";
+                                                textarea.style.left = "0";
+                                                textarea.style.width = "1px";
+                                                textarea.style.height = "1px";
+                                                textarea.style.padding = "0";
+                                                textarea.style.border = "0";
+                                                textarea.style.outline = "0";
+                                                textarea.style.boxShadow = "none";
+                                                textarea.style.background = "transparent";
+
+                                                document.body.appendChild(textarea);
+
+                                                textarea.focus();
+                                                textarea.select();
+                                                textarea.setSelectionRange(0, textarea.value.length);
+
+                                                const berhasil = document.execCommand("copy");
+
+                                                document.body.removeChild(textarea);
+
+                                                if (!berhasil) {
+                                                    throw new Error("document.execCommand copy gagal");
+                                                }
+                                            }
+
+                                            // Berhasil
+                                            tombol.innerText = "No SP berhasil Tersalin";
+
+                                            setTimeout(() => {
+                                                tombol.innerText = "Salin No SP";
+                                            }, 1500);
+
+                                        } catch (error) {
+
+                                            console.error("Gagal menyalin nomor SP:", error);
+
+                                            Swal.fire({
+                                                icon: "error",
+                                                title: "Gagal",
+                                                text: "Nomor SP tidak dapat disalin."
+                                            });
+                                        }
+                                    });
+                                },
+
+                            }).then(() => {
+
+                                funcClearHeaderPesanan();
+                                funcClearInputBarang();
+                                list_view.clear().draw();
+                                removeHiddenInputsWithoutToken();
+
+                            });
+
+                        } else if (response.error) {
+
+                            Swal.fire({
+                                icon: "info",
+                                title: "Info!",
+                                text: response.error,
+                                showConfirmButton: false,
+                            }).then(() => {
+                                removeHiddenInputsWithoutToken();
+                            });
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: "Something went wrong.",
+                            showConfirmButton: true,
+                        }).then(() => {
+                            removeHiddenInputsWithoutToken();
+                        });
+                    },
+                });
+            } else if (createSPModalLabel.innerHTML == "Salin Surat Pesanan") {
+                funcDatatablesIntoInput();
+                // Ambil form data menggunakan FormData
+                var formData = new FormData(form_suratPesanan);
+                console.log(formData);
+
+                $.ajax({
+                    url: "SuratPesanan",
+                    type: "POST",
+                    data: formData,
+                    processData: false, // Jangan proses data karena FormData sudah ter-serialize
+                    contentType: false, // Biarkan jQuery menentukan content type
+                    headers: {
+                        "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
+                    },
+                    success: function (response) {
+                        console.log("Response Salin SP:", response);
+
+                        if (response.message) {
+                            const noSPHasil = response.id_surat_pesanan;
+
+                            Swal.fire({
+                                icon: "success",
+                                title: "Success!",
+                                html: `
+                                    <div style="
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        gap: 10px;
+                                        margin-top: 10px;
+                                    ">
+                                        <span style="
+                                            user-select: text !important;
+                                            -webkit-user-select: text !important;
+                                            cursor: text;
+                                            font-size: 16px;
+                                            color: #545454;
+                                        ">
+                                            ${response.message}
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            id="btnCopySwalCopy"
+                                            style="
+                                                border: none;
+                                                background: #6c63ff;
+                                                color: white;
+                                                border-radius: 4px;
+                                                padding: 6px 12px;
+                                                cursor: pointer;
+                                                font-size: 14px;
+                                            "
+                                        >
+                                            Salin No SP
+                                        </button>
+                                    </div>
+                                `,
+
+                                showConfirmButton: true,
+
+                                didOpen: () => {
+                                    const btnCopy = document.getElementById("btnCopySwalCopy");
+
+                                    btnCopy.addEventListener("click", async function (event) {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+
+                                        const tombol = this;
+
+                                        try {
+                                            if (navigator.clipboard && window.isSecureContext) {
+                                                await navigator.clipboard.writeText(noSPHasil);
+                                            } else {
+                                                const textarea = document.createElement("textarea");
+
+                                                textarea.value = noSPHasil;
+                                                textarea.style.position = "fixed";
+                                                textarea.style.top = "0";
+                                                textarea.style.left = "0";
+                                                textarea.style.width = "1px";
+                                                textarea.style.height = "1px";
+                                                textarea.style.padding = "0";
+                                                textarea.style.border = "0";
+                                                textarea.style.outline = "0";
+                                                textarea.style.background = "transparent";
+
+                                                document.body.appendChild(textarea);
+
+                                                textarea.focus();
+                                                textarea.select();
+                                                textarea.setSelectionRange(
+                                                    0,
+                                                    textarea.value.length
+                                                );
+
+                                                const berhasil = document.execCommand("copy");
+                                                document.body.removeChild(textarea);
+
+                                                if (!berhasil) {
+                                                    throw new Error(
+                                                        "document.execCommand copy gagal"
+                                                    );
+                                                }
+                                            }
+
+                                            tombol.innerText = "No SP berhasil Tersalin";
+
+                                            setTimeout(() => {
+                                                tombol.innerText = "Salin No SP";
+                                            }, 1500);
+
+                                        } catch (error) {
+                                            console.error(
+                                                "Gagal menyalin nomor SP:",
+                                                error
+                                            );
+
+                                            Swal.fire({
+                                                icon: "error",
+                                                title: "Gagal",
+                                                text: "Nomor SP tidak dapat disalin.",
+                                            });
+                                        }
+                                    });
+                                },
+
+                            }).then(() => {
+                                funcClearHeaderPesanan();
+                                funcClearInputBarang();
+                                list_view.clear().draw();
+                                removeHiddenInputsWithoutToken();
+                            });
+
+                        } else if (response.error) {
+                            Swal.fire({
+                                icon: "info",
+                                title: "Info!",
+                                text: response.error,
+                                showConfirmButton: false,
+                            }).then(() => {
+                                removeHiddenInputsWithoutToken();
+                            });
+                        }
+                    },
+                });
+            } else {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error!",
+                    text: "Something went wrong.",
+                    showConfirmButton: true,
+                }).then(() => {
+                    removeHiddenInputsWithoutToken();
+                });
+            }
+        });
+    }
 
     // isi_button.addEventListener("click", function (event) {
     //     event.preventDefault();
@@ -2140,7 +2142,7 @@ $(document).ready(function () {
             div_beratStandard.classList.toggle("disabled");
             div_saldoInventory.classList.toggle("disabled");
             if (proses == 3) {
-                isi_button.focus();
+                btn_saveSP.focus();
             }
         }
     });
@@ -2232,7 +2234,7 @@ $(document).ready(function () {
         if (confirmation) {
             jenis_brg.focus();
         } else {
-            isi_button.focus();
+            btn_saveSP.focus();
         }
     });
 
@@ -2397,32 +2399,31 @@ $(document).ready(function () {
         div_beratStandardMeter.disabled = false;
     });
 
-    // if (btn_saveSP) {
-    //     btn_saveSP.addEventListener("click", function(event) {
-    //         event.preventDefault();
-    //         simpanSP(1);
-    //     });
-    // }
+    if (btn_saveSP) {
+        btn_saveSP.addEventListener("click", function(event) {
+            event.preventDefault();
+            simpanSP(1);
+        });
+    }
 
-    // if (btn_submitSP) {
-    //     btn_submitSP.addEventListener("click", function(event) {
+    if (btn_submitSP) {
+        btn_submitSP.addEventListener("click", function(event) {
+            event.preventDefault();
 
-    //         event.preventDefault();
-
-    //         Swal.fire({
-    //             title: "Submit Surat Pesanan?",
-    //             text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
-    //             icon: "question",
-    //             showCancelButton: true,
-    //             confirmButtonText: "Ya, Submit",
-    //             cancelButtonText: "Batal"
-    //         }).then(function(result) {
-    //             if (result.isConfirmed) {
-    //                 simpanSP(2);
-    //             }
-    //         });
-    //     });
-    // }
+            Swal.fire({
+                title: "Submit Surat Pesanan?",
+                text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Ya, Submit",
+                cancelButtonText: "Batal"
+            }).then(function(result) {
+                if (result.isConfirmed) {
+                    simpanSP(2);
+                }
+            });
+        });
+    }
 
     //#endregion
 
@@ -3147,86 +3148,238 @@ $(document).ready(function () {
         });
     });
 
+    
+    function simpanSP(statusSP) {
+
+        // =====================================
+        // VALIDASI DATA DATATABLE
+        // =====================================
+
+        const jumlahBarang = list_view.rows().count();
+
+        if (jumlahBarang === 0) {
+            Swal.fire({
+                icon: "warning",
+                title: "Data Barang Belum Ada",
+                text: "Silakan tambahkan barang terlebih dahulu."
+            });
+            return;
+        }
+
+        // =====================================
+        // BERSIHKAN HIDDEN INPUT DATATABLE
+        // =====================================
+
+        function siapkanDataForm() {
+
+            // Hapus hidden input barang dari proses sebelumnya
+            form_suratPesanan
+                .querySelectorAll('input[type="hidden"][name^="barang"]')
+                .forEach(input => input.remove());
+
+            // Ambil ulang seluruh data terbaru dari DataTable
+            funcDatatablesIntoInput();
+
+            // Buat FormData setelah hidden input dibuat
+            const formData = new FormData(form_suratPesanan);
+
+            return formData;
+        }
+
+        if (Number(statusSP) === 2) {
+
+            const noSP = String(no_spText.value || "").trim();
+            const mode = createSPModalLabel.innerText.trim();
+
+            if (
+                mode !== "Penyesuaian Surat Pesanan" ||
+                !noSP
+            ) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Surat Pesanan Belum Disimpan",
+                    text: "Silakan Save terlebih dahulu, kemudian buka SP dari daftar untuk melakukan Submit."
+                });
+                return;
+            }
+
+            // Pastikan seluruh input DataTable masuk kembali ke form
+            funcDatatablesIntoInput();
+
+            // Pastikan detail barang tersedia
+            if (list_view.rows().count() === 0) {
+                Swal.fire({
+                    icon: "warning",
+                    title: "Data Barang Belum Ada",
+                    text: "Detail barang tidak ditemukan."
+                });
+                return;
+            }
+
+            // Ambil seluruh data form termasuk array barang
+            let formData = new FormData(form_suratPesanan);
+
+            // Kirim nomor SP yang sudah tersimpan
+            formData.set("no_spText", noSP);
+
+            // Status tujuan
+            formData.set("statusSP", "2");
+
+            console.log("SUBMIT SP:", noSP);
+
+            // Debug data yang dikirim
+            for (const [key, value] of formData.entries()) {
+                console.log(key, value);
+            }
+
+            Swal.fire({
+                title: "Submit Surat Pesanan?",
+                text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonText: "Ya, Submit",
+                cancelButtonText: "Batal"
+            }).then(function(result) {
+
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: "/SuratPesananDraft/submit",
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    dataType: "json",
+
+                    success: function(response) {
+
+                        console.log("SUBMIT RESPONSE:", response);
+
+                        Swal.fire({
+                            icon: "success",
+                            title: "Berhasil",
+                            text: response.message,
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(function() {
+
+                            $("#createSPModal").modal("hide");
+
+                            $("#table_SP")
+                                .DataTable()
+                                .ajax.reload(null, false);
+
+                        });
+                    },
+
+                    error: function(xhr) {
+
+                        console.error(
+                            "SUBMIT SP ERROR:",
+                            xhr.responseJSON || xhr.responseText
+                        );
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Gagal Submit",
+                            text: xhr.responseJSON?.message ||
+                                "Gagal mengubah status Surat Pesanan."
+                        });
+                    }
+                });
+
+            });
+
+            return;
+        }
 
 
-    // function simpanSP(statusSP) {
-    //     funcDatatablesIntoInput();
 
-    //     if (list_view.rows().count() === 0) {
+        // =====================================
+        // PROSES SAVE SP BARU
+        // STATUS 1
+        // =====================================
 
-    //         Swal.fire({
-    //             icon: "warning",
-    //             title: "Data Barang Belum Ada",
-    //             text: "Silakan tambahkan barang terlebih dahulu."
-    //         });
+        const formData = siapkanDataForm();
 
-    //         return;
-    //     }
+        formData.set("statusSP", "1");
 
-    //     let formData = new FormData(form_suratPesanan);
+        console.log("SAVE SP DATA:", {
+            jumlahBarang: jumlahBarang,
+            dataBarang: Array.from(formData.entries())
+                .filter(([key]) => key.startsWith("barang"))
+        });
 
-    //     formData.append("statusSP", statusSP);
+        $.ajax({
 
-    //     $.ajax({
-    //         url: form_suratPesanan.action,
-    //         type: "POST",
-    //         data: formData,
-    //         processData: false,
-    //         contentType: false,
+            url: form_suratPesanan.action,
 
-    //         success: function(response) {
+            type: "POST",
 
-    //             Swal.fire({
-    //                 icon: "success",
-    //                 title: "Berhasil",
-    //                 text: statusSP == 1
-    //                     ? "Surat Pesanan berhasil disimpan."
-    //                     : "Surat Pesanan berhasil disubmit.",
-    //                 timer: 1500,
-    //                 showConfirmButton: false
-    //             }).then(function() {
+            data: formData,
 
-    //                 $("#createSPModal").modal("hide");
+            processData: false,
 
-    //                 $("#table_SP")
-    //                     .DataTable()
-    //                     .ajax.reload(null, false);
+            contentType: false,
 
-    //             });
+            dataType: "json",
 
-    //         },
+            success: function(response) {
 
-    //         error: function(xhr) {
+                console.log("SAVE SP RESPONSE:", response);
 
-    //             console.log(xhr.responseText);
+                if (response.success === false) {
 
-    //             let message =
-    //                 "Terjadi kesalahan saat menyimpan Surat Pesanan.";
+                    Swal.fire({
+                        icon: "error",
+                        title: "Gagal Save",
+                        text: response.message ||
+                            "Surat Pesanan gagal disimpan."
+                    });
 
-    //             if (xhr.responseJSON) {
+                    return;
+                }
 
-    //                 if (xhr.responseJSON.message) {
-    //                     message = xhr.responseJSON.message;
-    //                 }
+                Swal.fire({
+                    icon: "success",
+                    title: "Berhasil",
+                    text: response.message ||
+                        "Surat Pesanan berhasil disimpan.",
+                    timer: 1500,
+                    showConfirmButton: false
 
-    //                 if (xhr.responseJSON.errors) {
+                }).then(function() {
 
-    //                     let errors = xhr.responseJSON.errors;
+                    $("#createSPModal").modal("hide");
 
-    //                     message = Object.values(errors)
-    //                         .flat()
-    //                         .join("<br>");
-    //                 }
-    //             }
+                    $("#table_SP")
+                        .DataTable()
+                        .ajax.reload(null, false);
 
-    //             Swal.fire({
-    //                 icon: "error",
-    //                 title: "Gagal",
-    //                 html: message
-    //             });
-    //         }
-    //     });
-    // }
+                });
+
+            },
+
+            error: function(xhr) {
+
+                console.error(
+                    "SAVE SP ERROR:",
+                    xhr.responseText
+                );
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message ||
+                        "Terjadi kesalahan saat menyimpan Surat Pesanan."
+                });
+
+            }
+
+        });
+
+    }
+
 
     // function formatangka(objek) {
     //     console.log(objek);
