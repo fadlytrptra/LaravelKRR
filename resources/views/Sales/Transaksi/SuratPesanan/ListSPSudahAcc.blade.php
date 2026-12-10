@@ -1031,13 +1031,11 @@
         /* =========================
         WRAPPER TANDA TANGAN
         ========================= */
-
         body.print-sp-active .sales-ttd-wrapper,
         body.print-sp-active .manager-ttd-wrapper,
         body.print-sp-active .direktur-ttd-wrapper {
             width: 100% !important;
             height: 65px !important;
-
             display: block !important;
             position: relative !important;
         }
@@ -1046,7 +1044,6 @@
         /* =========================
         GAMBAR TANDA TANGAN
         ========================= */
-
         body.print-sp-active #sales_ttdKolom,
         body.print-sp-active #manager_ttdKolom,
         body.print-sp-active #direktur_ttdKolom {
@@ -1067,7 +1064,6 @@
         /* =========================
         NAMA
         ========================= */
-
         body.print-sp-active #nama_salesKolom,
         body.print-sp-active #manager_namaKolom,
         body.print-sp-active #direktur_namaKolom {
@@ -1090,7 +1086,6 @@
         /* =========================
         LEMBAR KE
         ========================= */
-
         body.print-sp-active
         .cetak-sppdf-container10
         tr:nth-child(2)
@@ -1161,6 +1156,16 @@
     body.print-sp-active #direktur_garisKolom {
         display: block;
     }
+
+    .status-tidak-perlu-acc {
+        display: inline-block;
+        background-color: #fff3cd;
+        color: #856404;
+        font-weight: bold;
+        padding: 4px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+    }
 </style>
 
 <div class="container-fluid">
@@ -1193,7 +1198,7 @@
                     <div class="row mt-2">
                         <div class="col-md-5">
                             <label for="tgl_awal">
-                                Tanggal Approve Direktur
+                                Tanggal Approve
                             </label>
 
                             <div class="row">
@@ -1313,8 +1318,22 @@
                                     </td>
                                     {{-- ACC DIREKTUR --}}
                                     <td class="RDZPaddingTable RDZCenterTable">
-                                        {{ $item->NamaAccDirektur ?? '-' }}
+                                        @php
+                                            $namaDirektur = trim((string) ($item->NamaAccDirektur ?? ''));
+                                        @endphp
+
+                                        @if (
+                                            $namaDirektur !== '' &&
+                                            $namaDirektur !== '-'
+                                        )
+                                            {{ $namaDirektur }}
+                                        @else
+                                            <span class="status-tidak-perlu-acc">
+                                                Tidak Perlu Acc
+                                            </span>
+                                        @endif
                                     </td>
+
                                     {{-- WAKTU ACC DIREKTUR --}}
                                     <td class="RDZPaddingTable RDZCenterTable center-column">
                                         @if (!empty($item->TglAccDirektur))
@@ -1323,7 +1342,9 @@
                                                 strtotime($item->TglAccDirektur)
                                             ) }}
                                         @else
-                                            -
+                                            <span class="status-tidak-perlu-acc">
+                                                Tidak Perlu Acc
+                                            </span>
                                         @endif
                                     </td>
                                     {{-- ACTION --}}

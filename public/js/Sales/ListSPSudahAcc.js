@@ -99,27 +99,36 @@ $(document).ready(function () {
         }
 
 
-        // INDEX 5 = Tgl ACC Manager
-        // INDEX 7 = Tgl ACC Direktur
+
+        // ======================================
+        // TENTUKAN TANGGAL APPROVAL
+        // ======================================
 
         const waktuAccManager = data[5];
         const waktuAccDirektur = data[7];
 
+        // Normalisasi nilai kolom Direktur
+        const direkturText = String(
+            waktuAccDirektur || ''
+        ).trim().toLowerCase();
 
-        // Jika ACC Direktur tersedia,
-        // gunakan tanggal Direktur.
-        // Jika kosong (SP Lokal),
-        // gunakan tanggal ACC Manager.
-
+        // Default menggunakan tanggal Direktur
         let waktuApproval = waktuAccDirektur;
 
+        // Jika Direktur kosong, "-", atau Tidak Perlu Acc,
+        // gunakan tanggal ACC Manager.
         if (
-            !waktuApproval ||
-            waktuApproval === '-'
+            !direkturText ||
+            direkturText === '-' ||
+            direkturText.includes('tidak perlu acc')
         ) {
             waktuApproval = waktuAccManager;
         }
 
+        // Validasi tanggal approval
+        waktuApproval = String(
+            waktuApproval || ''
+        ).trim();
 
         if (
             !waktuApproval ||
@@ -128,8 +137,10 @@ $(document).ready(function () {
             return false;
         }
 
+        // ======================================
+        // PARSING TANGGAL MM/DD/YYYY
+        // ======================================
 
-        // FORMAT MM/DD/YYYY HH:mm:ss
         const tanggalText = waktuApproval.split(' ')[0];
 
         const tanggalParts = tanggalText.split('/');
@@ -138,8 +149,6 @@ $(document).ready(function () {
             return false;
         }
 
-
-        // MM/DD/YYYY menjadi YYYY-MM-DD
         const tanggalData =
             tanggalParts[2] + '-' +
             tanggalParts[0] + '-' +
