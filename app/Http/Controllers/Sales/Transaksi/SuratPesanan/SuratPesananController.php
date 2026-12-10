@@ -195,7 +195,7 @@ class SuratPesananController extends Controller
                 ";
             }
 
-            if ($statusSP === 1 || $statusSP === 2 ) {
+            if ($statusSP === 1 || $statusSP === 2 || $statusSP === 4) {
                 $penyesuaianButton = "
                     <button
                         type=\"button\"
