@@ -143,6 +143,7 @@ jQuery(function ($) {
             let prefixEff_P = [];
             let prefixEff_S = [];
             let prefixEff_M = [];
+
             let prefixRata_Rpm = [];
             let prefixRata_Eff = [];
             let prefixRata_Mtr = [];
@@ -160,6 +161,39 @@ jQuery(function ($) {
                 }, 0) / arr.length;
             }
 
+            // Perhitungan Eff tertimbang berdasarkan Meter per Shift
+            function weightedAvgEff(arr) {
+                if (arr.length === 0) return 0;
+
+                let totalEffMtr = arr.reduce((total, item) => {
+                    return total + (toNumber(item.eff) * toNumber(item.mtr));
+                }, 0);
+
+                let totalMtr = arr.reduce((total, item) => {
+                    return total + toNumber(item.mtr);
+                }, 0);
+
+                return totalMtr === 0 ? 0 : totalEffMtr / totalMtr;
+            }
+
+            // Perhitungan Rata-rata Eff tertimbang berdasarkan Rata-rata Meter
+            function weightedAvgRataEff(effArr, mtrArr) {
+                if (effArr.length === 0 || mtrArr.length === 0) return 0;
+
+                let totalEffMtr = 0;
+                let totalMtr = 0;
+
+                for (let i = 0; i < effArr.length; i++) {
+                    let eff = toNumber(effArr[i]);
+                    let mtr = toNumber(mtrArr[i]);
+
+                    totalEffMtr += eff * mtr;
+                    totalMtr += mtr;
+                }
+
+                return totalMtr === 0 ? 0 : totalEffMtr / totalMtr;
+            }
+
             function pushSummaryRow(lastRow) {
                 ws_data.push([
                     "",
@@ -170,21 +204,20 @@ jQuery(function ($) {
 
                     // PAGI
                     "",
-                    round2(avg(prefixEff_P)),
+                    round2(weightedAvgEff(prefixEff_P)),
                     Math.round(toNumber(lastRow.SumMtr_P)),
 
                     // SORE
                     "",
-                    round2(avg(prefixEff_S)),
+                    round2(weightedAvgEff(prefixEff_S)),
                     Math.round(toNumber(lastRow.SumMtr_S)),
 
                     // MALAM
                     "",
-                    round2(avg(prefixEff_M)),
+                    round2(weightedAvgEff(prefixEff_M)),
                     Math.round(toNumber(lastRow.SumMtr_M)),
 
-                    // RATA-RATA
-                    // Math.round(avg(prefixRata_Rpm)),
+                    // RATA-RATA RPM
                     round2(avg(prefixRata_Rpm.map(function (rpm) {
                         const hasil = toNumber(rpm);
                         const desimal = hasil - Math.floor(hasil);
@@ -193,7 +226,11 @@ jQuery(function ($) {
                             ? Math.ceil(hasil)
                             : Math.floor(hasil);
                     }))),
-                    round2(avg(prefixRata_Eff)),
+
+                    // RATA-RATA EFF TERTIMBANG BERDASARKAN METER
+                    round2(weightedAvgRataEff(prefixRata_Eff, prefixRata_Mtr)),
+
+                    // RATA-RATA METER
                     round2(avg(prefixRata_Mtr)),
 
                     // TOTAL METER
@@ -222,6 +259,7 @@ jQuery(function ($) {
                     prefixEff_P = [];
                     prefixEff_S = [];
                     prefixEff_M = [];
+
                     prefixRata_Rpm = [];
                     prefixRata_Eff = [];
                     prefixRata_Mtr = [];
@@ -230,10 +268,23 @@ jQuery(function ($) {
                 prefixEnd = d.No_Mesin;
                 prefixCount[prefix]++;
 
-                prefixEff_P.push(toNumber(d.Eff_P));
-                prefixEff_S.push(toNumber(d.Eff_S));
-                prefixEff_M.push(toNumber(d.Eff_M));
+                // Simpan Eff dan Meter masing-masing shift
+                prefixEff_P.push({
+                    eff: toNumber(d.Eff_P),
+                    mtr: toNumber(d.Mtr_P)
+                });
 
+                prefixEff_S.push({
+                    eff: toNumber(d.Eff_S),
+                    mtr: toNumber(d.Mtr_S)
+                });
+
+                prefixEff_M.push({
+                    eff: toNumber(d.Eff_M),
+                    mtr: toNumber(d.Mtr_M)
+                });
+
+                // Simpan Rata-rata RPM, Eff, dan Meter
                 prefixRata_Rpm.push(toNumber(d.Rata_Rpm));
                 prefixRata_Eff.push(toNumber(d.Rata_Eff));
                 prefixRata_Mtr.push(toNumber(d.Rata_Mtr));
@@ -260,8 +311,16 @@ jQuery(function ($) {
                     round2(d.Eff_M),
                     Math.round(toNumber(d.Mtr_M)),
 
-                    // RATA-RATA
-                    Math.round(toNumber(d.Rata_Rpm)),
+                    // RATA-RATA RPM
+                    (() => {
+                        const hasil = toNumber(d.Rata_Rpm);
+                        const desimal = hasil - Math.floor(hasil);
+
+                        return desimal >= 0.7
+                            ? Math.ceil(hasil)
+                            : Math.floor(hasil);
+                    })(),
+
                     round2(d.Rata_Eff),
                     toNumber(d.Rata_Mtr),
 
