@@ -1241,9 +1241,7 @@ class ListSPSudahAccController extends Controller
             }
 
             // Pastikan SP sudah mendapatkan approval
-            if (
-                empty($dataSP->AccManager)
-            ) {
+            if (empty($dataSP->AccManager)) {
                 DB::connection('ConnSales')->rollBack();
 
                 return response()->json([
@@ -1252,22 +1250,31 @@ class ListSPSudahAccController extends Controller
                 ], 400);
             }
 
+            // UPDATE SP YANG SAMA
             DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $idSP)
                 ->update([
                     'StatusSP'       => 2,
-                    'AccDirektur'   => null,
+
+                    'AccDirektur'    => null,
                     'TglAccDirektur' => null,
-                    'AccManager'    => null,
-                    'TglAccManager' => null,
+
+                    'AccManager'     => null,
+                    'TglAccManager'  => null,
+
+                    // COUNTER REVISION BERTAMBAH 1
+                    'CounterRev' => DB::raw(
+                        'ISNULL(CounterRev, 0) + 1'
+                    ),
                 ]);
 
             DB::connection('ConnSales')->commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Surat Pesanan ' . $idSP . ' berhasil dibatalkan.'
+                'message' => 'Surat Pesanan ' . $idSP .
+                            ' berhasil dibatalkan. CounterRev berhasil ditambahkan.'
             ]);
 
         } catch (\Throwable $e) {
@@ -1288,6 +1295,7 @@ class ListSPSudahAccController extends Controller
             ], 500);
         }
     }
+
 
     public function create()
     {

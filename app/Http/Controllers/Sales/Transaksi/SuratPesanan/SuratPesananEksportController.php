@@ -60,6 +60,28 @@ class SuratPesananEksportController extends Controller
             }
         }
 
+        // =====================================================
+        // FILTER TANGGAL AWAL
+        // =====================================================
+        if ($request->filled('tgl_awal')) {
+            $baseQuery->whereDate(
+                'T_HeaderPesanan.Tgl_Pesan',
+                '>=',
+                $request->input('tgl_awal')
+            );
+        }
+
+        // =====================================================
+        // FILTER TANGGAL AKHIR
+        // =====================================================
+        if ($request->filled('tgl_akhir')) {
+            $baseQuery->whereDate(
+                'T_HeaderPesanan.Tgl_Pesan',
+                '<=',
+                $request->input('tgl_akhir')
+            );
+        }
+
         $totalData = (clone $baseQuery)->count('T_HeaderPesanan.IDSuratPesanan');
 
         if ($search !== '') {

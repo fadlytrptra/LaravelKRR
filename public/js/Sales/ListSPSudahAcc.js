@@ -501,24 +501,16 @@ $(document).ready(function () {
         // =================================================
 
         $.ajax({
-
             url: "/ListSPSudahAcc/PrintSP",
-
             type: "GET",
-
             data: {
                 idSuratPesanan: idSuratPesanan
             },
-
             dataType: "json",
-
             success: function (response) {
-
                 console.log("PRINT SP RESPONSE:", response);
 
-
                 if (!response.success) {
-
                     Swal.fire({
                         icon: "error",
                         title: "Error",
@@ -531,24 +523,12 @@ $(document).ready(function () {
                 }
 
 
-                const header =
-                    response.header || {};
-
-                const customer =
-                    response.customer || {};
-
-                const details =
-                    response.details || [];
-
-                const manager =
-                    response.manager || null;
-
-                const sales =
-                    response.sales || null;
-
-                const direktur =
-                    response.direktur || null;
-
+                const header = response.header || {};
+                const customer = response.customer || {};
+                const details = response.details || [];
+                const manager = response.manager || null;
+                const sales = response.sales || null;
+                const direktur = response.direktur || null;
 
                 // =================================================
                 // HEADER
@@ -640,7 +620,6 @@ $(document).ready(function () {
                         .show();
 
                 }
-
 
                 // =================================================
                 // DIREKTUR
@@ -762,30 +741,14 @@ $(document).ready(function () {
 
                 }
 
+                // Aktifkan mode cetak
+                document.body.classList.add("print-sp-active");
 
-                // =================================================
-                // AKTIFKAN PRINT MODE
-                // =================================================
-
-                document.body.classList.add(
-                    "print-sp-active"
-                );
-
-
-                // =================================================
-                // TUNGGU SEMUA GAMBAR TANDA TANGAN
-                // =================================================
-
+                // Pastikan seluruh konten sudah selesai dirender
                 waitForPrintImages(function () {
-
-                    console.log(
-                        "Data dan tanda tangan siap. Print."
-                    );
-
+                    console.log("Semua data siap untuk dicetak.");
                     window.print();
-
                 });
-
             },
 
             error: function (xhr) {
@@ -808,54 +771,74 @@ $(document).ready(function () {
     };
 
     function waitForPrintImages(callback) {
-        const images = [
+        const imageElements = [
             document.getElementById("sales_ttdKolom"),
             document.getElementById("manager_ttdKolom"),
             document.getElementById("direktur_ttdKolom")
-        ].filter(function (img) {
+        ];
 
+        const images = imageElements.filter(function (img) {
             return img &&
-                img.src &&
+                img.getAttribute("src") &&
                 img.style.display !== "none";
+        });
+
+        // Tunggu seluruh gambar selesai dimuat
+        const imagePromises = images.map(function (img) {
+
+            if (img.complete && img.naturalWidth > 0) {
+                return Promise.resolve();
+            }
+
+            return new Promise(function (resolve) {
+
+                img.addEventListener("load", resolve, {
+                    once: true
+                });
+
+                img.addEventListener("error", resolve, {
+                    once: true
+                });
+
+            });
+        });
+
+        // Tunggu font selesai dimuat
+        const fontPromise = document.fonts
+            ? document.fonts.ready
+            : Promise.resolve();
+
+        Promise.all([
+            Promise.all(imagePromises),
+            fontPromise
+        ]).then(function () {
+
+            // Tunggu browser menyelesaikan rendering
+            requestAnimationFrame(function () {
+
+                requestAnimationFrame(function () {
+
+                    // Beri waktu tambahan untuk layout dan paint
+                    setTimeout(function () {
+
+                        console.log(
+                            "PRINT READY: Seluruh data dan elemen siap dicetak."
+                        );
+
+                        window.focus();
+
+                        callback();
+
+                    }, 300);
+
+                });
+
+            });
 
         });
 
-
-        if (images.length === 0) {
-            setTimeout(callback, 100);
-            return;
-        }
-
-
-        let remaining = images.length;
-
-        function done() {
-            remaining--;
-            if (remaining <= 0) {
-                setTimeout(callback, 150);
-            }
-        }
-
-
-        images.forEach(function (img) {
-            if (img.complete) {
-                done();
-
-            } else {
-                img.addEventListener(
-                    "load",
-                    done,
-                    { once: true }
-                );
-
-                img.addEventListener(
-                    "error",
-                    done,
-                    { once: true }
-                );
-            }
-        });
     }
+
 
 
     // =====================================================
@@ -881,6 +864,7 @@ $(document).ready(function () {
     });
 
     window.addEventListener("afterprint", function () {
+        console.log("PRINT SELESAI / DIBATALKAN");
         document.body.classList.remove("print-sp-active");
     });
 

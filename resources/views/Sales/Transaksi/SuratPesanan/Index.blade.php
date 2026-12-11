@@ -304,6 +304,19 @@
 
 <script>
     $(document).ready(function() {
+        // ==========================================
+        // DEFAULT FILTER TANGGAL = HARI INI
+        // ==========================================
+        function getTanggalHariIni() {
+            const now = new Date();
+            const tahun = now.getFullYear();
+            const bulan = String(now.getMonth() + 1).padStart(2, '0');
+            const tanggal = String(now.getDate()).padStart(2, '0');
+            return `${tahun}-${bulan}-${tanggal}`;
+        }
+
+        $('#tgl_awal').val(getTanggalHariIni());
+        $('#tgl_akhir').val(getTanggalHariIni());
         var tableSP = $('#table_SP').DataTable({
             processing: true,
             serverSide: true,
@@ -315,6 +328,8 @@
                 data: function(d) {
                     d._token = "{{ csrf_token() }}";
                     d.status = $('#filter_status').val();
+                    d.tgl_awal = $('#tgl_awal').val();
+                    d.tgl_akhir = $('#tgl_akhir').val();
                 }
             },
 
@@ -344,22 +359,68 @@
             ]
         });
 
-        // Filter Status
+        // ==========================================
+        // VALIDASI FILTER TANGGAL
+        // ==========================================
+        function validasiFilterTanggal() {
+
+            const tglAwal = $('#tgl_awal').val();
+            const tglAkhir = $('#tgl_akhir').val();
+
+            if (tglAwal && tglAkhir && tglAwal > tglAkhir) {
+
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Tanggal Tidak Valid',
+                    text: 'Tanggal awal tidak boleh lebih besar dari tanggal akhir.'
+                });
+
+                return false;
+            }
+
+            return true;
+        }
+
+        // ==========================================
+        // FILTER STATUS
+        // ==========================================
         $('#filter_status').on('change', function() {
+            if (!validasiFilterTanggal()) return;
             tableSP.ajax.reload();
+        });
+
+        // ==========================================
+        // REDISPLAY
+        // ==========================================
+        $('#btnRedisplay').on('click', function(e) {
+
+            e.preventDefault();
+
+            if (!validasiFilterTanggal()) {
+                return;
+            }
+
+            // Ambil ulang data berdasarkan filter terbaru
+            tableSP.ajax.reload(null, true);
+
         });
 
 
         $("#btnExportExcel").on("click", function () {
 
+            if (!validasiFilterTanggal()) {
+                return;
+            }
+
             let requestData = {
                 _token: "{{ csrf_token() }}",
                 jenisStore: "exportToExcel",
 
-                // Ambil filter status yang sedang dipilih
                 status: $("#filter_status").val(),
 
-                // Ambil search DataTables
+                tgl_awal: $("#tgl_awal").val(),
+                tgl_akhir: $("#tgl_akhir").val(),
+
                 search: {
                     value: tableSP.search()
                 }
@@ -502,13 +563,13 @@
             <div class="card">
                 <div class="card-header" id="headerCard">List Surat Pesanan</div>
                 <div class="card-body RDZOverflow RDZMobilePaddingLR0">
-                    <div class="mb-3 d-flex align-items-center" style="gap: 10px;">
+                    <div class="mb-3 d-flex align-items-center flex-wrap" style="gap: 10px;">
+
                         <label for="filter_status" class="mb-0">
                             Status:
                         </label>
 
                         <select id="filter_status" class="form-control" style="width: 220px;">
-                            {{-- <option value="">-- Semua Status --</option> --}}
                             <option value="1">SAVED</option>
                             <option value="2">SUBMIT</option>
                             <option value="3">ACC MANAGER</option>
@@ -516,15 +577,44 @@
                             <option value="5">BATAL</option>
                         </select>
 
-                        <div class="d-flex gap-2 mb-2">
-                            <button
-                                type="button"
-                                class="btn btn-success"
-                                id="btnExportExcel">
-                                Export to Excel
-                            </button>
-                        </div>
+                        <label for="tgl_awal" class="mb-0">
+                            Tanggal Awal:
+                        </label>
+
+                        <input
+                            type="date"
+                            id="tgl_awal"
+                            class="form-control"
+                            style="width: 170px;"
+                        >
+
+                        <label for="tgl_akhir" class="mb-0">
+                            Tanggal Akhir:
+                        </label>
+
+                        <input
+                            type="date"
+                            id="tgl_akhir"
+                            class="form-control"
+                            style="width: 170px;"
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            id="btnRedisplay">
+                            Redisplay
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-success"
+                            id="btnExportExcel">
+                            Export to Excel
+                        </button>
+
                     </div>
+
                     <table id="table_SP" class="table table-bordered table-striped SP_datatable" style="width:100%">
                         <thead class="thead-light">
                             <tr>

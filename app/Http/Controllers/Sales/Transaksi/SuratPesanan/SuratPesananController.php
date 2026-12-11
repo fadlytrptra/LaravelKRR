@@ -75,6 +75,28 @@ class SuratPesananController extends Controller
         }
 
         // =====================================================
+        // FILTER TANGGAL AWAL
+        // =====================================================
+        if ($request->filled('tgl_awal')) {
+            $baseQuery->whereDate(
+                'T_HeaderPesanan.Tgl_Pesan',
+                '>=',
+                $request->input('tgl_awal')
+            );
+        }
+
+        // =====================================================
+        // FILTER TANGGAL AKHIR
+        // =====================================================
+        if ($request->filled('tgl_akhir')) {
+            $baseQuery->whereDate(
+                'T_HeaderPesanan.Tgl_Pesan',
+                '<=',
+                $request->input('tgl_akhir')
+            );
+        }
+
+        // =====================================================
         // EXPORT EXCEL
         // =====================================================
         if ($jenisStore === 'exportToExcel') {
@@ -294,6 +316,7 @@ class SuratPesananController extends Controller
 
         return response()->json($json_data);
     }
+
     //Show the form for creating a new resource.
     public function create()
     {
