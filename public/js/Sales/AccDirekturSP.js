@@ -279,6 +279,9 @@ function openModalPrintSPEkspor(
 ) {
 
     hapusPanelDokumentasi();
+    $("#counterRevDirekturEkspor")
+    .hide()
+    .text("");
     // RESET HEADER
     const resetIds = [
         "exp_no_spKolom",
@@ -363,6 +366,15 @@ function openModalPrintSPEkspor(
             const details = data.details || [];
             const sales = data.sales;
             const manager = data.manager;
+
+            // ==========================================
+            // COUNTER REVISI SP EKSPOR
+            // ==========================================
+
+            setCounterRevDirektur(
+                "#counterRevDirekturEkspor",
+                header.CounterRev
+            );
 
             // ==================================================
             // HEADER
@@ -662,12 +674,36 @@ function openModalPrintSPEkspor(
         });
 }
 
-window.openModalPrintSP = function (
-    idSuratPesanan,
-    onReady = null,
-    onError = null
-) {
+function setCounterRevDirektur(selector, value) {
+    const $element = $(selector);
+
+    $element.hide().text("");
+
+    if (
+        value === null ||
+        value === undefined ||
+        String(value).trim() === ""
+    ) {
+        return;
+    }
+
+    const nomorRev = Number(value);
+
+    if (!Number.isInteger(nomorRev) || nomorRev <= 0) {
+        return;
+    }
+
+    $element
+        .text("REV" + String(nomorRev).padStart(2, "0"))
+        .show();
+}
+
+window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null) {
     hapusPanelDokumentasi();
+    // RESET COUNTER REVISI SP LOKAL
+    $("#counterRevDirekturLokal")
+        .hide()
+        .text("");
 
     console.log(
         "PRINT SP DIREKTUR ID:",
@@ -730,9 +766,6 @@ window.openModalPrintSP = function (
             }
 
             const header = response.header;
-            // ==================================================
-            // CEK JENIS SURAT PESANAN
-            // ==================================================
 
             if (
                 String(header.JenisSP || "").trim().toUpperCase() === "E"
@@ -745,6 +778,12 @@ window.openModalPrintSP = function (
 
                 return;
             }
+
+            setCounterRevDirektur(
+                "#counterRevDirekturLokal",
+                header.CounterRev
+            );
+
 
             // ==================================================
             // LANJUTKAN TEMPLATE LOKAL
@@ -1021,6 +1060,32 @@ function prosesBatal(e) {
     });
 
     return false;
+}
+
+function setCounterRevDirektur(selector, value) {
+    const $element = $(selector);
+
+    // Reset
+    $element.hide().text("");
+
+    // NULL atau kosong tidak menampilkan REV
+    if (
+        value === null ||
+        value === undefined ||
+        String(value).trim() === ""
+    ) {
+        return;
+    }
+
+    const nomorRev = parseInt(value, 10);
+
+    if (isNaN(nomorRev) || nomorRev <= 0) {
+        return;
+    }
+
+    $element
+        .text("REV" + String(nomorRev).padStart(2, "0"))
+        .show();
 }
 
 

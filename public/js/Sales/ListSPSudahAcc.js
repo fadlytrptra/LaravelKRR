@@ -451,6 +451,7 @@ $(document).ready(function () {
         // =================================================
 
         $("#nomor_spSpan").text("No.");
+        $("#counterRevPrintSP").hide().text("");
         $("#no_poKolom").text("");
         $("#tgl_poKolom").text("");
         $("#tgl_pesanKolom").text("");
@@ -538,6 +539,21 @@ $(document).ready(function () {
                     "No. " +
                     (header.IDSuratPesanan || "")
                 );
+
+                const counterRev = header.CounterRev;
+
+                if (
+                    counterRev !== null &&
+                    counterRev !== undefined &&
+                    String(counterRev).trim() !== "" &&
+                    Number(counterRev) > 0
+                ) {
+                    $("#counterRevPrintSP")
+                        .text("REV" + String(parseInt(counterRev, 10)).padStart(2, "0"))
+                        .show();
+                } else {
+                    $("#counterRevPrintSP").hide().text("");
+                }
 
                 $("#no_poKolom").text(
                     header.NO_PO || ""

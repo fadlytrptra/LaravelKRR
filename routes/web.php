@@ -466,6 +466,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);
     Route::post('/SuratPesananDraft/submit', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'submitDraft'])->name('SuratPesananDraft.submit');
+    Route::post('/submitDraftEkspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class, 'submitDraft'])->name('submitDraftEkspor');
     Route::resource('PenyesuaianSuratPesanan', App\Http\Controllers\Sales\Transaksi\SuratPesanan\PenyesuaianSuratPesananController::class);
     Route::resource('BarcodeKerta2', App\Http\Controllers\Sales\ToolPenjualan\BarcodeKerta2Controller::class);
     Route::resource('BatalJual', App\Http\Controllers\Sales\ToolPenjualan\BatalJualController::class);
@@ -545,6 +546,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('spekspor', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController@spekspor')->name('spekspor');
     Route::post('penyesuaianEkspor/{noSp}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController@penyesuaian')->name('penyesuaianEkspor');
     Route::post('batalSPEkspor/{noSp}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController@batalSP')->name('batalSPEkspor');
+    Route::post('/koreksi-penyesuaian-sp-ekspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'koreksiPenyesuaianSP'])->name('SuratPesananEkspor.koreksiPenyesuaianSP');
     Route::post('/DeliveryOrder/{id}', 'App\Http\Controllers\Sales\Transaksi\DeliveryOrder\DeliveryOrderController@destroy')->name('deliveryorder.destroy');
     Route::post('/DeliveryOrder/{id}/up', 'App\Http\Controllers\Sales\Transaksi\DeliveryOrder\DeliveryOrderController@update')->name('deliveryorder.update');
     Route::post('/DeliveryOrderManager/up', 'App\Http\Controllers\Sales\Transaksi\DeliveryOrder\DeliveryOrderManagerController@update')->name('deliveryordermanager.update');

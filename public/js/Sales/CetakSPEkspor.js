@@ -124,6 +124,7 @@ no_spText.addEventListener("keypress", function (event) {
 
 print_button.addEventListener("click", function (event) {
     event.preventDefault();
+    $("#counterRevCetakSPEkspor").hide().text("");
     $("#loading-screen").css("display", "flex");
     contoh_printDiv.style.display = "block";
     contoh_print.style.display = "block";
@@ -139,7 +140,59 @@ print_button.addEventListener("click", function (event) {
         fetch("/viewprinteksport/" + no_spValue)
             .then((response) => response.json())
             .then((data) => {
-                console.log(data);
+
+                console.log("DATA CETAK SP EKSPOR:", data);
+
+                // ==========================================
+                // VALIDASI DATA
+                // ==========================================
+
+                if (!Array.isArray(data) || data.length === 0) {
+
+                    table_sp.clear().draw();
+
+                    $("#counterRevCetakSPEkspor")
+                        .hide()
+                        .text("");
+
+                    Swal.fire({
+                        icon: "warning",
+                        title: "Data Tidak Ditemukan",
+                        text:
+                            "Data detail Surat Pesanan Ekspor tidak ditemukan pada VW_SLS_4384_CETAK_SP_EKSPORT_LARAVEL."
+                    });
+
+                    return;
+                }
+
+                // ==========================================
+                // COUNTER REVISI
+                // ==========================================
+
+                const counterRev = data[0].CounterRev;
+
+                if (
+                    counterRev !== null &&
+                    counterRev !== undefined &&
+                    String(counterRev).trim() !== "" &&
+                    Number.isInteger(Number(counterRev)) &&
+                    Number(counterRev) > 0
+                ) {
+
+                    $("#counterRevCetakSPEkspor")
+                        .text(
+                            "REV" +
+                            String(Number(counterRev)).padStart(2, "0")
+                        )
+                        .show();
+
+                } else {
+
+                    $("#counterRevCetakSPEkspor")
+                        .hide()
+                        .text("");
+                }
+
                 no_spKolom.innerHTML = "No. " + data[0].NO_SP;
                 no_piKolom.innerHTML = data[0].NO_PI;
                 no_poKolom.innerHTML = data[0].NO_PO;
@@ -152,50 +205,67 @@ print_button.addEventListener("click", function (event) {
                 let satuanJmlOrder = "";
                 var ket_qty = "";
                 data.forEach((item, index) => {
-                    // console.log(item);
+
                     satuanJmlOrder = "";
-                    grandTotalBarang += parseInt(item.JmlOrder);
+
+                    grandTotalBarang += Number(item.JmlOrder) || 0;
+
                     if (item.Satuan == "LBR") {
                         satuanJmlOrder = "PCS";
                     } else {
-                        satuanJmlOrder = item.Satuan;
+                        satuanJmlOrder = item.Satuan || "";
                     }
-                    if (item.UraianPesanan.includes(" | ")) {
-                        let UraianPesananArray = item.UraianPesanan.replace(
-                            /\r\n/g,
-                            " <br> "
-                        ).split(" | ");
-                        if (UraianPesananArray.length > 6 && UraianPesananArray[6] !== "" ) {
-                            ket_qty = "(" + UraianPesananArray[6] +")"
+
+                    // PASTIKAN URAIAN TIDAK UNDEFINED ATAU NULL
+                    const uraianPesanan = String(item.UraianPesanan ?? "");
+
+                    if (uraianPesanan.includes(" | ")) {
+
+                        let UraianPesananArray = uraianPesanan
+                            .replace(/\r\n/g, " <br> ")
+                            .split(" | ");
+
+                        let ket_qty = "";
+
+                        if (
+                            UraianPesananArray.length > 6 &&
+                            UraianPesananArray[6] !== ""
+                        ) {
+                            ket_qty = "(" + UraianPesananArray[6] + ")";
                         }
-                        cargo_readyKolom.innerHTML = UraianPesananArray[4];
-                        // console.log(item.UraianPesanan);
-                        console.log(UraianPesananArray);
-                        table_sp.row
-                            .add([
-                                UraianPesananArray[5] ?? "",
-                                UraianPesananArray[1],
-                                UraianPesananArray[3] +
-                                    "<br> <br>" +
-                                    UraianPesananArray[2],
-                                formatangkainteger(parseInt(item.JmlOrder)) +
-                                    " " +
-                                    satuanJmlOrder + "<br>" + ket_qty,
-                                item.KodeBarang,
-                            ])
-                            .draw();
+
+                        cargo_readyKolom.innerHTML =
+                            UraianPesananArray[4] || "";
+
+                        table_sp.row.add([
+                            UraianPesananArray[5] ?? (index + 1),
+                            UraianPesananArray[1] || "No Data",
+                            (UraianPesananArray[3] || "") +
+                                "<br><br>" +
+                                (UraianPesananArray[2] || ""),
+                            formatangkainteger(
+                                parseInt(item.JmlOrder) || 0
+                            ) +
+                                " " +
+                                satuanJmlOrder +
+                                (ket_qty ? "<br>" + ket_qty : ""),
+                            item.KodeBarang || ""
+                        ]).draw(false);
+
                     } else {
-                        table_sp.row
-                            .add([
-                                index + 1,
-                                "No Data",
-                                "No Data",
-                                formatangkainteger(item.JmlOrder) +
-                                    " " +
-                                    satuanJmlOrder,
-                                item.KodeBarang,
-                            ])
-                            .draw();
+
+                        // DATA TANPA URAIAN PESANAN
+                        table_sp.row.add([
+                            index + 1,
+                            item.JnsBarang || "No Data",
+                            "No Data",
+                            formatangkainteger(
+                                parseInt(item.JmlOrder) || 0
+                            ) +
+                                " " +
+                                satuanJmlOrder,
+                            item.KodeBarang || ""
+                        ]).draw(false);
                     }
                 });
                 table_sp.row

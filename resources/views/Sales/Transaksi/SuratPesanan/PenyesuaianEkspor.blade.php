@@ -55,9 +55,16 @@
                     <div class="card-header">Penyesuaian Surat Pesanan Ekspor</div>
                     <div class="card-body RDZOverflow RDZMobilePaddingLR0">
                         <div class="permohonan-s-p-container">
-                            <form class="permohonan-s-p-form" id="form_suratPesanan" method="POST" enctype="multipart/form-data"
-                                action="{{ url('penyesuaianEkspor/' . str_replace('/', '.', $header_pesanan[0]->IDSuratPesanan)) }}">
-                                {{ csrf_field() }}
+                            <form
+                                class="permohonan-s-p-form"
+                                id="form_suratPesanan"
+                                method="POST"
+                                enctype="multipart/form-data"
+                                action="{{ route('SuratPesananEkspor.koreksiPenyesuaianSP') }}"
+                            >
+                                @csrf
+
+                                <input type="hidden" name="statusSP" id="statusSP" value="1">
                                 <input type="hidden" name="_method" id="methodForm">
                                 <div class="acs-div-container toggle-group" id="div_headerSuratPesanan">
                                     <div class="acs-div-container1">
@@ -434,7 +441,10 @@
                                 </div>
                                 <div class="acs-div-container5">
                                     <button id="edit_button" class="btn-primary btn">
-                                        <span>Submit</span></button>
+                                        <span>Save</span></button>
+                                        <button id="submit_button" class="btn-success btn" type="button">
+                                            <span>Submit</span>
+                                        </button>
                                     <button id="isi_button" class="btn-primary btn" style="visibility: hidden">
                                         <span>Isi</span></button>
                                     <button id="hapus_button" class="btn-danger btn" style="visibility: hidden">

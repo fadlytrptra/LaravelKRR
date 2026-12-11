@@ -22,6 +22,7 @@
                                 action="{{ url('SuratPesananEkspor') }}" enctype="multipart/form-data">
                                 {{ csrf_field() }}
                                 <input type="hidden" name="_method" id="methodForm">
+                                <input type="hidden" name="aksi_simpan" id="aksi_simpan">
                                 <div class="acs-div-container toggle-group" id="div_headerSuratPesanan">
                                     <div class="acs-div-container1">
                                         <div class="acs-div-filter">
@@ -341,8 +342,10 @@
                                     </div>
                                 </div>
                                 <div class="acs-div-container5">
-                                    <button id="isi_button" class="btn-primary btn">
+                                    <button id="isi_button" type="button" class="btn-primary btn">
                                         <span>Proses</span></button>
+                                    <button id="save_button" type="button" class="btn-success btn">
+                                        <span>Save</span></button>
                                     <button id="edit_button" class="btn-primary btn">
                                         <span>Koreksi</span></button>
                                     <button id="hapus_button" class="btn-danger btn">

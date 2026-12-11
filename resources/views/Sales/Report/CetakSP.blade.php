@@ -42,6 +42,7 @@
             <div class="acs-div-container" id="contoh_printDiv" style="display: none">
                 <div class="cetak-sppdf-container">
                     <div class="cetak-sppdf-container01">
+                        <span id="counterRevCetakSP" class="counter-rev-cetak-sp"></span>
                         <div class="cetak-sppdf-container02">
                             <div class="cetak-sppdf-container03">
                                 <div class="cetak-sppdf-container04">

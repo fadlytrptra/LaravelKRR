@@ -37,7 +37,7 @@ class CetakSPEksportController extends Controller
         $data = DB::connection('ConnSales')
             ->table('VW_SLS_4384_CETAK_SP_EKSPORT_LARAVEL')
             ->select('*')
-            ->where('NO_SP', '=', $no_sp)
+            ->whereRaw("LTRIM(RTRIM(NO_SP)) = ?", [trim($no_sp)])
             ->get();
 
         if ($data->isEmpty()) {
@@ -83,6 +83,7 @@ class CetakSPEksportController extends Controller
                 'IDSuratPesanan',
                 'IDSales',
                 'StatusSP',
+                'CounterRev',
                 'AccManager',
                 'TglAccManager',
                 'AccDirektur',
@@ -269,6 +270,8 @@ class CetakSPEksportController extends Controller
 
             $item->AccDirektur = $header->AccDirektur ?? null;
             $item->TglAccDirektur = $header->TglAccDirektur ?? null;
+            // Counter Revisi
+            $item->CounterRev = $header->CounterRev ?? null;
         }
 
         return response()->json($data);

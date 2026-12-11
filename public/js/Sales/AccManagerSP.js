@@ -554,6 +554,8 @@ $(document).ready(function () {
                 // ==================================================
 
                 expSetText("exp_no_spKolom", "No. " + (header.NO_SP || ""));
+                // KETERANGAN REVISI EKSPOR
+                tampilkanCounterRev("#exp_counterRevKolom", header.CounterRev);
                 expSetText("exp_no_piKolom", header.NO_PI || "");
                 expSetText("exp_no_poKolom", header.NO_PO || "");
 
@@ -858,16 +860,16 @@ $(document).ready(function () {
                 // ==================================================
                 // CEK JENIS SURAT PESANAN
                 // ==================================================
-
                 if (String(header.JenisSP || "").trim().toUpperCase() === "E") {
                     openModalPrintSPEkspor(
                         idSuratPesanan,
                         onReady,
                         onError
                     );
-
                     return;
                 }
+
+
 
                 // ==================================================
                 // LANJUTKAN TEMPLATE LOKAL
@@ -884,6 +886,8 @@ $(document).ready(function () {
                 // HEADER
                 // =================================================
                 $("#nomor_spSpan").text("No. " + (header.IDSuratPesanan || ""));
+                // KETERANGAN REVISI LOKAL
+                tampilkanCounterRev("#counterRevKolom", header.CounterRev);
                 $("#no_poKolom").text(header.NO_PO || "");
                 $("#tgl_poKolom").text(formatTanggalPrint(header.Tgl_PO));
                 $("#tgl_pesanKolom").text(formatTanggalPrint(header.Tgl_Pesan));
@@ -988,6 +992,32 @@ $(document).ready(function () {
             }
         });
     };
+
+    function tampilkanCounterRev(selector, counterRev) {
+        const $element = $(selector);
+
+        // Reset tampilan sebelumnya
+        $element.hide().text("");
+
+        // NULL atau kosong tidak menampilkan revisi
+        if (
+            counterRev === null ||
+            counterRev === undefined ||
+            String(counterRev).trim() === ""
+        ) {
+            return;
+        }
+
+        const nomorRevisi = parseInt(counterRev, 10);
+
+        if (isNaN(nomorRevisi) || nomorRevisi <= 0) {
+            return;
+        }
+
+        $element
+            .text("REV" + String(nomorRevisi).padStart(2, "0"))
+            .show();
+    }
 
     //#endregion
 
@@ -1857,70 +1887,72 @@ $(document).ready(function () {
                     });
                 },
             });
-        } else if (createSPModalLabel.innerHTML == "Edit Surat Pesanan") {
+        } else if (createSPModalLabel.innerHTML.trim() === "Edit Surat Pesanan") {
+            // Bersihkan hidden input lama agar tidak duplikat
+            removeHiddenInputsWithoutToken();
+
+            // Ambil seluruh data detail dari DataTable
             funcDatatablesIntoInput();
-            // Ambil form data menggunakan FormData
-            var formData = new FormData(form_suratPesanan);
-            // var formObject = {};
 
-            // formData.forEach(function (value, key) {
-            //     formObject[key] = value;
-            // });
+            const formData = new FormData(form_suratPesanan);
 
-            // console.table(formObject);
-            // let form_suratPesanan222 = new FormData();
-            // form_suratPesanan222.append('fieldName1', 'value1');
+            // Penanda bahwa update berasal dari ACC Manager
+            formData.set("statusSP", "2");
+            formData.set("fromAccManager", "1");
 
-            // console.log(form_suratPesanan222);
+            // Pertahankan nomor SP lama
+            formData.set("no_spText", no_spText.value.trim());
 
             $.ajax({
-                url: "/SuratPesanan/" + no_spText.value + "/up",
-                // url: "/SuratPesanan/" + no_spText.value,
+                url: "/penyesuaiansp/koreksi",
                 type: "POST",
                 data: formData,
-                processData: false, // Jangan proses data karena FormData sudah ter-serialize
-                contentType: false, // Biarkan jQuery menentukan content type
-                headers: {
-                    "X-CSRF-TOKEN": csrfToken, // Kirim token CSRF secara manual
-                },
-                success: function (response) {
-                    console.log(response);
+                processData: false,
+                contentType: false,
 
-                    if (response.message) {
+                headers: {
+                    "X-CSRF-TOKEN": csrfToken
+                },
+
+                success: function (response) {
+
+                    console.log("UPDATE SP RESPONSE:", response);
+
+                    if (response.success) {
                         Swal.fire({
                             icon: "success",
-                            title: "Success!",
-                            text: response.message,
-                            showConfirmButton: true,
+                            title: "Berhasil!",
+                            text: response.message
                         }).then(() => {
-                            funcClearHeaderPesanan();
-                            funcClearInputBarang();
-                            list_view.clear().draw();
                             removeHiddenInputsWithoutToken();
-                            // Lakukan tindakan setelah sukses
+                            $("#createSPModal").modal("hide");
+                            location.reload();
                         });
-                    } else if (response.error) {
+
+                    } else {
                         Swal.fire({
-                            icon: "info",
-                            title: "Info!",
-                            text: response.error,
-                            showConfirmButton: false,
-                        }).then(() => {
-                            removeHiddenInputsWithoutToken();
+                            icon: "error",
+                            title: "Gagal!",
+                            text: response.message || "Gagal memperbarui Surat Pesanan."
                         });
                     }
                 },
+
                 error: function (xhr) {
+                    console.error("UPDATE SP ERROR:", {
+                        status: xhr.status,
+                        response: xhr.responseText
+                    });
+
                     Swal.fire({
                         icon: "error",
-                        title: "Error!",
-                        text: "Something went wrong.",
-                        showConfirmButton: true,
-                    }).then(() => {
-                        removeHiddenInputsWithoutToken();
+                        title: "Gagal!",
+                        text: xhr.responseJSON?.message ||
+                            "Gagal memperbarui Surat Pesanan."
                     });
-                },
+                }
             });
+
         } else {
             Swal.fire({
                 icon: "error",
@@ -2629,20 +2661,30 @@ $(document).ready(function () {
             }
         } else if (createSPModalLabel.innerHTML == "Edit Surat Pesanan") {
             if (selectedRow.length > 0) {
-                if (selectedRow.find("td").eq(29).text() !== "") {
-                    // console.log(input[7].value);
-                    fetch(
-                        "/deletedetail/" + selectedRow.find("td").eq(29).text()
-                    )
-                        .then((response) => response.json())
-                        .then((data) => {
-                            alert(data);
+
+                let idPesanan = selectedRow.find("td").eq(29).text().trim();
+
+                if (idPesanan !== "") {
+
+                    fetch("/deletedetail/" + encodeURIComponent(idPesanan))
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error("Gagal menghapus detail.");
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            console.log("DELETE DETAIL:", data);
+                        })
+                        .catch(error => {
+                            console.error(error);
                         });
-                    table.row(selectedRow).remove().draw();
-                } else {
-                    table.row(selectedRow).remove().draw();
                 }
+
+                table.row(selectedRow).remove().draw();
+
                 alert("Data sudah terhapus dari tabel!");
+
             } else {
                 alert("Tidak ada data yang dihapus");
             }
@@ -2935,38 +2977,62 @@ $(document).ready(function () {
     }
 
     function funcDisplayDataBrg(kodeBarangParameter) {
-        // console.log(kodeBarangParameter);
         fetch("/displaybarang/" + kodeBarangParameter)
-            .then((response) => response.json())
-            .then((data) => {
-                // console.log(data);
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data barang.");
+                }
+
+                return response.json();
+            })
+            .then(data => {
+
+                if (!Array.isArray(data) || !data[0]) {
+                    console.warn(
+                        "Data barang tidak ditemukan:",
+                        kodeBarangParameter
+                    );
+                    return;
+                }
+
+                const barang = data[0];
+
                 let optionTagKategori = document.createElement("option");
                 let optionTagSubKategori = document.createElement("option");
+
                 const optionKategoriUtama = kategori_utama.options;
 
                 for (let i = 0; i < optionKategoriUtama.length; i++) {
+
                     const option = optionKategoriUtama[i];
-                    if (option.value === data[0].IdKelompokUtama) {
+
+                    if (
+                        String(option.value) ===
+                        String(barang.IdKelompokUtama)
+                    ) {
                         option.selected = true;
                         break;
                     }
                 }
-                //disable dulu karena ndak ada isi optionnya hehe
-                // kategori.disabled = true;
-                // sub_kategori.disabled = true;
-                // nama_barang.disabled = true;
-                //ngisi optionnya hehe
-                optionTagKategori.value = data[0].IdKelompok;
-                optionTagKategori.text = data[0].NamaKelompok;
-                optionTagSubKategori.value = data[0].IdCorak;
-                optionTagSubKategori.text = data[0].Corak;
+
+                optionTagKategori.value = barang.IdKelompok;
+                optionTagKategori.text = barang.NamaKelompok;
+
+                optionTagSubKategori.value = barang.IdCorak;
+                optionTagSubKategori.text = barang.Corak;
+
                 kategori.appendChild(optionTagKategori);
                 sub_kategori.appendChild(optionTagSubKategori);
-                //ngisi sisanya hehe
-                satuan_primer.value = data[0].SatuanPrimer;
-                satuan_sekunder.value = data[0].SatuanSekunder;
-                satuan_tritier.value = data[0].SatuanTritier;
+
+                satuan_primer.value = barang.SatuanPrimer;
+                satuan_sekunder.value = barang.SatuanSekunder;
+                satuan_tritier.value = barang.SatuanTritier;
+
                 funcTampilBeratStandardKGM();
+
+            })
+            .catch(error => {
+                console.error("DISPLAY BARANG ERROR:", error);
             });
     }
 

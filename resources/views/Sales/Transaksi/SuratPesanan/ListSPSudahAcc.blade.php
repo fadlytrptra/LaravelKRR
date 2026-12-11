@@ -1166,6 +1166,17 @@
         border-radius: 4px;
         white-space: nowrap;
     }
+
+    .counter-rev-print-sp {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        font-size: 14px;
+        font-weight: bold;
+        color: #000;
+        z-index: 20;
+        display: none;
+    }
 </style>
 
 <div class="container-fluid">
@@ -1451,7 +1462,7 @@
                 <div id="contoh_printDiv">
                     <div class="cetak-sppdf-container">
                         <div class="cetak-sppdf-container01">
-                            {{-- HEADER SP --}}
+                            <span id="counterRevPrintSP" class="counter-rev-print-sp"></span>
                             <div class="cetak-sppdf-container02">
                                 <div class="cetak-sppdf-container03">
                                     <div class="cetak-sppdf-container04">

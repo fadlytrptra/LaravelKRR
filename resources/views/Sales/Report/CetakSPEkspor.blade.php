@@ -43,6 +43,10 @@
                     <body>
                         <div class="cetak-sppdf-container">
                             <div class="cetak-sppdf-container01">
+                                <span
+                                    id="counterRevCetakSPEkspor"
+                                    class="counter-rev-cetak-ekspor">
+                                </span>
                                 <div class="cetak-sppdf-container02">
                                     <div class="cetak-sppdf-container03">
                                         <div class="cetak-sppdf-container04">
@@ -206,15 +210,9 @@
 
                                         {{-- SALES MANAGER --}}
                                         <div class="cetak-sppdf-tanda-tangan2 signature-column">
-
                                             <span class="signature-title">Sales Manager</span>
-
                                             <div class="signature-image-area">
-                                                <img
-                                                    id="manager_ttdKolom"
-                                                    src=""
-                                                    alt="Tanda Tangan Manager"
-                                                >
+                                                <img id="manager_ttdKolom" src="" alt="Tanda Tangan Manager">
                                             </div>
 
                                             <span

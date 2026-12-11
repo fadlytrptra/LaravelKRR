@@ -116,6 +116,23 @@ print_button.addEventListener("click", function (event) {
             .then((response) => response.json())
             .then((data) => {
                 console.log(data);
+                const counterRev = data[0].CounterRev;
+
+                $("#counterRevCetakSP").hide().text("");
+
+                if (
+                    counterRev !== null &&
+                    counterRev !== undefined &&
+                    String(counterRev).trim() !== "" &&
+                    Number(counterRev) > 0
+                ) {
+                    $("#counterRevCetakSP")
+                        .text(
+                            "REV" +
+                            String(parseInt(counterRev, 10)).padStart(2, "0")
+                        )
+                        .show();
+                }
                 nomor_spSpan.innerHTML = "No. " + data[0].NO_SP;
                 no_poKolom.innerHTML = data[0].NO_PO;
                 let Tgl_PO = formatDateToMMDDYYYY(data[0].Tgl_PO);

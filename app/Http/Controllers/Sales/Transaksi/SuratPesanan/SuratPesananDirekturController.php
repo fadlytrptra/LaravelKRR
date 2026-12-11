@@ -553,6 +553,7 @@ class SuratPesananDirekturController extends Controller
             ->select([
                 'H.IDSuratPesanan',
                 'H.JenisSP',
+                'H.CounterRev',
                 'H.Tgl_Pesan',
                 'H.IDCust',
                 'C.NamaCust',
@@ -943,6 +944,7 @@ class SuratPesananDirekturController extends Controller
             ->select([
                 'H.IDSuratPesanan',
                 'H.JenisSP',
+                'H.CounterRev',
                 'H.NO_PI',
                 'H.NO_PO',
                 'H.Tgl_Pesan',

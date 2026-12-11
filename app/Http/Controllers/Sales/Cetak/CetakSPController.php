@@ -98,6 +98,7 @@ class CetakSPController extends Controller
                 'IDSuratPesanan',
                 'IDSales',
                 'StatusSP',
+                'CounterRev',
                 'AccManager',
                 'TglAccManager',
                 'AccDirektur',
@@ -286,6 +287,8 @@ class CetakSPController extends Controller
             $item->TglAccManager = $header->TglAccManager ?? null;
             $item->AccDirektur = $header->AccDirektur ?? null;
             $item->TglAccDirektur = $header->TglAccDirektur ?? null;
+            // KETERANGAN REVISI
+            $item->CounterRev = $header->CounterRev ?? null;
         }
 
         return response()->json($data);

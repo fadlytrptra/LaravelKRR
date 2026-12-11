@@ -803,6 +803,25 @@
         overflow-x: auto !important;
     }
 
+    .cetak-sppdf-container01 {
+        position: relative !important;
+    }
+
+    .exp-cetak-sppdf-container01 {
+        position: relative !important;
+    }
+
+    .counter-rev-print {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        font-size: 15px;
+        font-weight: bold;
+        color: #000;
+        z-index: 10;
+        display: none;
+    }
+
 
 </style>
 
@@ -1534,6 +1553,7 @@
                 <div id="contoh_printDiv">
                     <div class="cetak-sppdf-container">
                         <div class="cetak-sppdf-container01">
+                            <span id="counterRevKolom" class="counter-rev-print"></span>
                             <div class="cetak-sppdf-container02">
                                 <div class="cetak-sppdf-container03">
                                     <div class="cetak-sppdf-container04">
@@ -1831,10 +1851,7 @@
                     <div class="exp-acs-div-container">
                         <div class="exp-cetak-sppdf-container">
                             <div class="exp-cetak-sppdf-container01">
-
-                                {{-- ================================= --}}
-                                {{-- HEADER PERUSAHAAN --}}
-                                {{-- ================================= --}}
+                                <span id="exp_counterRevKolom" class="counter-rev-print"></span>
                                 <div class="exp-cetak-sppdf-container02">
                                     <div class="exp-cetak-sppdf-container03">
                                         <div class="exp-cetak-sppdf-container04">

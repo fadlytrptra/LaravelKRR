@@ -955,6 +955,31 @@
         overflow-x: auto !important;
     }
 
+    .exp-cetak-sppdf-container01 {
+        position: relative !important;
+    }
+
+    .counter-rev-direktur {
+        position: absolute !important;
+        top: 8px !important;
+        right: 10px !important;
+
+        font-size: 14px !important;
+        font-weight: bold !important;
+        color: #000 !important;
+
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+
+        padding: 0 !important;
+        margin: 0 !important;
+
+        z-index: 20;
+        display: none;
+    }
+
 </style>
 
 
@@ -1170,6 +1195,7 @@
                 <div id="contoh_printDiv">
                     <div class="cetak-sppdf-container">
                         <div class="cetak-sppdf-container01">
+                            <span id="counterRevDirekturLokal" class="counter-rev-direktur"></span>
                             <div class="cetak-sppdf-container02">
                                 <div class="cetak-sppdf-container03">
                                     <div class="cetak-sppdf-container04">
@@ -1520,6 +1546,7 @@
                     <div class="exp-acs-div-container">
                         <div class="exp-cetak-sppdf-container">
                             <div class="exp-cetak-sppdf-container01">
+                                <span id="counterRevDirekturEkspor" class="counter-rev-direktur"></span>
 
                                 {{-- ================================= --}}
                                 {{-- HEADER PERUSAHAAN --}}

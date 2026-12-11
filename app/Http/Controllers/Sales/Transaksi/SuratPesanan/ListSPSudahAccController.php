@@ -826,6 +826,7 @@ class ListSPSudahAccController extends Controller
             ->whereNull('H.Deleted')
             ->select([
                 'H.IDSuratPesanan',
+                'CounterRev',
                 'H.Tgl_Pesan',
                 'H.IDCust',
                 'C.NamaCust',
@@ -1256,17 +1257,11 @@ class ListSPSudahAccController extends Controller
                 ->where('IDSuratPesanan', $idSP)
                 ->update([
                     'StatusSP'       => 2,
-
                     'AccDirektur'    => null,
                     'TglAccDirektur' => null,
-
                     'AccManager'     => null,
                     'TglAccManager'  => null,
-
-                    // COUNTER REVISION BERTAMBAH 1
-                    'CounterRev' => DB::raw(
-                        'ISNULL(CounterRev, 0) + 1'
-                    ),
+                    'CounterRev' => DB::raw('ISNULL(CounterRev, 0) + 1'),
                 ]);
 
             DB::connection('ConnSales')->commit();
@@ -1274,11 +1269,10 @@ class ListSPSudahAccController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Surat Pesanan ' . $idSP .
-                            ' berhasil dibatalkan. CounterRev berhasil ditambahkan.'
+                            ' berhasil dibatalkan. Counter Revisi berhasil ditambahkan.'
             ]);
 
         } catch (\Throwable $e) {
-
             DB::connection('ConnSales')->rollBack();
 
             \Log::error('Batal SP Error', [

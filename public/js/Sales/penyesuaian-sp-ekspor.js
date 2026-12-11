@@ -62,6 +62,9 @@ let dokumentasiInput = document.getElementById("dokumentasi");
 let dokumentasiList = document.getElementById("dokumentasiList");
 let dokumentasiLamaList = document.getElementById("dokumentasiLamaList");
 var cekSP;
+const submit_button = document.getElementById("submit_button");
+const statusSPInput = document.getElementById("statusSP");
+
 
 //#endregion
 
@@ -194,15 +197,98 @@ isi_button.addEventListener("click", async function (event) {
     }
 });
 
-edit_button.addEventListener("click", function (event) {
+// SAVE: StatusSP = 1
+edit_button.addEventListener("click", async function (event) {
     event.preventDefault();
-    if (checkInputs()) {
-        return; //Pengecekan karakter "|" pada beberapa kolom isian untuk proses data
+
+    if (checkInputs()) return;
+
+    statusSPInput.value = "1";
+
+    const result = await Swal.fire({
+        title: "Simpan Penyesuaian?",
+        text: "Status SP akan menjadi SAVED.",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Ya, Save",
+        cancelButtonText: "Batal"
+    });
+
+    if (result.isConfirmed) {
+        await prosesPenyesuaianSP();
     }
-    funcDatatablesIntoInput();
-    form_suratPesanan.submit();
 });
 
+
+// SUBMIT: StatusSP = 2
+submit_button.addEventListener("click", async function (event) {
+    event.preventDefault();
+
+    if (checkInputs()) return;
+
+    statusSPInput.value = "2";
+
+    const result = await Swal.fire({
+        title: "Submit Surat Pesanan?",
+        text: "Status SP akan berubah menjadi SUBMITTED.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Ya, Submit",
+        cancelButtonText: "Batal"
+    });
+
+    if (result.isConfirmed) {
+        await prosesPenyesuaianSP();
+    }
+});
+
+
+// PROSES SAVE / SUBMIT MENGGUNAKAN AJAX
+async function prosesPenyesuaianSP() {
+    try {
+        edit_button.disabled = true;
+        submit_button.disabled = true;
+
+        // Masukkan data DataTable ke hidden input
+        funcDatatablesIntoInput();
+
+        const formData = new FormData(form_suratPesanan);
+
+        const response = await fetch(form_suratPesanan.action, {
+            method: "POST",
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || "Gagal memproses Surat Pesanan.");
+        }
+
+        await Swal.fire({
+            icon: "success",
+            title: "Berhasil",
+            text: data.message
+        });
+
+        window.location.reload();
+
+    } catch (error) {
+        Swal.fire({
+            icon: "error",
+            title: "Gagal",
+            text: error.message || "Terjadi kesalahan saat memproses data."
+        });
+
+    } finally {
+        edit_button.disabled = false;
+        submit_button.disabled = false;
+    }
+}
 hapus_button.addEventListener("click", function (event) {
     event.preventDefault();
     if (proses == 0) {
@@ -1034,6 +1120,10 @@ function clearHeader() {
 }
 
 function funcDatatablesIntoInput() {
+    form_suratPesanan
+        .querySelectorAll('input[data-generated="barang"]')
+        .forEach(input => input.remove());
+
     let dataArray = [];
     let value = "";
     dataArray = list_view.data().toArray();

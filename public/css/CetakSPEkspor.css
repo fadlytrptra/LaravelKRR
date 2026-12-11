@@ -342,3 +342,28 @@ input.signature-name-line {
         border-left: none !important;
     }
 }
+
+.cetak-sppdf-container01 {
+    position: relative;
+}
+
+.counter-rev-cetak-ekspor {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+
+    font-size: 14px;
+    font-weight: bold;
+    color: #000;
+
+    border: none;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+
+    padding: 0;
+    margin: 0;
+
+    z-index: 20;
+    display: none;
+}

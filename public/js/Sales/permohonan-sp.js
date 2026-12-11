@@ -2408,20 +2408,11 @@ $(document).ready(function () {
 
     if (btn_submitSP) {
         btn_submitSP.addEventListener("click", function(event) {
+
             event.preventDefault();
 
-            Swal.fire({
-                title: "Submit Surat Pesanan?",
-                // text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonText: "Ya, Submit",
-                cancelButtonText: "Batal"
-            }).then(function(result) {
-                if (result.isConfirmed) {
-                    simpanSP(2);
-                }
-            });
+            simpanSP(2);
+
         });
     }
 
@@ -3151,12 +3142,7 @@ $(document).ready(function () {
         });
     });
 
-
     function simpanSP(statusSP) {
-
-        // =====================================
-        // VALIDASI DATA DATATABLE
-        // =====================================
 
         const jumlahBarang = list_view.rows().count();
 
@@ -3170,218 +3156,173 @@ $(document).ready(function () {
         }
 
         // =====================================
-        // BERSIHKAN HIDDEN INPUT DATATABLE
+        // SIAPKAN DATA FORM
         // =====================================
 
         function siapkanDataForm() {
 
-            // Hapus hidden input barang dari proses sebelumnya
             form_suratPesanan
                 .querySelectorAll('input[type="hidden"][name^="barang"]')
                 .forEach(input => input.remove());
 
-            // Ambil ulang seluruh data terbaru dari DataTable
             funcDatatablesIntoInput();
 
-            // Buat FormData setelah hidden input dibuat
-            const formData = new FormData(form_suratPesanan);
-
-            return formData;
+            return new FormData(form_suratPesanan);
         }
 
-        if (Number(statusSP) === 2) {
+        const mode = createSPModalLabel.innerText.trim();
+        const noSP = String(no_spText.value || "").trim();
 
-            const noSP = String(no_spText.value || "").trim();
-            const mode = createSPModalLabel.innerText.trim();
-
-            if (
-                mode !== "Penyesuaian Surat Pesanan" ||
-                !noSP
-            ) {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Surat Pesanan Belum Disimpan",
-                    text: "Silakan Save terlebih dahulu, kemudian buka SP dari daftar untuk melakukan Submit."
-                });
-                return;
-            }
-
-            // Pastikan seluruh input DataTable masuk kembali ke form
-            funcDatatablesIntoInput();
-
-            // Pastikan detail barang tersedia
-            if (list_view.rows().count() === 0) {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Data Barang Belum Ada",
-                    text: "Detail barang tidak ditemukan."
-                });
-                return;
-            }
-
-            // Ambil seluruh data form termasuk array barang
-            let formData = new FormData(form_suratPesanan);
-
-            // Kirim nomor SP yang sudah tersimpan
-            formData.set("no_spText", noSP);
-
-            // Status tujuan
-            formData.set("statusSP", "2");
-
-            console.log("SUBMIT SP:", noSP);
-
-            // Debug data yang dikirim
-            for (const [key, value] of formData.entries()) {
-                console.log(key, value);
-            }
-
-            Swal.fire({
-                title: "Submit Surat Pesanan?",
-                // text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonText: "Ya, Submit",
-                cancelButtonText: "Batal"
-            }).then(function(result) {
-
-                if (!result.isConfirmed) return;
-
-                $.ajax({
-                    url: "/SuratPesananDraft/submit",
-                    type: "POST",
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    dataType: "json",
-
-                    success: function(response) {
-
-                        console.log("SUBMIT RESPONSE:", response);
-
-                        Swal.fire({
-                            icon: "success",
-                            title: "Berhasil",
-                            text: response.message,
-                            timer: 1500,
-                            showConfirmButton: false
-                        }).then(function() {
-
-                            $("#createSPModal").modal("hide");
-
-                            $("#table_SP")
-                                .DataTable()
-                                .ajax.reload(null, false);
-
-                        });
-                    },
-
-                    error: function(xhr) {
-
-                        console.error(
-                            "SUBMIT SP ERROR:",
-                            xhr.responseJSON || xhr.responseText
-                        );
-
-                        Swal.fire({
-                            icon: "error",
-                            title: "Gagal Submit",
-                            text: xhr.responseJSON?.message ||
-                                "Gagal mengubah status Surat Pesanan."
-                        });
-                    }
-                });
-
-            });
-
-            return;
-        }
-
-
-
-        // =====================================
-        // PROSES SAVE SP BARU
-        // STATUS 1
-        // =====================================
+        const isPenyesuaian =
+            mode === "Penyesuaian Surat Pesanan" && noSP !== "";
 
         const formData = siapkanDataForm();
 
-        formData.set("statusSP", "1");
+        formData.set("statusSP", String(statusSP));
 
-        console.log("SAVE SP DATA:", {
-            jumlahBarang: jumlahBarang,
-            dataBarang: Array.from(formData.entries())
-                .filter(([key]) => key.startsWith("barang"))
+        // =====================================
+        // TENTUKAN URL DAN PROSES
+        // =====================================
+
+        let url;
+        let proses;
+
+        if (Number(statusSP) === 2 && isPenyesuaian) {
+
+            // SP SUDAH ADA: UPDATE / SUBMIT DRAFT
+            url = "/SuratPesananDraft/submit";
+            proses = "SUBMIT DRAFT";
+
+            formData.set("no_spText", noSP);
+
+        } else {
+
+            // SP BARU: LANGSUNG STORE DENGAN STATUS 2
+            url = form_suratPesanan.action;
+
+            proses = Number(statusSP) === 2
+                ? "SUBMIT"
+                : "SAVE";
+        }
+
+        console.log(proses + " DATA:", {
+            mode: mode,
+            noSP: noSP,
+            statusSP: statusSP,
+            data: Array.from(formData.entries())
         });
 
-        $.ajax({
+        // =====================================
+        // KONFIRMASI
+        // =====================================
 
-            url: form_suratPesanan.action,
+        Swal.fire({
+            title: Number(statusSP) === 2
+                ? "Submit Surat Pesanan?"
+                : "Simpan Surat Pesanan?",
 
-            type: "POST",
+            text: Number(statusSP) === 2
+                ? "Surat Pesanan akan langsung dikirim ke proses ACC Manager."
+                : "Surat Pesanan akan disimpan sebagai draft.",
 
-            data: formData,
+            icon: "question",
+            showCancelButton: true,
+            confirmButtonText: Number(statusSP) === 2
+                ? "Ya, Submit"
+                : "Ya, Save",
+            cancelButtonText: "Batal"
+        }).then(function(result) {
 
-            processData: false,
+            if (!result.isConfirmed) return;
 
-            contentType: false,
+            // =====================================
+            // KIRIM DATA
+            // =====================================
 
-            dataType: "json",
+            const tombol = Number(statusSP) === 2
+                ? btn_submitSP
+                : btn_saveSP;
 
-            success: function(response) {
+            if (tombol) tombol.disabled = true;
 
-                console.log("SAVE SP RESPONSE:", response);
+            $.ajax({
 
-                if (response.success === false) {
+                url: url,
+                type: "POST",
+                data: formData,
+
+                processData: false,
+                contentType: false,
+                dataType: "json",
+
+                headers: {
+                    "X-CSRF-TOKEN": csrfToken
+                },
+
+                success: function(response) {
+
+                    console.log(proses + " RESPONSE:", response);
+
+                    if (response.success === false) {
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Gagal",
+                            text: response.message ||
+                                "Proses Surat Pesanan gagal."
+                        });
+
+                        return;
+                    }
+
+                    Swal.fire({
+                        icon: "success",
+                        title: "Berhasil",
+                        text: response.message ||
+                            "Surat Pesanan berhasil diproses.",
+                        timer: 1500,
+                        showConfirmButton: false
+
+                    }).then(function() {
+
+                        $("#createSPModal").modal("hide");
+
+                        $("#table_SP")
+                            .DataTable()
+                            .ajax.reload(null, false);
+
+                    });
+
+                },
+
+                error: function(xhr) {
+
+                    console.error(
+                        proses + " ERROR:",
+                        xhr.responseJSON || xhr.responseText
+                    );
 
                     Swal.fire({
                         icon: "error",
-                        title: "Gagal Save",
-                        text: response.message ||
-                            "Surat Pesanan gagal disimpan."
+                        title: "Gagal " + proses,
+                        text: xhr.responseJSON?.message ||
+                            "Terjadi kesalahan saat memproses Surat Pesanan."
                     });
 
-                    return;
+                },
+
+                complete: function() {
+
+                    if (tombol) tombol.disabled = false;
+
                 }
 
-                Swal.fire({
-                    icon: "success",
-                    title: "Berhasil",
-                    text: response.message ||
-                        "Surat Pesanan berhasil disimpan.",
-                    timer: 1500,
-                    showConfirmButton: false
-
-                }).then(function() {
-
-                    $("#createSPModal").modal("hide");
-
-                    $("#table_SP")
-                        .DataTable()
-                        .ajax.reload(null, false);
-
-                });
-
-            },
-
-            error: function(xhr) {
-
-                console.error(
-                    "SAVE SP ERROR:",
-                    xhr.responseText
-                );
-
-                Swal.fire({
-                    icon: "error",
-                    title: "Gagal",
-                    text: xhr.responseJSON?.message ||
-                        "Terjadi kesalahan saat menyimpan Surat Pesanan."
-                });
-
-            }
+            });
 
         });
 
     }
+
 
 
     // function formatangka(objek) {

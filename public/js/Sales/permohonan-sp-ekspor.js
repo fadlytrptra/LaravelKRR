@@ -60,6 +60,9 @@ var cekSP;
 let form_suratPesanan = document.getElementById("form_suratPesanan");
 let dokumentasiInput = document.getElementById("dokumentasi");
 let dokumentasiList = document.getElementById("dokumentasiList");
+
+let save_button = document.getElementById("save_button");
+let aksiSimpanInput = document.getElementById("aksi_simpan");
 //#endregion
 
 //#region Load Form
@@ -396,17 +399,18 @@ isi_button.addEventListener("click", async function (event) {
         ppn.selectedIndex = 1;
         proses = 1;
     } else if (proses == 1) {
-        // console.log(cekSP);
         if (cekSP >= 1) {
-            // console.log("nomor sp sudah ada!");
             alert(
                 "NOMER SP SUDAH PERNAH ADA.. , KLIK JENIS SURAT PESANANNYA LAGI",
             );
             no_spText.focus();
             return;
         } else {
+            // PROSES = SUBMIT (STATUS 2)
+            aksiSimpanInput.value = "submit";
+
             funcDatatablesIntoInput();
-            form_suratPesanan.submit(); //Untuk Store// Perform the action when cekSP === 0
+            form_suratPesanan.submit();
         }
     } else if (proses == 2) {
         if (cekSP >= 1) {
@@ -432,6 +436,80 @@ isi_button.addEventListener("click", async function (event) {
             return;
         }
     }
+});
+
+// ========================================
+// SAVE SURAT PESANAN EKSPOR
+// StatusSP = 1
+// ========================================
+
+save_button.addEventListener("click", async function (event) {
+    event.preventDefault();
+
+    // Save hanya untuk pembuatan SP baru
+    if (proses !== 1) {
+        Swal.fire({
+            icon: "warning",
+            title: "Tidak dapat Save",
+            text: "Fungsi Save hanya tersedia saat membuat Surat Pesanan baru."
+        });
+        return;
+    }
+
+    // Validasi input
+    if (checkInputs()) {
+        return;
+    }
+
+    // Validasi nomor SP
+    if (no_spText.value.trim() !== "") {
+        let no_spData = no_spText.value.replace(/\//g, ".");
+
+        cekSP = await cek_No_SP(no_spData);
+    }
+
+    if (cekSP >= 1) {
+        Swal.fire({
+            icon: "warning",
+            title: "Nomor SP sudah digunakan",
+            text: "Silakan gunakan nomor Surat Pesanan yang berbeda."
+        });
+
+        no_spText.focus();
+        return;
+    }
+
+    // Validasi detail barang
+    if (list_view.rows().count() < 1) {
+        Swal.fire({
+            icon: "warning",
+            title: "Detail barang kosong",
+            text: "Surat Pesanan harus memiliki minimal satu barang."
+        });
+
+        kelompok_utama.focus();
+        return;
+    }
+
+    // Validasi jenis harga
+    if (jenis_harga.selectedIndex == 0) {
+        Swal.fire({
+            icon: "warning",
+            title: "Jenis harga belum dipilih"
+        });
+
+        jenis_harga.focus();
+        return;
+    }
+
+    // Tentukan aksi SAVE
+    aksiSimpanInput.value = "save";
+
+    // Masukkan detail DataTable ke input form
+    funcDatatablesIntoInput();
+
+    // Kirim form ke Controller store
+    form_suratPesanan.submit();
 });
 
 edit_button.addEventListener("click", function (event) {
