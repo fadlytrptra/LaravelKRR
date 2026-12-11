@@ -49,38 +49,74 @@ class SuratPesananEksportController extends Controller
             // ->whereNull('T_HeaderPesanan.Deleted');
 
 
-        if ($statusFilter !== null && $statusFilter !== '') {
-            if ($statusFilter === 'NULL') {
-                $baseQuery->whereNull('T_HeaderPesanan.StatusSP');
-            } else {
+
+
+            // =====================================================
+            // FILTER STATUS
+            // =====================================================
+            if ((string) $statusFilter === '4') {
+
+                // ACC DIREKTUR:
+                // StatusSP = 4 ATAU NULL (data lama)
+                $baseQuery->where(function ($query) {
+
+                    $query->where(
+                        'T_HeaderPesanan.StatusSP',
+                        4
+                    )->orWhereNull(
+                        'T_HeaderPesanan.StatusSP'
+                    );
+
+                });
+
+            } elseif ((string) $statusFilter === 'NULL') {
+
+                $baseQuery->whereNull(
+                    'T_HeaderPesanan.StatusSP'
+                );
+
+            } elseif (
+                $statusFilter !== null &&
+                $statusFilter !== ''
+            ) {
+
                 $baseQuery->where(
                     'T_HeaderPesanan.StatusSP',
                     (int) $statusFilter
                 );
             }
-        }
 
-        // =====================================================
-        // FILTER TANGGAL AWAL
-        // =====================================================
-        if ($request->filled('tgl_awal')) {
-            $baseQuery->whereDate(
-                'T_HeaderPesanan.Tgl_Pesan',
-                '>=',
-                $request->input('tgl_awal')
-            );
-        }
 
-        // =====================================================
-        // FILTER TANGGAL AKHIR
-        // =====================================================
-        if ($request->filled('tgl_akhir')) {
-            $baseQuery->whereDate(
-                'T_HeaderPesanan.Tgl_Pesan',
-                '<=',
-                $request->input('tgl_akhir')
-            );
-        }
+            // =====================================================
+            // FILTER TANGGAL AWAL
+            // BERLAKU UNTUK SEMUA DATA TERMASUK STATUS NULL
+            // =====================================================
+            if ($request->filled('tgl_awal')) {
+
+                $baseQuery->whereDate(
+                    'T_HeaderPesanan.Tgl_Pesan',
+                    '>=',
+                    $request->input('tgl_awal')
+                );
+
+            }
+
+
+            // =====================================================
+            // FILTER TANGGAL AKHIR
+            // BERLAKU UNTUK SEMUA DATA TERMASUK STATUS NULL
+            // =====================================================
+            if ($request->filled('tgl_akhir')) {
+
+                $baseQuery->whereDate(
+                    'T_HeaderPesanan.Tgl_Pesan',
+                    '<=',
+                    $request->input('tgl_akhir')
+                );
+
+            }
+
+
 
         $totalData = (clone $baseQuery)->count('T_HeaderPesanan.IDSuratPesanan');
 
