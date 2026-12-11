@@ -786,7 +786,8 @@
                                     class="permohonan-s-p-textinput19 input" id="harga_satuan" /> </div>
                             <div class="permohonan-s-p-container31"> <input type="text" placeholder="P P N"
                                     class="permohonan-s-p-textinput20 input" id="ppn" /> </div>
-                            <div class="permohonan-s-p-container31"> <input type="text" placeholder="Belum Lunas"
+                            <div class="permohonan-s-p-container31"> <input type="text" placeholder="Isi Y jika Lunas"
+                                    maxlength="1" autocomplete="off"
                                     class="permohonan-s-p-textinput20 input" id="lunas" /> </div>
                             <div class="permohonan-s-p-container31">
                                 <textarea name="informasi_tambahan" id="informasi_tambahan" cols="20" rows="2"></textarea>

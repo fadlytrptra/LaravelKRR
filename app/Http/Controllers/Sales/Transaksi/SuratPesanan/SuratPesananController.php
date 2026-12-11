@@ -55,7 +55,18 @@ class SuratPesananController extends Controller
             ->where('T_HeaderPesanan.Aktive', '=', 'Y');
             // ->whereNull('T_HeaderPesanan.Deleted');
 
-        if (in_array((string) $status, ['1', '2', '3', '4', '5'], true)) {
+        if ((string) $status === '4') {
+
+            // Status ACC Direktur:
+            // tampilkan StatusSP = 4 dan StatusSP NULL
+            $baseQuery->where(function ($query) {
+                $query->where('T_HeaderPesanan.StatusSP', 4)
+                    ->orWhereNull('T_HeaderPesanan.StatusSP');
+            });
+
+        } elseif (in_array((string) $status, ['1', '2', '3', '5'], true)) {
+
+            // Status lainnya tetap menggunakan filter masing-masing
             $baseQuery->where(
                 'T_HeaderPesanan.StatusSP',
                 '=',
@@ -195,7 +206,7 @@ class SuratPesananController extends Controller
                 ";
             }
 
-            if ($statusSP === 1 || $statusSP === 2 || $statusSP === 4) {
+            if ($statusSP === 1 || $statusSP === 2 || $statusSP === 4 || is_null($datasp->StatusSP) || $statusSP === 3) {
                 $penyesuaianButton = "
                     <button
                         type=\"button\"
@@ -905,21 +916,41 @@ class SuratPesananController extends Controller
     //Update the specified resource in storage.
     public function update(Request $request, $id)
     {
-        // dd($request->all());
-        // $data = $request->all();
-        // dd($request->all());
         $request->validate([
+            'no_spText' => 'required|string|max:15',
+
+            'barang1'  => 'required|array|min:1',
+            'barang2'  => 'required|array',
+            'barang3'  => 'required|array',
+            'barang5'  => 'required|array',
+            'barang6'  => 'required|array',
+            'barang8'  => 'required|array',
+            'barang33' => 'required|array',
+            'barang34' => 'required|array',
+
+            // Status Lunas
+            'barang7'   => 'nullable|array',
+
+            // Dokumentasi
             'dokumentasi' => 'nullable|array',
             'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
         ]);
+
+        $connSales = DB::connection('ConnSales');
+        $connPurchase = DB::connection('ConnPurchase');
+
         $UraianPesanan = null;
-        $Lunas = null;
         $user = Auth::user()->NomorUser;
+
+        // ==========================================
+        // DATA HEADER
+        // ==========================================
+
         $tgl_pesan = $request->tgl_pesan;
         $jenis_sp = $request->jenis_sp;
         $IdCust = $request->list_customer;
         $no_po = $request->no_po;
-        $no_sp = $request->no_spText;
+        $no_sp = trim($request->no_spText);
         $tgl_po = $request->tgl_po;
         $no_pi = $request->no_pi;
         $list_sales = $request->list_sales;
@@ -928,42 +959,86 @@ class SuratPesananController extends Controller
         $syarat_bayar = $request->syarat_bayar ?? 0;
         $faktur_pjk = $request->faktur_pjk ?? null;
         $keterangan = $request->keterangan ?? "";
-        $barang0 = $request->barang0; //nama barang
-        $KodeBarang = $request->barang1; //kode barang
-        $IdJnsBarang = $request->barang33; //jenis barang
-        $Qty = $request->barang3; //qty pesan
-        $Satuan = $request->barang5; //satuan
-        $HargaSatuan = $request->barang2; //harga satuan
-        $TglRencanaKirim = $request->barang6; //rencana kirim
-        $id_pesanan = $request->barang34; //idsuratpesanan
-        $ppn = $request->barang8; //ppn
-        $bkarung = $request->barang9; //berat karung
-        $ikarung = $request->barang10; //index karung
-        $hkarung = $request->barang11; //berat index karung
-        $binner = $request->barang12; //berat inner
-        $iinner = $request->barang13; //index inner
-        $hinner = $request->barang14; //berat index inner
-        $blami = $request->barang15; //berat lami
-        $ilami = $request->barang16; //index lami
-        $hlami = $request->barang17; //berat index lami
-        $bopp = $request->barang18; //berat opp
-        $iopp = $request->barang19; //index opp
-        $hopp = $request->barang20; //berat index opp
-        $bkertas = $request->barang21; //berat kertas
-        $ikertas = $request->barang22; //index kertas
-        $hkertas = $request->barang23; //berat index kertas
-        $hlain = $request->barang24; //biaya lain2
-        $BeratStandart = $request->barang25; //berat standard total
-        $htotal = $request->barang26; //total cost
-        $bkarung2 = $request->barang27; //berat karung MTR
-        $binner2 = $request->barang28; //berat inner MTR
-        $blami2 = $request->barang29; //berat lami MTR
-        $bopp2 = $request->barang30; //berat opp MTR
-        $bkertas2 = $request->barang31; //berat kertas MTR
-        $bs2 = $request->barang32; //berat standard total MTR
-        $kode = 2;
 
-        $dokumentasiLama = DB::connection('ConnSales')
+        // ==========================================
+        // DATA DETAIL PESANAN
+        // ==========================================
+
+        $barang0 = $request->input('barang0', []);
+        $KodeBarang = $request->input('barang1', []);
+        $HargaSatuan = $request->input('barang2', []);
+        $Qty = $request->input('barang3', []);
+        $Satuan = $request->input('barang5', []);
+        $TglRencanaKirim = $request->input('barang6', []);
+        $ppn = $request->input('barang8', []);
+
+        $bkarung = $request->input('barang9', []);
+        $ikarung = $request->input('barang10', []);
+        $hkarung = $request->input('barang11', []);
+
+        $binner = $request->input('barang12', []);
+        $iinner = $request->input('barang13', []);
+        $hinner = $request->input('barang14', []);
+
+        $blami = $request->input('barang15', []);
+        $ilami = $request->input('barang16', []);
+        $hlami = $request->input('barang17', []);
+
+        $bopp = $request->input('barang18', []);
+        $iopp = $request->input('barang19', []);
+        $hopp = $request->input('barang20', []);
+
+        $bkertas = $request->input('barang21', []);
+        $ikertas = $request->input('barang22', []);
+        $hkertas = $request->input('barang23', []);
+
+        $hlain = $request->input('barang24', []);
+        $BeratStandart = $request->input('barang25', []);
+        $htotal = $request->input('barang26', []);
+
+        $bkarung2 = $request->input('barang27', []);
+        $binner2 = $request->input('barang28', []);
+        $blami2 = $request->input('barang29', []);
+        $bopp2 = $request->input('barang30', []);
+        $bkertas2 = $request->input('barang31', []);
+        $bs2 = $request->input('barang32', []);
+
+        $IdJnsBarang = $request->input('barang33', []);
+        $id_pesanan = $request->input('barang34', []);
+
+        // ==========================================
+        // STATUS LUNAS
+        // ==========================================
+
+        $Lunas = $request->input('barang7', []);
+
+        $jumlah = count($KodeBarang);
+
+        // Validasi kesesuaian jumlah data detail
+        $arrayWajib = [
+            $HargaSatuan,
+            $Qty,
+            $Satuan,
+            $TglRencanaKirim,
+            $ppn,
+            $IdJnsBarang,
+            $id_pesanan
+        ];
+
+        foreach ($arrayWajib as $array) {
+            if (count($array) !== $jumlah) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Jumlah data detail barang tidak konsisten.'
+                ], 422);
+            }
+        }
+
+        // ==========================================
+        // DOKUMENTASI LAMA
+        // ==========================================
+
+        $dokumentasiLama = $connSales
             ->table('T_HeaderPesanan')
             ->where('IDSuratPesanan', $no_sp)
             ->value('Dokumentasi');
@@ -989,25 +1064,29 @@ class SuratPesananController extends Controller
             }
         }
 
+        // ==========================================
+        // HITUNG DOKUMENTASI BARU
+        // ==========================================
 
-        // Hitung ukuran dokumentasi baru
         $totalDokumentasiBaru = 0;
+
         if ($request->hasFile('dokumentasi')) {
+
             foreach ($request->file('dokumentasi') as $file) {
                 $totalDokumentasiBaru += $file->getSize();
             }
         }
 
-
-        // Total dokumentasi
         $totalDokumentasi = $totalDokumentasiLama + $totalDokumentasiBaru;
 
-        // Maksimal 10 MB
         $maxDokumentasi = 10 * 1024 * 1024;
 
         if ($totalDokumentasi > $maxDokumentasi) {
+
             $sisa = max(0, $maxDokumentasi - $totalDokumentasiLama);
+
             return response()->json([
+                'success' => false,
                 'error' =>
                     'Total seluruh dokumentasi untuk SP ' . $no_sp .
                     ' maksimal 10 MB. ' .
@@ -1023,29 +1102,51 @@ class SuratPesananController extends Controller
             ], 422);
         }
 
+        // ==========================================
+        // UPDATE HEADER SURAT PESANAN
+        // ==========================================
 
+        $kode = 2;
 
-        //update header dulu yaa..
-
-        DB::connection('ConnSales')->statement(
-            'exec SP_5409_SLS_MAINT_HEADERPESANAN
-        @Kode = ?,
-        @IdSuratPesanan = ?,
-        @IdJnsSuratPesanan = ?,
-        @Tgl_Pesan = ?,
-        @IdCust = ?,
-        @No_PO = ?,
-        @Tgl_PO = ?,
-        @No_PI = ?,
-        @IdPembayaran = ?,
-        @IdSales = ?,
-        @IdMataUang = ?,
-        @SyaratBayar = ?,
-        @User_id = ?,
-        @Ket = ?,
-        @JnsFakturPjk = ?',
-            [$kode, $no_sp, $jenis_sp, $tgl_pesan, $IdCust, $no_po, $tgl_po, $no_pi, $jenis_bayar, $list_sales, $mata_uang, $syarat_bayar, $user, $keterangan, $faktur_pjk],
+        $connSales->statement(
+            'EXEC SP_5409_SLS_MAINT_HEADERPESANAN
+                @Kode = ?,
+                @IdSuratPesanan = ?,
+                @IdJnsSuratPesanan = ?,
+                @Tgl_Pesan = ?,
+                @IdCust = ?,
+                @No_PO = ?,
+                @Tgl_PO = ?,
+                @No_PI = ?,
+                @IdPembayaran = ?,
+                @IdSales = ?,
+                @IdMataUang = ?,
+                @SyaratBayar = ?,
+                @User_id = ?,
+                @Ket = ?,
+                @JnsFakturPjk = ?',
+            [
+                $kode,
+                $no_sp,
+                $jenis_sp,
+                $tgl_pesan,
+                $IdCust,
+                $no_po,
+                $tgl_po,
+                $no_pi,
+                $jenis_bayar,
+                $list_sales,
+                $mata_uang,
+                $syarat_bayar,
+                $user,
+                $keterangan,
+                $faktur_pjk
+            ]
         );
+
+        // ==========================================
+        // SIMPAN DOKUMENTASI BARU
+        // ==========================================
 
         if ($request->hasFile('dokumentasi')) {
 
@@ -1066,16 +1167,12 @@ class SuratPesananController extends Controller
             $dokumentasiBaru = implode(',', $base64Files);
 
             if (!empty($dokumentasiLama)) {
-
-                $dokumentasi =
-                    $dokumentasiLama . ',' . $dokumentasiBaru;
-
+                $dokumentasi = $dokumentasiLama . ',' . $dokumentasiBaru;
             } else {
-
                 $dokumentasi = $dokumentasiBaru;
             }
 
-            DB::connection('ConnSales')
+            $connSales
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $no_sp)
                 ->update([
@@ -1083,139 +1180,217 @@ class SuratPesananController extends Controller
                 ]);
         }
 
+        // ==========================================
+        // UPDATE / INSERT DETAIL PESANAN
+        // ==========================================
 
-        // dd($no_sp);
-        for ($i = 0; $i < count($id_pesanan); $i++) {
-            // dd($id_pesanan);
-            if (is_null($id_pesanan[$i])) {
-                // dd('hehe1');
-                DB::connection('ConnSales')->statement(
-                    'exec SP_1486_SLS_MAINT_DETAILPESANAN1 @Kode = ?,
-                @IDSuratPesanan = ?,
-                @KodeBarang = ?,
-                @IdJnsBarang = ?,
-                @Qty = ?,
-                @Satuan = ?,
-                @HargaSatuan = ?,
-                @Discount = ?,
-                @UraianPesanan = ?,
-                @TglRencanaKirim = ?,
-                @Lunas = ?,
-                @PPN = ?,
-                @indek = ?,
-                @ikarung = ?,
-                @hkarung = ?,
-                @iinner = ?,
-                @hinner = ?,
-                @ilami = ?,
-                @hlami = ?,
-                @ikertas = ?,
-                @hkertas = ?,
-                @hlain = ?,
-                @htotal = ?',
-                    [1, $no_sp, $KodeBarang[$i], $IdJnsBarang[$i], $Qty[$i], $Satuan[$i], $HargaSatuan[$i], 0.0, $UraianPesanan ?? null, $TglRencanaKirim[$i], $Lunas ?? null, $ppn[$i], 0.00, $ikarung[$i], $hkarung[$i], $iinner[$i], $hinner[$i], $ilami[$i], $hlami[$i], $ikertas[$i], $hkertas[$i], $hlain[$i], $htotal[$i]],
-                );
-            } else {
-                // dd($id_pesanan[$i]);
-                // dd('hehe2');
-                DB::connection('ConnSales')->statement(
-                    'exec SP_1486_SLS_MAINT_DETAILPESANAN1
-                @Kode = ?,
-                @IDPesanan = ?,
-                @IDSuratPesanan = ?,
-                @KodeBarang = ?,
-                @IdJnsBarang = ?,
-                @Qty = ?,
-                @Satuan = ?,
-                @HargaSatuan = ?,
-                @Discount = ?,
-                @UraianPesanan = ?,
-                @TglRencanaKirim = ?,
-                @Lunas = ?,
-                @PPN = ?,
-                @ikarung = ?,
-                @hkarung = ?,
-                @iinner = ?,
-                @hinner = ?,
-                @ilami = ?,
-                @hlami = ?,
-                @iopp = ?,
-                @hopp = ?,
-                @ikertas = ?,
-                @hkertas = ?,
-                @hlain = ?,
-                @htotal = ?',
-                    [$kode, $id_pesanan[$i], $no_sp, $KodeBarang[$i], $IdJnsBarang[$i], $Qty[$i], $Satuan[$i], $HargaSatuan[$i], 0.0, $UraianPesanan ?? null, $TglRencanaKirim[$i], $Lunas ?? null, $ppn[$i], $ikarung[$i], $hkarung[$i], $iinner[$i], $hinner[$i], $ilami[$i], $hlami[$i], $iopp[$i], $hopp[$i], $ikertas[$i], $hkertas[$i], $hlain[$i], $htotal[$i]],
-                );
+        for ($i = 0; $i < $jumlah; $i++) {
+
+            $idPesanan = $id_pesanan[$i] ?? null;
+
+            // ======================================
+            // CEK STATUS LUNAS PER DETAIL
+            // ======================================
+
+            $statusLunasInput = strtoupper(
+                trim((string) ($Lunas[$i] ?? ''))
+            );
+
+            // Hanya nilai Y yang memicu pelunasan.
+            $setLunas = ($statusLunasInput === 'Y');
+
+            // Ambil status lama agar tidak terhapus
+            // ketika field Status Lunas tidak diisi.
+            $lunasLama = null;
+
+            if (!empty($idPesanan)) {
+
+                $lunasLama = $connSales
+                    ->table('T_DetailPesanan')
+                    ->where('IDPesanan', $idPesanan)
+                    ->where('IDSuratPesanan', $no_sp)
+                    ->value('Lunas');
             }
-            // dd(count($bkarung));
-            //     //Simpan BS (Berat Standard)
 
-            DB::connection('ConnPurchase')->statement(
-                'exec SP_5409_SLS_UPDATE_BS
-            @KodeBarang = ?,
-            @bkarung = ?,
-            @binner = ?,
-            @blami = ?,
-            @bopp = ?,
-            @bkertas = ?,
-            @BeratStandart = ?,
-            @bkarung2 = ?,
-            @binner2 = ?,
-            @bopp2 = ?,
-            @blami2 = ?,
-            @bkertas2 = ?,
-            @bs2 = ?,
-            @UserId = ?',
+            $nilaiLunas = $setLunas ? 'Y' : $lunasLama;
+
+            // ======================================
+            // DETAIL BARU
+            // ======================================
+
+            if (empty($idPesanan)) {
+
+                $connSales->statement(
+                    'EXEC SP_1486_SLS_MAINT_DETAILPESANAN1
+                        @Kode = ?,
+                        @IDSuratPesanan = ?,
+                        @KodeBarang = ?,
+                        @IdJnsBarang = ?,
+                        @Qty = ?,
+                        @Satuan = ?,
+                        @HargaSatuan = ?,
+                        @Discount = ?,
+                        @UraianPesanan = ?,
+                        @TglRencanaKirim = ?,
+                        @Lunas = ?,
+                        @PPN = ?,
+                        @indek = ?,
+                        @ikarung = ?,
+                        @hkarung = ?,
+                        @iinner = ?,
+                        @hinner = ?,
+                        @ilami = ?,
+                        @hlami = ?,
+                        @ikertas = ?,
+                        @hkertas = ?,
+                        @hlain = ?,
+                        @htotal = ?',
+                    [
+                        1,
+                        $no_sp,
+                        $KodeBarang[$i],
+                        $IdJnsBarang[$i],
+                        $Qty[$i],
+                        $Satuan[$i],
+                        $HargaSatuan[$i],
+                        0.0,
+                        $UraianPesanan,
+                        $TglRencanaKirim[$i],
+                        $nilaiLunas,
+                        $ppn[$i],
+                        0.00,
+                        $ikarung[$i] ?? 0,
+                        $hkarung[$i] ?? 0,
+                        $iinner[$i] ?? 0,
+                        $hinner[$i] ?? 0,
+                        $ikertas[$i] ?? 0,
+                        $hkertas[$i] ?? 0,
+                        $hlain[$i] ?? 0,
+                        $htotal[$i] ?? 0
+                    ]
+                );
+
+            } else {
+
+                // ==================================
+                // DETAIL LAMA
+                // ==================================
+
+                $connSales->statement(
+                    'EXEC SP_1486_SLS_MAINT_DETAILPESANAN1
+                        @Kode = ?,
+                        @IDPesanan = ?,
+                        @IDSuratPesanan = ?,
+                        @KodeBarang = ?,
+                        @IdJnsBarang = ?,
+                        @Qty = ?,
+                        @Satuan = ?,
+                        @HargaSatuan = ?,
+                        @Discount = ?,
+                        @UraianPesanan = ?,
+                        @TglRencanaKirim = ?,
+                        @Lunas = ?,
+                        @PPN = ?,
+                        @ikarung = ?,
+                        @hkarung = ?,
+                        @iinner = ?,
+                        @hinner = ?,
+                        @ilami = ?,
+                        @hlami = ?,
+                        @iopp = ?,
+                        @hopp = ?,
+                        @ikertas = ?,
+                        @hkertas = ?,
+                        @hlain = ?,
+                        @htotal = ?',
+                    [
+                        $kode,
+                        $idPesanan,
+                        $no_sp,
+                        $KodeBarang[$i],
+                        $IdJnsBarang[$i],
+                        $Qty[$i],
+                        $Satuan[$i],
+                        $HargaSatuan[$i],
+                        0.0,
+                        $UraianPesanan,
+                        $TglRencanaKirim[$i],
+                        $nilaiLunas,
+                        $ppn[$i],
+                        $ikarung[$i] ?? 0,
+                        $hkarung[$i] ?? 0,
+                        $iinner[$i] ?? 0,
+                        $hinner[$i] ?? 0,
+                        $ilami[$i] ?? 0,
+                        $hlami[$i] ?? 0,
+                        $iopp[$i] ?? 0,
+                        $hopp[$i] ?? 0,
+                        $ikertas[$i] ?? 0,
+                        $hkertas[$i] ?? 0,
+                        $hlain[$i] ?? 0,
+                        $htotal[$i] ?? 0
+                    ]
+                );
+
+                // ==================================
+                // UPDATE LANGSUNG KOLOM LUNAS
+                // ==================================
+
+                if ($setLunas) {
+
+                    $connSales
+                        ->table('T_DetailPesanan')
+                        ->where('IDPesanan', $idPesanan)
+                        ->where('IDSuratPesanan', $no_sp)
+                        ->update([
+                            'Lunas' => 'Y'
+                        ]);
+                }
+            }
+
+            // ======================================
+            // UPDATE BERAT STANDAR
+            // ======================================
+
+            $connPurchase->statement(
+                'EXEC SP_5409_SLS_UPDATE_BS
+                    @KodeBarang = ?,
+                    @bkarung = ?,
+                    @binner = ?,
+                    @blami = ?,
+                    @bopp = ?,
+                    @bkertas = ?,
+                    @BeratStandart = ?,
+                    @bkarung2 = ?,
+                    @binner2 = ?,
+                    @bopp2 = ?,
+                    @blami2 = ?,
+                    @bkertas2 = ?,
+                    @bs2 = ?,
+                    @UserId = ?',
                 [
                     $KodeBarang[$i],
-                    $bkarung[$i],
-                    $binner[$i],
-                    $blami[$i],
-                    $bopp[$i],
-                    $bkertas[$i],
-                    $BeratStandart[$i],
-                    $bkarung2[$i],
-                    $binner2[$i],
-                    $blami2[$i],
-                    $bopp2[$i],
-                    $bkertas2[$i],
-                    $bs2[$i],
+                    $bkarung[$i] ?? 0,
+                    $binner[$i] ?? 0,
+                    $blami[$i] ?? 0,
+                    $bopp[$i] ?? 0,
+                    $bkertas[$i] ?? 0,
+                    $BeratStandart[$i] ?? 0,
+                    $bkarung2[$i] ?? 0,
+                    $binner2[$i] ?? 0,
+                    $bopp2[$i] ?? 0,
+                    $blami2[$i] ?? 0,
+                    $bkertas2[$i] ?? 0,
+                    $bs2[$i] ?? 0,
                     $user
-                ],
+                ]
             );
-            // DB::connection('ConnPurchase')->statement(
-            //     'exec SP_5409_SLS_UPDATE_BS
-            //     @KodeBarang = \'?\',
-            //     @bkarung = ?,
-            //     @binner = ?,
-            //     @blami = ?,
-            //     @bkertas = ?,
-            //     @BeratStandart = ?,
-            //     @bkarung2 = ?,
-            //     @binner2 = ?,
-            //     @blami2 = ?,
-            //     @bkertas2 = ?,
-            //     @bs2 = ?,
-            //     @UserId = \'?\'',
-            //     [
-            //         $KodeBarang[$i],
-            //         $bkarung[$i],
-            //         $binner[$i],
-            //         $blami[$i],
-            //         $bkertas[$i],
-            //         $BeratStandart[$i],
-            //         $bkarung[$i],
-            //         $binner[$i],
-            //         $blami[$i],
-            //         $bkertas[$i],
-            //         $BeratStandart[$i],
-            //         $user
-            //     ],
-            // );
         }
-        return response()->json(['message' => (string) 'Surat Pesanan ' . $no_sp . ' Sudah Diubah!',]);
-        // return redirect()->back()->with('success', 'Surat Pesanan ' . $no_sp . ' Sudah Diubah!');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Surat Pesanan ' . $no_sp . ' Sudah Diubah!'
+        ]);
     }
 
     //Remove the specified resource from storage.
@@ -1370,9 +1545,13 @@ class SuratPesananController extends Controller
             ->deleteFileAfterSend(true);
     }
 
-        
+
     public function submitDraft(Request $request)
     {
+        // ==========================================
+        // VALIDASI REQUEST
+        // ==========================================
+
         $request->validate([
             'no_spText' => 'required|string|max:15',
 
@@ -1384,18 +1563,30 @@ class SuratPesananController extends Controller
             'barang8'  => 'required|array',
             'barang33' => 'required|array',
             'barang34' => 'required|array',
+
+            'barang7'   => 'nullable|array',
+
+            'dokumentasi' => 'nullable|array',
+            'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
         ]);
 
         $noSP = trim($request->no_spText);
+
         $conn = DB::connection('ConnSales');
 
         try {
 
+            // ==========================================
+            // MULAI TRANSACTION
+            // ==========================================
+
+            $conn->beginTransaction();
+
             $user = Auth::user()->NomorUser;
 
-            // =========================================
-            // 1. AMBIL HEADER SP LAMA
-            // =========================================
+            // ==========================================
+            // CEK HEADER SP YANG SEDANG DIBUKA
+            // ==========================================
 
             $sp = $conn->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $noSP)
@@ -1403,59 +1594,125 @@ class SuratPesananController extends Controller
                 ->first();
 
             if (!$sp) {
+
+                $conn->rollBack();
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Surat Pesanan tidak ditemukan.'
                 ], 404);
             }
 
-            if ((int) $sp->StatusSP !== 1) {
+            // ==========================================
+            // VALIDASI STATUS SP
+            // ==========================================
+
+            // Pertahankan NULL sebagai NULL.
+            // Jangan langsung mengubah NULL menjadi integer 0.
+            $statusSebelum = is_null($sp->StatusSP)
+                ? null
+                : (int) $sp->StatusSP;
+
+            // Izinkan StatusSP NULL, 1, 2, 3, dan 4.
+            if (
+                !is_null($statusSebelum) &&
+                !in_array($statusSebelum, [1, 2, 3, 4], true)
+            ) {
+
+                $conn->rollBack();
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'SP harus berstatus SAVED (1) untuk dapat disubmit.'
+                    'message' => 'Status SP tidak dapat melakukan Submit Draft.'
                 ], 422);
             }
 
-            // =========================================
-            // 2. AMBIL DATA DETAIL BARANG
-            // =========================================
+            // ==========================================
+            // TENTUKAN STATUS SETELAH SUBMIT
+            // ==========================================
 
-            $KodeBarang       = $request->input('barang1', []);
-            $HargaSatuan      = $request->input('barang2', []);
-            $Qty              = $request->input('barang3', []);
-            $Satuan           = $request->input('barang5', []);
-            $TglRencanaKirim  = $request->input('barang6', []);
-            $ppn              = $request->input('barang8', []);
-            $bkarung          = $request->input('barang9', []);
-            $ikarung          = $request->input('barang10', []);
-            $hkarung          = $request->input('barang11', []);
-            $binner           = $request->input('barang12', []);
-            $iinner           = $request->input('barang13', []);
-            $hinner           = $request->input('barang14', []);
-            $blami            = $request->input('barang15', []);
-            $ilami            = $request->input('barang16', []);
-            $hlami            = $request->input('barang17', []);
-            $bopp             = $request->input('barang18', []);
-            $iopp             = $request->input('barang19', []);
-            $hopp             = $request->input('barang20', []);
-            $bkertas          = $request->input('barang21', []);
-            $ikertas          = $request->input('barang22', []);
-            $hkertas          = $request->input('barang23', []);
-            $hlain            = $request->input('barang24', []);
-            $BeratStandart    = $request->input('barang25', []);
-            $htotal            = $request->input('barang26', []);
-            $bkarung2         = $request->input('barang27', []);
-            $binner2          = $request->input('barang28', []);
-            $blami2           = $request->input('barang29', []);
-            $bopp2            = $request->input('barang30', []);
-            $bkertas2         = $request->input('barang31', []);
-            $bs2              = $request->input('barang32', []);
-            $IdJnsBarang      = $request->input('barang33', []);
-            $id_pesanan       = $request->input('barang34', []);
+            // Status 1 menjadi 2.
+            // Status 2, 3, 4 tetap.
+            // Status NULL tetap NULL.
+            $statusSesudah = ($statusSebelum === 1)
+                ? 2
+                : $statusSebelum;
+
+            // ==========================================
+            // AMBIL DATA DETAIL
+            // ==========================================
+
+            $KodeBarang      = $request->input('barang1', []);
+            $HargaSatuan     = $request->input('barang2', []);
+            $Qty             = $request->input('barang3', []);
+            $Satuan          = $request->input('barang5', []);
+            $TglRencanaKirim = $request->input('barang6', []);
+            $ppn             = $request->input('barang8', []);
+
+            $bkarung         = $request->input('barang9', []);
+            $ikarung         = $request->input('barang10', []);
+            $hkarung         = $request->input('barang11', []);
+
+            $binner          = $request->input('barang12', []);
+            $iinner          = $request->input('barang13', []);
+            $hinner          = $request->input('barang14', []);
+
+            $blami           = $request->input('barang15', []);
+            $ilami           = $request->input('barang16', []);
+            $hlami           = $request->input('barang17', []);
+
+            $bopp            = $request->input('barang18', []);
+            $iopp            = $request->input('barang19', []);
+            $hopp            = $request->input('barang20', []);
+
+            $bkertas         = $request->input('barang21', []);
+            $ikertas         = $request->input('barang22', []);
+            $hkertas         = $request->input('barang23', []);
+
+            $hlain           = $request->input('barang24', []);
+            $BeratStandart   = $request->input('barang25', []);
+            $htotal           = $request->input('barang26', []);
+
+            $bkarung2        = $request->input('barang27', []);
+            $binner2         = $request->input('barang28', []);
+            $blami2          = $request->input('barang29', []);
+            $bopp2           = $request->input('barang30', []);
+            $bkertas2        = $request->input('barang31', []);
+            $bs2             = $request->input('barang32', []);
+
+            $IdJnsBarang     = $request->input('barang33', []);
+            $id_pesanan      = $request->input('barang34', []);
+
+            // ==========================================
+            // STATUS LUNAS
+            // ==========================================
+
+            $Lunas = $request->input('barang7', []);
 
             $jumlah = count($KodeBarang);
 
-            // Pastikan seluruh array mempunyai jumlah data yang sama
+            // Jika field Status Lunas tidak dikirim,
+            // isi dengan null sebanyak jumlah detail.
+            if (empty($Lunas)) {
+
+                $Lunas = array_fill(0, $jumlah, null);
+
+            } else {
+
+                $Lunas = array_values($Lunas);
+            }
+
+            if (count($Lunas) !== $jumlah) {
+
+                throw new \Exception(
+                    'Jumlah data Status Lunas tidak konsisten dengan detail barang.'
+                );
+            }
+
+            // ==========================================
+            // VALIDASI JUMLAH ARRAY DETAIL
+            // ==========================================
+
             $arrayWajib = [
                 $HargaSatuan,
                 $Qty,
@@ -1467,20 +1724,19 @@ class SuratPesananController extends Controller
             ];
 
             foreach ($arrayWajib as $array) {
+
                 if (count($array) !== $jumlah) {
+
                     throw new \Exception(
                         'Jumlah data detail barang tidak konsisten.'
                     );
                 }
             }
 
-            // =========================================
-            // 3. PROSES UPDATE HEADER DAN DETAIL
-            // =========================================
+            // ==========================================
+            // UPDATE HEADER SP YANG SAMA
+            // ==========================================
 
-            $conn->beginTransaction();
-
-            // Header tetap menggunakan nomor SP lama
             $conn->statement(
                 'EXEC SP_5409_SLS_MAINT_HEADERPESANAN
                     @Kode = ?,
@@ -1521,18 +1777,47 @@ class SuratPesananController extends Controller
                 ]
             );
 
-            // =========================================
-            // 4. UPDATE / INSERT DETAIL BARANG
-            // =========================================
+            // ==========================================
+            // UPDATE / INSERT DETAIL PESANAN
+            // ==========================================
 
             for ($i = 0; $i < $jumlah; $i++) {
 
                 $idPesanan = $id_pesanan[$i] ?? null;
 
-                // Detail lama = UPDATE (Kode 4)
-                // Detail baru = INSERT (Kode 1)
+                // ======================================
+                // AMBIL STATUS LUNAS DARI FORM
+                // ======================================
+
+                $statusLunasInput = strtoupper(
+                    trim((string) ($Lunas[$i] ?? ''))
+                );
+
+                // ======================================
+                // DETAIL LAMA
+                // ======================================
 
                 if (!empty($idPesanan)) {
+
+                    // Pastikan detail merupakan milik SP yang dibuka.
+                    $detailLama = $conn->table('T_DetailPesanan')
+                        ->where('IDPesanan', $idPesanan)
+                        ->where('IDSuratPesanan', $noSP)
+                        ->first();
+
+                    if (!$detailLama) {
+
+                        throw new \Exception(
+                            'Detail pesanan ID ' . $idPesanan .
+                            ' tidak ditemukan pada SP ' . $noSP . '.'
+                        );
+                    }
+
+                    // Jika input Y, gunakan Y.
+                    // Jika kosong/N, pertahankan status sebelumnya.
+                    $nilaiLunas = ($statusLunasInput === 'Y')
+                        ? 'Y'
+                        : $detailLama->Lunas;
 
                     $conn->statement(
                         'EXEC SP_1486_SLS_MAINT_DETAILPESANAN1
@@ -1573,7 +1858,7 @@ class SuratPesananController extends Controller
                             0.0,
                             null,
                             $TglRencanaKirim[$i],
-                            null,
+                            $nilaiLunas,
                             $ppn[$i],
                             $ikarung[$i] ?? 0,
                             $hkarung[$i] ?? 0,
@@ -1590,9 +1875,30 @@ class SuratPesananController extends Controller
                         ]
                     );
 
+                    // ==================================
+                    // UPDATE LANGSUNG KOLOM LUNAS
+                    // ==================================
+
+                    if ($statusLunasInput === 'Y') {
+
+                        $conn->table('T_DetailPesanan')
+                            ->where('IDPesanan', $idPesanan)
+                            ->where('IDSuratPesanan', $noSP)
+                            ->update([
+                                'Lunas' => 'Y'
+                            ]);
+                    }
+
                 } else {
 
-                    // Detail baru = INSERT
+                    // ==================================
+                    // DETAIL BARU PADA SP YANG SAMA
+                    // ==================================
+
+                    $nilaiLunasBaru = ($statusLunasInput === 'Y')
+                        ? 'Y'
+                        : null;
+
                     $conn->statement(
                         'EXEC SP_1486_SLS_MAINT_DETAILPESANAN1
                             @Kode = ?,
@@ -1629,7 +1935,7 @@ class SuratPesananController extends Controller
                             0.0,
                             null,
                             $TglRencanaKirim[$i],
-                            null,
+                            $nilaiLunasBaru,
                             $ppn[$i],
                             0.00,
                             $ikarung[$i] ?? 0,
@@ -1643,12 +1949,11 @@ class SuratPesananController extends Controller
                         ]
                     );
                 }
-
             }
 
-            // =========================================
-            // 5. SIMPAN DOKUMENTASI BARU JIKA ADA
-            // =========================================
+            // ==========================================
+            // SIMPAN DOKUMENTASI BARU
+            // ==========================================
 
             if ($request->hasFile('dokumentasi')) {
 
@@ -1681,30 +1986,41 @@ class SuratPesananController extends Controller
                     ]);
             }
 
-            // =========================================
-            // 6. UPDATE STATUS SP MENJADI 2
-            // =========================================
+            // ==========================================
+            // UPDATE STATUS HEADER SP
+            // ==========================================
 
-            $updated = $conn->table('T_HeaderPesanan')
-                ->where('IDSuratPesanan', $noSP)
-                ->where('StatusSP', 1)
-                ->update([
-                    'StatusSP' => 2
-                ]);
+            // Hanya status 1 yang berubah menjadi 2.
+            // Status 2, 3, dan 4 tidak diubah.
 
-            if ($updated !== 1) {
-                throw new \Exception(
-                    'Gagal mengubah status SP menjadi SUBMIT.'
-                );
+            if ($statusSebelum === 1) {
+
+                $updated = $conn->table('T_HeaderPesanan')
+                    ->where('IDSuratPesanan', $noSP)
+                    ->where('StatusSP', 1)
+                    ->update([
+                        'StatusSP' => 2
+                    ]);
+
+                if ($updated !== 1) {
+
+                    throw new \Exception(
+                        'Gagal mengubah status SP menjadi SUBMIT.'
+                    );
+                }
             }
+
+            // ==========================================
+            // COMMIT TRANSACTION
+            // ==========================================
 
             $conn->commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Surat Pesanan berhasil disubmit.',
+                'message' => 'Surat Pesanan ' . $noSP . ' berhasil disubmit.',
                 'IDSuratPesanan' => $noSP,
-                'StatusSP' => 2
+                'StatusSP' => $statusSesudah
             ]);
 
         } catch (\Throwable $e) {
@@ -1713,7 +2029,7 @@ class SuratPesananController extends Controller
                 $conn->rollBack();
             }
 
-            Log::error('SUBMIT SP ERROR', [
+            Log::error('SUBMIT DRAFT SP ERROR', [
                 'IDSuratPesanan' => $noSP,
                 'message' => $e->getMessage(),
                 'line' => $e->getLine()

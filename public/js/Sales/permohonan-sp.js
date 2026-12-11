@@ -2184,7 +2184,7 @@ $(document).ready(function () {
             formatangka(parseFloat(0)),
             satuan_jual.options[satuan_jual.selectedIndex].text,
             rencana_kirim.value,
-            "",
+            String(lunas.value || "").trim().toUpperCase(),
             ppn.value,
             formatangka(parseFloat(berat_karung.value)),
             formatangka(parseFloat(index_karung.value)),
@@ -2254,7 +2254,7 @@ $(document).ready(function () {
             rowData[4] = numeral(terkirim.value).format("0.00");
             rowData[5] = satuan_jual.options[satuan_jual.selectedIndex].text;
             rowData[6] = rencana_kirim.value;
-            rowData[7] = lunas.value;
+            rowData[7] = String(lunas.value || "").trim().toUpperCase();
             rowData[9] = numeral(parseFloat(berat_karung.value)).format("0.00");
             rowData[10] = numeral(parseFloat(index_karung.value)).format("0.00"); //prettier-ignore
             rowData[11] = numeral(parseFloat(berat_indexKarung.value)).format("0.00"); //prettier-ignore
@@ -2412,7 +2412,7 @@ $(document).ready(function () {
 
             Swal.fire({
                 title: "Submit Surat Pesanan?",
-                text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
+                // text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
                 icon: "question",
                 showCancelButton: true,
                 confirmButtonText: "Ya, Submit",
@@ -3019,32 +3019,35 @@ $(document).ready(function () {
     }
 
     function funcDatatablesIntoInput() {
-        let dataArray = [];
-        dataArray = list_view.data().toArray();
-        // console.log(dataArray);
-        // Create a hidden input element
-        for (let i = 0; i < dataArray.length; i++) {
-            let row = dataArray[i];
-            for (let j = 0; j < dataArray[i].length; j++) {
-                // console.log(row[j]);
-                let hiddenInput = document.createElement("input");
+
+        const dataArray = list_view.rows().data().toArray();
+
+        // Hapus hidden input barang sebelumnya
+        form_suratPesanan
+            .querySelectorAll('input[type="hidden"][name^="barang"]')
+            .forEach(input => input.remove());
+
+        dataArray.forEach((row) => {
+
+            row.forEach((cellValue, index) => {
+
+                const hiddenInput = document.createElement("input");
+
                 hiddenInput.type = "hidden";
-                hiddenInput.name = "barang" + j + "[]"; // Set the name attribute as desired
-                hiddenInput.multiple = true;
-                if (row[j] !== null && row[j] !== undefined) {
-                    if (row[j].includes(",")) {
-                        hiddenInput.value = row[j].replace(/,/g, "");
-                    } else {
-                        hiddenInput.value = row[j];
-                    }
-                } else {
-                    hiddenInput.value = ""; // Set a default value when row[j] is null or undefined
+                hiddenInput.name = `barang${index}[]`;
+
+                let value = cellValue ?? "";
+
+                if (typeof value === "string" && value.includes(",")) {
+                    value = value.replace(/,/g, "");
                 }
 
-                // Append the hidden input to the document body or any other element
+                hiddenInput.value = value;
+
                 form_suratPesanan.appendChild(hiddenInput);
-            }
-        }
+            });
+
+        });
     }
 
     function removeHiddenInputsWithoutToken() {
@@ -3148,7 +3151,7 @@ $(document).ready(function () {
         });
     });
 
-    
+
     function simpanSP(statusSP) {
 
         // =====================================
@@ -3234,7 +3237,7 @@ $(document).ready(function () {
 
             Swal.fire({
                 title: "Submit Surat Pesanan?",
-                text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
+                // text: "Setelah Submit, Surat Pesanan akan masuk ke proses ACC Manager.",
                 icon: "question",
                 showCancelButton: true,
                 confirmButtonText: "Ya, Submit",
