@@ -62,7 +62,7 @@ jQuery(function ($) {
     const slcNamaLine = document.getElementById("namaLine");
     const slcStatus = document.getElementById("status");
 
-    initModal();
+    // initModal();
     initializeSelect2();
 
     //#region Functions
@@ -111,10 +111,18 @@ jQuery(function ($) {
             },
         });
 
+        let lokasi = $("#" + slcLokasi.id).val();
+        console.log(lokasi);
+
+        let urlOperator =
+            lokasi === "Tropodo"
+                ? "/MaintKegiatanJahitJBB/getOperator"
+                : "/MaintKegiatanJahitJBB/getOperatorCabang";
+
         $.ajax({
-            url: "/MaintKegiatanJahitJBB/getOperator",
+            url: urlOperator,
             method: "GET",
-            data: { idTypeMesin: 1 }, // id type mesin 1 = potong
+            data: { idTypeMesin: 1 },
             dataType: "json",
             success: function (data) {
                 if (!data) {
@@ -122,23 +130,22 @@ jQuery(function ($) {
                         icon: "error",
                         title: "Error",
                         showConfirmButton: false,
-                        timer: 1000, // Auto-close after 1.5 seconds (optional)
-                        text: "fetching data machine failed ",
+                        timer: 1000,
+                        text: "Fetching data operator failed",
                         returnFocus: false,
                     });
                 } else {
-                    // namaMesinPotong.empty();
-                    // data.dataMesin.forEach(function (item) {
-                    //     namaMesinPotong.append(
-                    //         new Option(item.Nama_Mesin, item.Id_Mesin), // prettier-ignore
-                    //     );
-                    // });
-                    // namaMesinPotong.val(null).trigger("change");
+                    slcNamaOperator.empty();
+
                     data.forEach(function (item) {
                         slcNamaOperator.append(
-                            new Option(item.Kd_Pegawai + " | " + item.Nama_Peg, item.Kd_Pegawai), // prettier-ignore
+                            new Option(
+                                item.Kd_Pegawai + " | " + item.Nama_Peg,
+                                item.Kd_Pegawai
+                            )
                         );
                     });
+
                     slcNamaOperator.val(null).trigger("change");
                 }
             },
@@ -146,7 +153,7 @@ jQuery(function ($) {
                 Swal.fire({
                     icon: "error",
                     title: "Error",
-                    text: "Failed to load Mesin.",
+                    text: "Failed to load Operator.",
                 });
             },
         });
@@ -915,6 +922,7 @@ jQuery(function ($) {
         let allowedType = [];
         switch (val) {
             case "Tropodo":
+                initModal();
                 table_logMesin = $("#table_logMesin").DataTable({
                     responsive: false,
                     processing: true,
@@ -1013,6 +1021,304 @@ jQuery(function ($) {
                 break;
 
             case "Mojosari":
+                initModal();
+                table_logMesin = $("#table_logMesin").DataTable({
+                    responsive: false,
+                    processing: true,
+                    serverSide: true,
+                    destroy: true,
+                    autoWidth: false,
+                    paging: false,
+                    // scrollX: true,
+                    scrollX: "500px",
+                    scrollY: "500px", // Mengatur tinggi tabel
+                    scrollCollapse: true,
+
+                    ajax: {
+                        url: "MaintKegiatanJahitJBB/getData",
+                        dataType: "json",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+
+                    columns: [
+                        { data: "idLog" },
+                        {
+                            data: "tanggalLog_raw",
+                            render: function (data, type, row) {
+                                if (type === "display") {
+                                    return row.tanggalLog;
+                                }
+                                return data;
+                            },
+                        },
+                        { data: "shiftJahit" },
+                        { data: "namaLine" },
+                        {
+                            data: "total_hasil",
+                            render: function (data) {
+                                return numeral(data || 0).format("0.00");
+                            }
+                        },
+                        { data: "jumlah_operator" },
+                        { data: "user_input" },
+                        {
+                            data: null,
+                            orderable: false,
+                            searchable: false,
+                            render: function (data, type, row) {
+                                return `
+                                <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-warning btn-edit"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-edit"></i> Edit
+                                    </button>
+                                                
+                                    <button class="btn btn-sm btn-danger btn-delete"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            `;
+                            },
+                        },
+                    ],
+
+                    // columnDefs: [
+                    //     {
+                    //         targets: 2,
+                    //         width: "250px"
+                    //     },
+                    //     {
+                    //         targets: 4,
+                    //         width: "150px"
+                    //     },
+                    //     {
+                    //         targets: 5,
+                    //         width: "250px"
+                    //     }
+                    // ],
+
+                    createdRow: function (row) {
+                        $(row).find("td").css({
+                            "font-family": "Arial",
+                            "font-size": "14px",
+                            "text-align": "center",
+                            "vertical-align": "middle"
+                        });
+                    },
+
+                    order: [[0, "desc"]],
+                });
+                break;
+
+            case "Mlorah":
+                initModal();
+                table_logMesin = $("#table_logMesin").DataTable({
+                    responsive: false,
+                    processing: true,
+                    serverSide: true,
+                    destroy: true,
+                    autoWidth: false,
+                    paging: false,
+                    // scrollX: true,
+                    scrollX: "500px",
+                    scrollY: "500px", // Mengatur tinggi tabel
+                    scrollCollapse: true,
+
+                    ajax: {
+                        url: "MaintKegiatanJahitJBB/getData",
+                        dataType: "json",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+
+                    columns: [
+                        { data: "idLog" },
+                        {
+                            data: "tanggalLog_raw",
+                            render: function (data, type, row) {
+                                if (type === "display") {
+                                    return row.tanggalLog;
+                                }
+                                return data;
+                            },
+                        },
+                        { data: "shiftJahit" },
+                        { data: "namaLine" },
+                        {
+                            data: "total_hasil",
+                            render: function (data) {
+                                return numeral(data || 0).format("0.00");
+                            }
+                        },
+                        { data: "jumlah_operator" },
+                        { data: "user_input" },
+                        {
+                            data: null,
+                            orderable: false,
+                            searchable: false,
+                            render: function (data, type, row) {
+                                return `
+                                <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-warning btn-edit"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-edit"></i> Edit
+                                    </button>
+                                                
+                                    <button class="btn btn-sm btn-danger btn-delete"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            `;
+                            },
+                        },
+                    ],
+
+                    // columnDefs: [
+                    //     {
+                    //         targets: 2,
+                    //         width: "250px"
+                    //     },
+                    //     {
+                    //         targets: 4,
+                    //         width: "150px"
+                    //     },
+                    //     {
+                    //         targets: 5,
+                    //         width: "250px"
+                    //     }
+                    // ],
+
+                    createdRow: function (row) {
+                        $(row).find("td").css({
+                            "font-family": "Arial",
+                            "font-size": "14px",
+                            "text-align": "center",
+                            "vertical-align": "middle"
+                        });
+                    },
+
+                    order: [[0, "desc"]],
+                });
+                break;
+
+            case "Jekek":
+                initModal();
+                table_logMesin = $("#table_logMesin").DataTable({
+                    responsive: false,
+                    processing: true,
+                    serverSide: true,
+                    destroy: true,
+                    autoWidth: false,
+                    paging: false,
+                    // scrollX: true,
+                    scrollX: "500px",
+                    scrollY: "500px", // Mengatur tinggi tabel
+                    scrollCollapse: true,
+
+                    ajax: {
+                        url: "MaintKegiatanJahitJBB/getData",
+                        dataType: "json",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+
+                    columns: [
+                        { data: "idLog" },
+                        {
+                            data: "tanggalLog_raw",
+                            render: function (data, type, row) {
+                                if (type === "display") {
+                                    return row.tanggalLog;
+                                }
+                                return data;
+                            },
+                        },
+                        { data: "shiftJahit" },
+                        { data: "namaLine" },
+                        {
+                            data: "total_hasil",
+                            render: function (data) {
+                                return numeral(data || 0).format("0.00");
+                            }
+                        },
+                        { data: "jumlah_operator" },
+                        { data: "user_input" },
+                        {
+                            data: null,
+                            orderable: false,
+                            searchable: false,
+                            render: function (data, type, row) {
+                                return `
+                                <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-warning btn-edit"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-edit"></i> Edit
+                                    </button>
+                                                
+                                    <button class="btn btn-sm btn-danger btn-delete"
+                                        style="width:150px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            `;
+                            },
+                        },
+                    ],
+
+                    // columnDefs: [
+                    //     {
+                    //         targets: 2,
+                    //         width: "250px"
+                    //     },
+                    //     {
+                    //         targets: 4,
+                    //         width: "150px"
+                    //     },
+                    //     {
+                    //         targets: 5,
+                    //         width: "250px"
+                    //     }
+                    // ],
+
+                    createdRow: function (row) {
+                        $(row).find("td").css({
+                            "font-family": "Arial",
+                            "font-size": "14px",
+                            "text-align": "center",
+                            "vertical-align": "middle"
+                        });
+                    },
+
+                    order: [[0, "desc"]],
+                });
+                break;
+
+            case "Jombang":
+                initModal();
                 table_logMesin = $("#table_logMesin").DataTable({
                     responsive: false,
                     processing: true,
@@ -1113,7 +1419,71 @@ jQuery(function ($) {
     });
 
     // default lokasi = 1
-    $("#" + slcLokasi.id).val("Tropodo").trigger("change");
+    // $("#" + slcLokasi.id).val("Tropodo").trigger("change");
+    $.ajax({
+        url: "/MaintKegiatanJahitJBB/getLokasiUser",
+        method: "GET",
+        data: {
+            nomorUser: nomorUser,
+        },
+        dataType: "json",
+        success: function (data) {
+            if (!data || data.length === 0) {
+                Swal.fire({
+                    icon: "error",
+                    title: "Akses Ditolak",
+                    text: "User tidak memiliki akses lokasi.",
+                    timer: 2000,
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                }).then(() => {
+                    window.location.replace("/JumboBag");
+                });
+
+                return;
+            }
+
+            // Mapping kode lokasi database ke nama lokasi Blade
+            const mappingLokasi = {
+                TPD: "Tropodo",
+                MJS: "Mojosari",
+                MLH: "Mlorah",
+                JKK: "Jekek",
+                JMB: "Jombang",
+            };
+
+            let lokasiUser = data.map(function (item) {
+                return mappingLokasi[item.Id_Lokasi];
+            });
+
+            // Disable lokasi yang tidak dimiliki user
+            $("#" + slcLokasi.id + " option").each(function () {
+                let namaLokasi = $(this).val() || $(this).text();
+
+                $(this).prop(
+                    "disabled",
+                    !lokasiUser.includes(namaLokasi)
+                );
+            });
+
+            // Pilih lokasi pertama yang tersedia
+            let lokasiPertama = $("#" + slcLokasi.id + " option:not(:disabled)")
+                .first()
+                .val();
+
+            $("#" + slcLokasi.id)
+                .val(lokasiPertama)
+                .trigger("change");
+        },
+        error: function () {
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Gagal mengambil data lokasi user.",
+            });
+        },
+    });
 
     $("#" + slcNamaLine.id).select2({
         placeholder: "-- Pilih Line --",
@@ -1440,6 +1810,7 @@ jQuery(function ($) {
 
     button_modalProses.addEventListener("click", async function (event) {
         event.preventDefault();
+        updateTotal();
         button_modalProses.disabled = true;
         const allRowsDataDetail = table_detail.rows().data().toArray();
         if (

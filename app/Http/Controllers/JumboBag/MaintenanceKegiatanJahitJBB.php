@@ -120,6 +120,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         ->statement(
                             'EXEC SP_4451_JBB_Maintenance_Log_Jahit_JBB 
                         @kode = ?,
+                        @idLog = ?,
                         @tanggalLog = ?,
                         @lokasi = ?,
                         @namaLine = ?,
@@ -129,6 +130,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         @user = ?',
                             [
                                 8,
+                                $idLog,
                                 $tanggalLog,
                                 $lokasi,
                                 $namaLine,
@@ -203,7 +205,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         }
                     }
 
-                return response()->json(['message' => 'Data berhasil diupdate!']);
+                    return response()->json(['message' => 'Data berhasil diupdate!']);
 
                 case 3:
                     // Delete
@@ -272,6 +274,26 @@ class MaintenanceKegiatanJahitJBB extends Controller
         } else if ($id == 'getOperator') {
             $dataOperator = DB::connection('ConnJumboBag')->select('EXEC SP_4451_JBB_Maintenance_Log_Jahit_JBB @kode = ?', [1]);
             return response()->json($dataOperator, 200);
+        } else if ($id == 'getOperatorCabang') {
+            $dataOperator = DB::connection('ConnJumboBag')->select('EXEC SP_4451_JBB_Maintenance_Log_Jahit_JBB @kode = ?', [12]);
+            return response()->json($dataOperator, 200);
+        } else if ($id == 'getLokasiUser') {
+            $nomorUser = $request->nomorUser;
+            // dd($nomorUser);
+            $dataLokasi = DB::connection('ConnEDP')
+                ->table('UserMaster as UM')
+                ->join('UserLokasi as UL', 'UL.Id_User', '=', 'UM.IDUser')
+                ->join('Lokasi as L', 'L.Id_Lokasi', '=', 'UL.Id_Lokasi')
+                ->where('UM.NomorUser', $nomorUser)
+                ->whereNotNull('L.Id_Lokasi')
+                ->select(
+                    'L.Id_Lokasi',
+                    'L.Lokasi'
+                )
+                ->distinct()
+                ->get();
+
+            return response()->json($dataLokasi, 200);
         } else if ($id == 'getSTDWaktu') {
             $kodeBarang = $request->input('kodeBarang');
             $dataSTDWaktu = DB::connection('ConnJumboBag')

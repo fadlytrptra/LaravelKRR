@@ -75,6 +75,9 @@
                             <select id="lokasi" class="form-select form-select-sm" style="width: 100%">
                                 <option>Tropodo</option>
                                 <option>Mojosari</option>
+                                <option>Mlorah</option>
+                                <option>Jekek</option>
+                                <option>Jombang</option>
                                 {{-- @foreach ($listLokasi as $d)
                                     <option value="{{ $d->idLokasi }}">
                                         {{ $d->idLokasi . ' | ' . $d->nama_lokasi }}
