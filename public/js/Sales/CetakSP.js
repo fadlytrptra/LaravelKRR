@@ -128,7 +128,7 @@ print_button.addEventListener("click", function (event) {
                 ) {
                     $("#counterRevCetakSP")
                         .text(
-                            "REV" +
+                            "REV-" +
                             String(parseInt(counterRev, 10)).padStart(2, "0")
                         )
                         .show();

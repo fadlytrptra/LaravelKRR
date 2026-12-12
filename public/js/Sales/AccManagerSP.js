@@ -1015,7 +1015,7 @@ $(document).ready(function () {
         }
 
         $element
-            .text("REV" + String(nomorRevisi).padStart(2, "0"))
+            .text("REV-" + String(nomorRevisi).padStart(2, "0"))
             .show();
     }
 
