@@ -228,7 +228,7 @@ class SuratPesananController extends Controller
                 ";
             }
 
-            if ($statusSP === 1 || $statusSP === 2 || is_null($datasp->StatusSP)) {
+            if ($statusSP === 1 || $statusSP === 2) {
                 $penyesuaianButton = "
                     <button
                         type=\"button\"
@@ -257,7 +257,7 @@ class SuratPesananController extends Controller
                 ";
             }
 
-            if ($statusSP === 1 || is_null($datasp->StatusSP)) {
+            if ($statusSP === 1) {
                 $batalButton = "
                     <form
                         onsubmit=\"return confirm('Apakah Anda Yakin ?');\"
