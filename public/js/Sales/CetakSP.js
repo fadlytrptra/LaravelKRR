@@ -117,7 +117,6 @@ print_button.addEventListener("click", function (event) {
             .then((data) => {
                 console.log(data);
                 const counterRev = data[0].CounterRev;
-
                 $("#counterRevCetakSP").hide().text("");
 
                 if (
@@ -128,7 +127,7 @@ print_button.addEventListener("click", function (event) {
                 ) {
                     $("#counterRevCetakSP")
                         .text(
-                            "REV" +
+                            "REV-" +
                             String(parseInt(counterRev, 10)).padStart(2, "0")
                         )
                         .show();

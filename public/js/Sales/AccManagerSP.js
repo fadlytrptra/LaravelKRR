@@ -1015,7 +1015,7 @@ $(document).ready(function () {
         }
 
         $element
-            .text("REV" + String(nomorRevisi).padStart(2, "0"))
+            .text("REV-" + String(nomorRevisi).padStart(2, "0"))
             .show();
     }
 
@@ -2542,9 +2542,7 @@ $(document).ready(function () {
             rowData[7] = lunas.value;
             rowData[8] = "EXCLUDE";
             rowData[9] = numeral(parseFloat(berat_karung.value)).format("0.00");
-            rowData[10] = numeral(parseFloat(index_karung.value)).format(
-                "0.00"
-            );
+            rowData[10] = numeral(parseFloat(index_karung.value)).format("0.00");
             rowData[11] = numeral(parseFloat(berat_indexKarung.value)).format("0.00"); //prettier-ignore
             rowData[12] = numeral(parseFloat(berat_inner.value)).format("0.00");
             rowData[13] = numeral(parseFloat(index_inner.value)).format("0.00");
@@ -2661,11 +2659,9 @@ $(document).ready(function () {
             }
         } else if (createSPModalLabel.innerHTML == "Edit Surat Pesanan") {
             if (selectedRow.length > 0) {
-
                 let idPesanan = selectedRow.find("td").eq(29).text().trim();
 
                 if (idPesanan !== "") {
-
                     fetch("/deletedetail/" + encodeURIComponent(idPesanan))
                         .then(response => {
                             if (!response.ok) {
@@ -2682,7 +2678,6 @@ $(document).ready(function () {
                 }
 
                 table.row(selectedRow).remove().draw();
-
                 alert("Data sudah terhapus dari tabel!");
 
             } else {
@@ -3415,9 +3410,70 @@ $("#table_SP tbody").on("change", 'input[name="selected[]"]', function () {
 });
 
 
-$(document).on("click", ".DetailSP", function () {
-    const idSuratPesanan = $(this).data("id");
-    openModalPrintSP(idSuratPesanan);
+
+// ======================================================
+// HYPERLINK NOMOR SP: CETAK SP + DOKUMENTASI
+// ======================================================
+
+$(document).off("click", ".DetailSP").on("click", ".DetailSP", function (e) {
+    e.preventDefault();
+
+    const idSuratPesanan = String(
+        $(this).data("id") || ""
+    ).trim();
+
+    if (!idSuratPesanan) return;
+
+    const link = $(this);
+
+    link.css("pointer-events", "none");
+
+    $(".view-dokumentasi-panel").remove();
+
+    $.ajax({
+        url: "/SuratPesananManager/viewDokumentasi/" +
+            encodeURIComponent(idSuratPesanan),
+        type: "GET",
+        dataType: "json",
+
+        success: function (response) {
+
+            // Buka template cetak SP Lokal atau Ekspor
+            openModalPrintSP(
+                idSuratPesanan,
+
+                function (modalSelector) {
+
+                    // Tampilkan dokumentasi jika tersedia
+                    if (response.files && response.files.length > 0) {
+                        renderDokumentasi(
+                            response.files,
+                            modalSelector
+                        );
+                    }
+
+                    link.css("pointer-events", "");
+                },
+
+                function () {
+                    link.css("pointer-events", "");
+                }
+            );
+        },
+
+        error: function (xhr) {
+            console.error("Gagal mengambil dokumentasi:", xhr.responseText);
+
+            Swal.fire({
+                icon: "error",
+                title: "Gagal",
+                text: xhr.responseJSON?.message ||
+                    "Gagal mengambil dokumentasi Surat Pesanan."
+            });
+
+            link.css("pointer-events", "");
+        }
+    });
 });
 
 $("#btnPrintSP").on("click", function () {
