@@ -3144,7 +3144,23 @@ $(document).ready(function () {
 
     function simpanSP(statusSP) {
 
+        const selectedRow = $("#list_view tbody tr.selected");
+
+        if (selectedRow.length > 0 && update_button) {
+            console.log("AUTO UPDATE DETAIL SEBELUM SAVE/SUBMIT");
+            update_button.click();
+        }
+
         const jumlahBarang = list_view.rows().count();
+
+        if (jumlahBarang === 0) {
+            Swal.fire({
+                icon: "warning",
+                title: "Data Barang Belum Ada",
+                text: "Silakan tambahkan barang terlebih dahulu."
+            });
+            return;
+        }
 
         if (jumlahBarang === 0) {
             Swal.fire({
@@ -3173,8 +3189,24 @@ $(document).ready(function () {
         const mode = createSPModalLabel.innerText.trim();
         const noSP = String(no_spText.value || "").trim();
 
-        const isPenyesuaian =
-            mode === "Penyesuaian Surat Pesanan" && noSP !== "";
+        const modePenyesuaian =
+            mode === "Penyesuaian Surat Pesanan";
+
+        // =====================================
+        // VALIDASI NOMOR SP PENYESUAIAN
+        // =====================================
+
+        if (modePenyesuaian && noSP === "") {
+            Swal.fire({
+                icon: "error",
+                title: "Nomor SP Tidak Ditemukan",
+                text: "Penyesuaian harus menggunakan Surat Pesanan yang sedang dibuka."
+            });
+
+            return;
+        }
+
+        const isPenyesuaian = modePenyesuaian;
 
         const formData = siapkanDataForm();
 
@@ -3187,30 +3219,30 @@ $(document).ready(function () {
         let url;
         let proses;
 
-        if (Number(statusSP) === 2 && isPenyesuaian) {
+        if (isPenyesuaian) {
 
-            // SP SUDAH ADA: UPDATE / SUBMIT DRAFT
+            // SAVE DAN SUBMIT PENYESUAIAN
+            // SELALU UPDATE SP YANG SEDANG DIBUKA
+
             url = "/SuratPesananDraft/submit";
-            proses = "SUBMIT DRAFT";
+
+            proses = Number(statusSP) === 2
+                ? "SUBMIT PENYESUAIAN"
+                : "SAVE PENYESUAIAN";
 
             formData.set("no_spText", noSP);
 
         } else {
 
-            // SP BARU: LANGSUNG STORE DENGAN STATUS 2
+            // SP BARU
+            // BARU MENGGUNAKAN STORE
+
             url = form_suratPesanan.action;
 
             proses = Number(statusSP) === 2
                 ? "SUBMIT"
                 : "SAVE";
         }
-
-        console.log(proses + " DATA:", {
-            mode: mode,
-            noSP: noSP,
-            statusSP: statusSP,
-            data: Array.from(formData.entries())
-        });
 
         // =====================================
         // KONFIRMASI

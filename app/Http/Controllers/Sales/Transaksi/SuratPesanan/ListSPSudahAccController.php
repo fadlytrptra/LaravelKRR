@@ -1321,7 +1321,7 @@ class ListSPSudahAccController extends Controller
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $idSP)
                 ->update([
-                    'StatusSP'       => 2,
+                    'StatusSP'       => 1,
                     'AccDirektur'    => null,
                     'TglAccDirektur' => null,
                     'AccManager'     => null,

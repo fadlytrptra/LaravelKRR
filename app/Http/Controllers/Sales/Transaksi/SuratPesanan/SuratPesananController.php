@@ -1572,6 +1572,7 @@ class SuratPesananController extends Controller
     {
         $request->validate([
             'no_spText' => 'required|string|max:15',
+            'statusSP'  => 'required|integer|in:1,2',
             'barang1'  => 'required|array|min:1',
             'barang2'  => 'required|array',
             'barang3'  => 'required|array',
@@ -1637,9 +1638,16 @@ class SuratPesananController extends Controller
             // ==========================================
             // TENTUKAN STATUS SETELAH SUBMIT
             // ==========================================
-            $statusSesudah = ($statusSebelum === 1)
-                ? 2
-                : $statusSebelum;
+           $aksiSP = (int) $request->input('statusSP');
+
+            $statusSesudah = $statusSebelum;
+
+            // SUBMIT:
+            // Jika sebelumnya SAVED (1), ubah menjadi SUBMIT (2).
+
+            if ($aksiSP === 2 && $statusSebelum === 1) {
+                $statusSesudah = 2;
+            }
 
             // ==========================================
             // AMBIL DATA DETAIL
@@ -1969,7 +1977,11 @@ class SuratPesananController extends Controller
             // Hanya status 1 yang berubah menjadi 2.
             // Status 2, 3, dan 4 tidak diubah.
 
-            if ($statusSebelum === 1) {
+            if (
+                $aksiSP === 2 &&
+                $statusSebelum === 1 &&
+                $statusSesudah === 2
+            ) {
 
                 $updated = $conn->table('T_HeaderPesanan')
                     ->where('IDSuratPesanan', $noSP)
@@ -1979,7 +1991,6 @@ class SuratPesananController extends Controller
                     ]);
 
                 if ($updated !== 1) {
-
                     throw new \Exception(
                         'Gagal mengubah status SP menjadi SUBMIT.'
                     );
@@ -1994,7 +2005,10 @@ class SuratPesananController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Surat Pesanan ' . $noSP . ' berhasil disubmit.',
+                'message' => $aksiSP === 2
+                    ? 'Surat Pesanan ' . $noSP . ' berhasil disubmit.'
+                    : 'Surat Pesanan ' . $noSP . ' berhasil disimpan.',
+
                 'IDSuratPesanan' => $noSP,
                 'StatusSP' => $statusSesudah
             ]);
