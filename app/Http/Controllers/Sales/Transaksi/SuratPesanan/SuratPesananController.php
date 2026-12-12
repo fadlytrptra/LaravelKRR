@@ -884,7 +884,7 @@ class SuratPesananController extends Controller
                 }
 
                 // Eksekusi sekali dengan semua ID dalam satu string
-                DB::connection('ConnSales')->statement('exec SP_4384_SLS_PELUNASANSP @XKode = ?, @XIdPesananList = ?, @XNomorUser = ?', [2, $idPesananString, trim($user)]);
+                DB::connection('ConnSales')->statement('exec SP_4384_SLS_PELUNASANSP @XKode = ?, @XIdPesananList = ?, @XNomorUser = ?', [3, $idPesananString, trim($user)]);
 
                 return response()->json([
                     'message' => 'Proses Lunas SP Selesai!!',
