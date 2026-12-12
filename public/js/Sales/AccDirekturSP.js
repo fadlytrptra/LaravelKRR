@@ -694,7 +694,7 @@ function setCounterRevDirektur(selector, value) {
     }
 
     $element
-        .text("REV-" + String(nomorRev).padStart(2, "0"))
+        .text("REV" + String(nomorRev).padStart(2, "0"))
         .show();
 }
 
@@ -1084,7 +1084,7 @@ function setCounterRevDirektur(selector, value) {
     }
 
     $element
-        .text("REV-" + String(nomorRev).padStart(2, "0"))
+        .text("REV" + String(nomorRev).padStart(2, "0"))
         .show();
 }
 

@@ -549,7 +549,7 @@ $(document).ready(function () {
                     Number(counterRev) > 0
                 ) {
                     $("#counterRevPrintSP")
-                        .text("REV-" + String(parseInt(counterRev, 10)).padStart(2, "0"))
+                        .text("REV" + String(parseInt(counterRev, 10)).padStart(2, "0"))
                         .show();
                 } else {
                     $("#counterRevPrintSP").hide().text("");
