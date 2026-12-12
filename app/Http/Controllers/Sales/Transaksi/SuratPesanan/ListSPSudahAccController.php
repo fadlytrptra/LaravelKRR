@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\HakAksesController;
+use Illuminate\Support\Facades\Auth;
 
 class ListSPSudahAccController extends Controller
 {
@@ -261,7 +262,38 @@ class ListSPSudahAccController extends Controller
             $item->NamaAccDirektur = $namaDirektur[$keyDirektur] ?? '-';
         }
 
-        return view('Sales.Transaksi.SuratPesanan.ListSpSudahAcc',compact('data', 'access'));
+        // =============================================
+        // CEK NOMOR USER YANG SEDANG LOGIN
+        // =============================================
+
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '4496'];
+
+        $currentUser = Auth::user();
+
+        $nomorUserLogin = $currentUser
+            ? trim((string) $currentUser->NomorUser)
+            : '';
+
+        $userLogin = null;
+
+        if (in_array($nomorUserLogin, $allowedUsers, true)) {
+            $userLogin = DB::connection('ConnEDP')
+                ->table('UserMaster')
+                ->whereRaw(
+                    'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
+                    [$nomorUserLogin]
+                )
+                ->where('IsActive', 1)
+                ->where('IsOnline', 1)
+                ->first();
+        }
+
+        $bolehBatal = $userLogin !== null;
+
+        return view(
+            'Sales.Transaksi.SuratPesanan.ListSpSudahAcc',
+            compact('data', 'access', 'bolehBatal')
+        );
     }
 
 
@@ -1215,6 +1247,39 @@ class ListSPSudahAccController extends Controller
     public function batalSP(Request $request)
     {
         try {
+            $currentUser = Auth::user();
+
+            $nomorUserLogin = $currentUser
+                ? trim((string) $currentUser->NomorUser)
+                : '';
+
+            $allowedUsers = ['4199', '4451', '4496'];
+
+            if (!in_array($nomorUserLogin, $allowedUsers, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk membatalkan SP.'
+                ], 403);
+            }
+
+            $userLogin = DB::connection('ConnEDP')
+                ->table('UserMaster')
+                ->whereRaw(
+                    'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
+                    [$nomorUserLogin]
+                )
+                ->where('IsActive', 1)
+                ->where('IsOnline', 1)
+                ->first();
+
+            if (!$userLogin) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User tidak aktif atau tidak sedang login.'
+                ], 403);
+            }
+
+
             $idSP = trim((string) $request->idSuratPesanan);
 
             if ($idSP === '') {
@@ -1288,6 +1353,61 @@ class ListSPSudahAccController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    public function cekHakAksesBatal(Request $request)
+    {
+        $allowedUsers = ['4199', '4451', '4496'];
+
+        // Ambil semua kandidat IP yang dikenali Laravel
+        $ipCandidates = collect($request->ips())
+            ->push($request->ip())
+            ->filter()
+            ->map(function ($ip) {
+                $ip = trim((string) $ip);
+
+                // Normalisasi IPv4-mapped IPv6
+                if (str_starts_with($ip, '::ffff:')) {
+                    $ip = substr($ip, 7);
+                }
+
+                return $ip;
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->toArray();
+
+        if (empty($ipCandidates)) {
+            return null;
+        }
+
+        $userLogin = DB::connection('ConnEDP')
+            ->table('UserMaster')
+            ->whereRaw(
+                "LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) IN (" .
+                implode(',', array_fill(0, count($allowedUsers), '?')) .
+                ")",
+                $allowedUsers
+            )
+            ->where('IsActive', 1)
+            ->where('IsOnline', 1)
+            ->whereRaw(
+                "LTRIM(RTRIM(CAST(IPAddress AS VARCHAR(50)))) IN (" .
+                implode(',', array_fill(0, count($ipCandidates), '?')) .
+                ")",
+                $ipCandidates
+            )
+            ->first();
+
+        \Log::info('CEK HAK AKSES BATAL SP', [
+            'IP_Request' => $request->ip(),
+            'IP_Candidates' => $ipCandidates,
+            'User_Ditemukan' => $userLogin->NomorUser ?? null,
+            'IPAddress_Database' => $userLogin->IPAddress ?? null,
+        ]);
+
+        return $userLogin;
     }
 
 

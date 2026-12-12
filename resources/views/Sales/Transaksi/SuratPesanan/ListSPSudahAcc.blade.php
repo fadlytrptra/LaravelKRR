@@ -1401,13 +1401,15 @@
                                                 Print
                                             </a>
 
-                                            {{-- Batal --}}
-                                            <button
-                                                type="button"
-                                                class="btn btn-sm btn-danger btnBatalSP"
-                                                data-id="{{ $item->IDSuratPesanan }}">
-                                                Batal
-                                            </button>
+                                            {{-- TOMBOL BATAL --}}
+                                            @if ($bolehBatal)
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-sm btn-danger btnBatalSP"
+                                                    data-id="{{ $item->IDSuratPesanan }}">
+                                                    Batal
+                                                </button>
+                                            @endif
                                         </div>
                                     </td>
                                     {{-- JENIS SP UNTUK FILTER DATATABLE --}}
