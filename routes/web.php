@@ -459,6 +459,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::delete('/SuratPesananManager', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'destroy'])->name('SuratPesananManager.destroy');
     Route::get('/SuratPesananManager/viewDokumentasi', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'viewDokumentasi'])->name('surat-pesanan-manager.dokumentasi');
     Route::get('/SuratPesananManager/dokumentasi-pdf', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'dokumentasiPdf'])->name('surat-pesanan-manager.dokumentasi-pdf');
+    Route::post('/SuratPesananManager/downloadGabungan', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class, 'downloadGabungan'])->name('surat-pesanan-manager.download-gabungan');
     Route::resource('SuratPesananManager', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class);
     Route::get('/SuratPesananDirektur/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class,'printSP'])->name('SuratPesananDirektur.printSP');
     Route::get('/SuratPesananDirektur/viewDokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'viewDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.viewDokumentasi');

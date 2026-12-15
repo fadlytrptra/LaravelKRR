@@ -281,6 +281,11 @@ class SuratPesananManagerController extends Controller
 
     public function updateAll(Request $request)
     {
+        $request->validate([
+            'nomorSPs' => 'required|array|min:1',
+            'nomorSPs.*' => 'required|string',
+        ]);
+
         $nosp = $request->nomorSPs;
         $idManager = Auth::user()->NomorUser;
 
@@ -2141,6 +2146,161 @@ class SuratPesananManagerController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store'
         ]);
+    }
+
+    public function downloadGabungan(Request $request)
+    {
+        $request->validate([
+            'idSuratPesanan' => 'required|string',
+            'spPdf' => 'required|file|mimes:pdf|max:20480'
+        ]);
+
+        $id = trim($request->idSuratPesanan);
+
+        // ==========================================
+        // AMBIL DATA SP
+        // ==========================================
+
+        $header = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $id)
+            ->select('IDSuratPesanan', 'Dokumentasi')
+            ->first();
+
+        if (!$header) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data Surat Pesanan tidak ditemukan.'
+            ], 404);
+        }
+
+        // ==========================================
+        // VALIDASI PDF
+        // ==========================================
+
+        $pdfContent = file_get_contents(
+            $request->file('spPdf')->getRealPath()
+        );
+
+        if (
+            $pdfContent === false ||
+            substr(ltrim($pdfContent), 0, 5) !== '%PDF-'
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File PDF Surat Pesanan tidak valid.'
+            ], 422);
+        }
+
+        // ==========================================
+        // NAMA FILE
+        // ==========================================
+
+        $safeId = preg_replace(
+            '/[^A-Za-z0-9_-]/',
+            '_',
+            str_replace('/', '_', $id)
+        );
+
+        $zipName = 'SP_Dokumentasi_' . $safeId . '.zip';
+
+        $zipPath = storage_path(
+            'app/SPBundle_' . bin2hex(random_bytes(8)) . '.zip'
+        );
+
+        // ==========================================
+        // BUAT ZIP
+        // ==========================================
+
+        $zip = new \ZipArchive();
+
+        if (
+            $zip->open(
+                $zipPath,
+                \ZipArchive::CREATE | \ZipArchive::OVERWRITE
+            ) !== true
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat file ZIP.'
+            ], 500);
+        }
+
+        // ==========================================
+        // 1. MASUKKAN PDF SURAT PESANAN
+        // ==========================================
+
+        $zip->addFromString(
+            'SuratPesanan_' . $safeId . '.pdf',
+            $pdfContent
+        );
+
+        // ==========================================
+        // 2. MASUKKAN DOKUMENTASI
+        // ==========================================
+
+        $dokumentasi = $header->Dokumentasi ?? '';
+
+        $files = array_values(
+            array_filter(
+                explode(',', $dokumentasi)
+            )
+        );
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+
+        $nomor = 1;
+
+        foreach ($files as $base64) {
+
+            $base64 = preg_replace(
+                '/\s+/',
+                '',
+                trim($base64)
+            );
+
+            $content = base64_decode($base64, true);
+
+            if ($content === false) {
+                continue;
+            }
+
+            $mime = $finfo->buffer($content);
+
+            $extension = match ($mime) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                'image/webp' => 'webp',
+                'application/pdf' => 'pdf',
+                default => 'bin'
+            };
+
+            $filename = 'Dokumentasi/Dokumentasi' .
+                str_pad($nomor, 2, '0', STR_PAD_LEFT) .
+                '.' . $extension;
+
+            $zip->addFromString(
+                $filename,
+                $content
+            );
+
+            $nomor++;
+        }
+
+        $zip->close();
+
+        // ==========================================
+        // DOWNLOAD
+        // ==========================================
+
+        return response()
+            ->download(
+                $zipPath,
+                $zipName,
+                ['Content-Type' => 'application/zip']
+            )
+            ->deleteFileAfterSend(true);
     }
 
 

@@ -932,18 +932,14 @@
                                     </td>
                                     <td class="RDZPaddingTable RDZCenterTable">
                                         @if (!empty($item->Dokumentasi))
-                                            {{-- <button type="button"
-                                                class="btn btn-sm btn-info btn-view-dokumentasi"
+                                            <button type="button"
+                                                class="btn btn-sm btn-primary btn-download-sp-dokumentasi"
                                                 data-id="{{ $item->IDSuratPesanan }}"
-                                                title="View SP dan Dokumentasi">
-                                                <i class="fas fa-eye"></i> View
-                                            </button> --}}
+                                                data-download-url="{{ route('surat-pesanan-manager.download-gabungan') }}"
+                                                title="Download SP dan Dokumentasi">
 
-                                            <a href="{{ url('/SuratPesananManager/dokumentasi/' . urlencode($item->IDSuratPesanan)) }}"
-                                                class="btn btn-sm btn-primary"
-                                                title="Download Dokumentasi">
                                                 <i class="fas fa-download"></i> Download
-                                            </a>
+                                            </button>
                                         @else
                                             <button type="button"
                                                 class="btn btn-sm btn-secondary"
@@ -2288,6 +2284,8 @@
     );
 </script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="{{ asset('vendor/pdfjs/pdf.min.js') }}?v=3.11.174"></script>
 <script src="{{ asset('js/Sales/AccManagerSP.js') }}"></script>
 

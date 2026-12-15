@@ -492,7 +492,7 @@ $(document).ready(function () {
             .remove();
     }
 
-    function openModalPrintSPEkspor(idSuratPesanan, onReady = null, onError = null) {
+    function openModalPrintSPEkspor(idSuratPesanan, onReady = null, onError = null, options = {}) {
 
         hapusPanelDokumentasi();
         // Reset data sebelumnya
@@ -768,7 +768,9 @@ $(document).ready(function () {
                 }
 
                 // Tampilkan modal setelah seluruh data SP selesai diisi
-                $("#modalPrintSPEkspor").modal("show");
+                if (options.showModal !== false) {
+                    $("#modalPrintSPEkspor").modal("show");
+                }
 
                 // Beritahu pemanggil bahwa template SP sudah siap
                 if (typeof onReady === "function") {
@@ -793,7 +795,7 @@ $(document).ready(function () {
             });
     }
 
-    window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null) {
+    window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null, options = {}) {
         hapusPanelDokumentasi();
         console.log("PRINT SP ID:", idSuratPesanan);
 
@@ -864,7 +866,8 @@ $(document).ready(function () {
                     openModalPrintSPEkspor(
                         idSuratPesanan,
                         onReady,
-                        onError
+                        onError,
+                        options
                     );
                     return;
                 }
@@ -969,7 +972,9 @@ $(document).ready(function () {
                 }
 
                 // Modal tetap dibuka meskipun detail kosong
-                $("#modalPrintSP").modal("show");
+                if (options.showModal !== false) {
+                    $("#modalPrintSP").modal("show");
+                }
 
                 // Jalankan callback setelah SP selesai dimuat
                 if (typeof onReady === "function") {
@@ -3323,44 +3328,49 @@ checkbox_all.addEventListener("change", function () {
 //     form_submitAll.submit();
 // });
 
+
 button_submitSelected.addEventListener("click", function (event) {
     event.preventDefault();
 
-    // create a new form element to submit the selected surat pesanan
-    // form_submitSelected.method = "POST";
-    // form_submitSelected.action = "{{ url('/SuratPesananManager/upall') }}";
-    // form_submitSelected.enctype = "multipart/form-data";
-    // form_submitSelected.append("_token","{{ csrf_token() }}");
-    // form_submitSelected.style.display = "none"; // hide the form from the user
+    // Ambil semua checkbox yang dipilih
+    const checkboxes = document.querySelectorAll(
+        '#table_SP tbody input[name="selected[]"]:checked'
+    );
 
-    // loop through all the rows of the table
-    let table = document.getElementById("table_SP");
-    console.log(table);
-
-    let rows = table.getElementsByTagName("tr");
-    for (let i = 1; i < rows.length; i++) {
-        let cells = rows[i].cells;
-        let checkbox = cells[0].getElementsByTagName("input")[0]; // get the checkbox in the current row
-        // console.log(checkbox);
-        if (checkbox.checked) {
-            // check if the checkbox is checked
-            let nomorSP =
-                cells[0].getElementsByClassName("DetailSP")[0].innerHTML; // get the value of the "Nomor SP" column
-            // console.log(nomorSP);
-            let input = document.createElement("input"); // create a new input element
-            input.type = "hidden"; // set the input type to 'hidden'
-            input.name = "nomorSPs[]"; // set the input name to 'nomorSPs[]'
-            input.value = nomorSP; // set the input value to the current nomorSP value
-            form_submitSelected.appendChild(input); // append the input element to the form
-            // console.log(form_submitSelected);
-        }
+    // Validasi pilihan
+    if (checkboxes.length === 0) {
+        Swal.fire({
+            icon: "warning",
+            title: "Peringatan!",
+            text: "Pilih minimal 1 Surat Pesanan yang akan disetujui."
+        });
+        return;
     }
 
-    // append the form to the document and submit it
-    // document.body.appendChild(form_submitSelected);
-    form_submitSelected.submit();
+    // Hapus hidden input nomorSPs[] sebelumnya
+    form_submitSelected.querySelectorAll(
+        'input[name="nomorSPs[]"]'
+    ).forEach(input => input.remove());
 
-    console.log(nomorSP);
+    // Masukkan nomor SP ke dalam form
+    checkboxes.forEach(function (checkbox) {
+        const input = document.createElement("input");
+
+        input.type = "hidden";
+        input.name = "nomorSPs[]";
+        input.value = checkbox.value;
+
+        form_submitSelected.appendChild(input);
+    });
+
+    // Debug data yang akan dikirim
+    console.log(
+        "NOMOR SP YANG DISETUJUI:",
+        Array.from(checkboxes).map(cb => cb.value)
+    );
+
+    // Submit form
+    HTMLFormElement.prototype.submit.call(form_submitSelected);
 });
 
 let rowDataPertama;
@@ -3808,12 +3818,9 @@ function renderDokumentasi(files, modalSelector) {
 }
 
 
-
-
 // ======================================================
 // VIEW SP + DOKUMENTASI
 // ======================================================
-
 $(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function (e) {
     e.preventDefault();
 
@@ -3942,6 +3949,434 @@ $(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumen
         }
     );
 });
+
+async function buatPdfCetakSP(modalSelector) {
+    if (typeof html2canvas !== "function") {
+        throw new Error("Library html2canvas belum dimuat.");
+    }
+
+    if (!window.jspdf?.jsPDF) {
+        throw new Error("Library jsPDF belum dimuat.");
+    }
+
+    const isExport = modalSelector === "#modalPrintSPEkspor";
+    const modalId = modalSelector.replace("#", "");
+    const previewId = isExport ? "contoh_printDivEkspor" : "contoh_printDiv";
+    const originalPreview = document.querySelector(`${modalSelector} #${previewId}`);
+
+    if (!originalPreview) {
+        throw new Error("Template Surat Pesanan tidak ditemukan.");
+    }
+
+    // ==========================================
+    // UKURAN ASLI TEMPLATE
+    // JANGAN PAKSA MENJADI 200mm
+    // ==========================================
+
+    const mainContainer = originalPreview.querySelector(
+        isExport
+            ? ".exp-cetak-sppdf-container"
+            : ".cetak-sppdf-container"
+    );
+
+    if (!mainContainer) {
+        throw new Error("Container cetak SP tidak ditemukan.");
+    }
+
+    const styleWidth = parseFloat(getComputedStyle(mainContainer).width);
+    const documentWidth = Math.max(styleWidth || 0, isExport ? 900 : 1000);
+
+    if (document.fonts?.ready) {
+        await document.fonts.ready;
+    }
+
+    const staging = document.createElement("div");
+    staging.id = "sp-pdf-staging";
+
+    staging.style.cssText = `
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: ${documentWidth}px !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        z-index: -9999 !important;
+        background: white !important;
+    `;
+
+    const scope = document.createElement("div");
+    scope.id = modalId;
+
+    scope.style.cssText = `
+        position: relative !important;
+        width: ${documentWidth}px !important;
+        min-width: ${documentWidth}px !important;
+        max-width: ${documentWidth}px !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    `;
+
+    const clone = originalPreview.cloneNode(true);
+
+    clone.style.removeProperty("transform");
+    clone.style.removeProperty("transform-origin");
+    clone.style.removeProperty("margin-bottom");
+
+    clone.style.setProperty("display", "block", "important")
+    clone.style.setProperty("width", `${documentWidth}px`, "important")
+    clone.style.setProperty("min-width", `${documentWidth}px`, "important")
+    clone.style.setProperty("max-width", `${documentWidth}px`, "important")
+    clone.style.setProperty("height", "auto", "important")
+    clone.style.setProperty("margin", "0", "important")
+    clone.style.setProperty("padding", "0", "important")
+    clone.style.setProperty("overflow", "visible", "important")
+
+    
+    // Salin nilai input
+    const sourceInputs = originalPreview.querySelectorAll("input, textarea, select");
+    const targetInputs = clone.querySelectorAll("input, textarea, select");
+
+    sourceInputs.forEach((source, index) => {
+        const target = targetInputs[index];
+        if (!target) return;
+
+        if (source.type === "checkbox" || source.type === "radio") {
+            target.checked = source.checked;
+        } else if (source.tagName === "SELECT") {
+            target.value = source.value;
+        } else {
+            target.value = source.value;
+            target.setAttribute("value", source.value);
+            if (source.tagName === "TEXTAREA") {
+                target.textContent = source.value;
+            }
+        }
+    });
+
+    // Pertahankan gambar tanda tangan
+    const sourceImages = originalPreview.querySelectorAll("img");
+    const targetImages = clone.querySelectorAll("img");
+
+    sourceImages.forEach((source, index) => {
+
+        if (targetImages[index] && source.src) {
+            targetImages[index].src = source.src;
+        }
+    });
+
+    scope.appendChild(clone);
+    staging.appendChild(scope);
+    document.body.appendChild(staging);
+
+    try {
+        await Promise.all(
+            Array.from(clone.querySelectorAll("img")).map(img => {
+                if (img.decode) {
+                    return img.decode().catch(() => {});
+                }
+                return Promise.resolve();
+            })
+        );
+
+        await new Promise(resolve => {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(resolve);
+            });
+        });
+
+        const rect = clone.getBoundingClientRect();
+        const captureWidth = Math.ceil(Math.max(
+            documentWidth,
+            clone.scrollWidth,
+            clone.offsetWidth,
+            mainContainer.scrollWidth
+        ));
+
+        const captureHeight = Math.ceil(Math.max(
+            clone.scrollHeight,
+            clone.offsetHeight
+        ));
+
+        if (!captureWidth || !captureHeight) {
+            throw new Error("Ukuran template tidak valid.");
+        }
+
+        console.log("DIMENSI TEMPLATE:", {
+            width: captureWidth,
+            height: captureHeight,
+            left: rect.left,
+            right: rect.right,
+            documentType: isExport ? "Ekspor" : "Lokal"
+        });
+
+        // ==========================================
+        // RENDER DENGAN HTML2CANVAS LANGSUNG
+        // ==========================================
+
+        const canvas = await html2canvas(clone, {
+            scale: 2,
+            width: captureWidth,
+            height: captureHeight,
+            x: 0,
+            y: 0,
+            windowWidth: Math.max(1400, captureWidth + 100),
+            windowHeight: Math.max(captureHeight + 100, window.innerHeight),
+            scrollX: 0,
+            scrollY: 0,
+            useCORS: true,
+            allowTaint: false,
+            backgroundColor: "#ffffff",
+            logging: true,
+
+            onclone: function (clonedDocument) {
+                const clonedStaging = clonedDocument.getElementById("sp-pdf-staging");
+
+                if (clonedStaging) {
+                    clonedStaging.style.setProperty("opacity", "1", "important");
+                    clonedStaging.style.setProperty("visibility", "visible", "important");
+                    clonedStaging.style.setProperty("left", "0px", "important");
+                    clonedStaging.style.setProperty("top", "0px", "important");
+                    clonedStaging.style.setProperty("z-index", "999999", "important");
+                }
+
+                const clonedPreview = clonedDocument.querySelector(`#sp-pdf-staging #${previewId}`);
+
+                if (clonedPreview) {
+                    clonedPreview.style.setProperty("transform", "none", "important");
+                    clonedPreview.style.setProperty("width", `${documentWidth}px`, "important");
+                }
+            }
+        });
+
+        if (!canvas || !canvas.width || !canvas.height) {
+            throw new Error("Canvas Surat Pesanan gagal dibuat.");
+        }
+
+        console.log("HASIL CANVAS:", {
+            width: canvas.width,
+            height: canvas.height
+        });
+
+        // ==========================================
+        // BUAT PDF A4
+        // ==========================================
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+            compress: true
+        });
+
+        const pageWidth = 210;
+        const pageHeight = 297;
+        const margin = 8;
+        const availableWidth = pageWidth - (margin * 2);
+        const availableHeight = pageHeight - (margin * 2);
+
+        // Hitung rasio agar seluruh canvas masuk
+        const ratio = Math.min(
+            availableWidth / canvas.width,
+            availableHeight / canvas.height
+        );
+
+        const pdfWidth = canvas.width * ratio;
+        const pdfHeight = canvas.height * ratio;
+        const x = (pageWidth - pdfWidth) / 2;
+        const y = margin;
+
+        // ==========================================
+        // MASUKKAN SELURUH GAMBAR KE PDF
+        // ==========================================
+
+        const imageData = canvas.toDataURL("image/jpeg", 0.98);
+
+        pdf.addImage(
+            imageData,
+            "JPEG",
+            x,
+            y,
+            pdfWidth,
+            pdfHeight,
+            undefined,
+            "FAST"
+        );
+
+        console.log("PDF FINAL:", {
+            orientation: "portrait",
+            pdfWidth,
+            pdfHeight,
+            x,
+            y
+        });
+
+        return pdf.output("blob");
+
+    } finally {
+        staging.remove();
+    }
+}
+
+// ======================================================
+// DOWNLOAD SP PDF + DOKUMENTASI
+// ======================================================
+
+$(document).off("click", ".btn-download-sp-dokumentasi");
+
+$(document).on("click", ".btn-download-sp-dokumentasi",
+    function (e) {
+
+        e.preventDefault();
+
+        const button = $(this);
+
+        const idSuratPesanan = String(
+            button.attr("data-id") || ""
+        ).trim();
+
+        const downloadUrl = button.attr("data-download-url");
+
+        if (!idSuratPesanan || !downloadUrl) {
+            Swal.fire({
+                icon: "error",
+                title: "Gagal",
+                text: "Nomor SP tidak ditemukan."
+            });
+
+            return;
+        }
+
+        if (button.data("loading")) return;
+
+        button.data("loading", true);
+        button.prop("disabled", true);
+
+        window.openModalPrintSP(
+            idSuratPesanan,
+            async function (modalSelector) {
+                try {
+
+                    // 1. Buat PDF dari modal SP
+                    const pdfBlob = await buatPdfCetakSP(
+                        modalSelector
+                    );
+
+                    // 2. Siapkan FormData
+                    const formData = new FormData();
+
+                    formData.append(
+                        "_token",
+                        $('meta[name="csrf-token"]').attr("content")
+                    );
+
+                    formData.append(
+                        "idSuratPesanan",
+                        idSuratPesanan
+                    );
+
+                    formData.append(
+                        "spPdf",
+                        pdfBlob,
+                        "SuratPesanan.pdf"
+                    );
+
+                    // 3. Kirim PDF ke Controller
+                    const response = await fetch(downloadUrl, {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+
+                        let message = "Gagal mengunduh SP.";
+
+                        try {
+                            const result = await response.json();
+
+                            message =
+                                result.message ||
+                                result.error ||
+                                message;
+
+                        } catch (error) {}
+
+                        throw new Error(message);
+                    }
+
+                    // 4. Download ZIP
+                    const blob = await response.blob();
+
+                    const objectUrl = URL.createObjectURL(blob);
+
+                    const safeId = idSuratPesanan.replace(
+                        /[^A-Za-z0-9_-]/g,
+                        "_"
+                    );
+
+                    const link = document.createElement("a");
+
+                    link.href = objectUrl;
+
+                    link.download =
+                        `SP_Dokumentasi_${safeId}.zip`;
+
+                    document.body.appendChild(link);
+
+                    link.click();
+
+                    link.remove();
+
+                    setTimeout(() => {
+                        URL.revokeObjectURL(objectUrl);
+                    }, 1000);
+
+                    Swal.fire({
+                        icon: "success",
+                        title: "Download Berhasil",
+                        text: "Dokumentasi berhasil diunduh."
+                    });
+
+                } catch (error) {
+
+                    console.error("DOWNLOAD SP ERROR:", error);
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Download Gagal",
+                        text: error.message
+                    });
+
+                } finally {
+
+                    button.prop("disabled", false);
+                    button.data("loading", false);
+
+                }
+
+            },
+            function (error) {
+                console.error("GAGAL MEMUAT SP:", error);
+                button.prop("disabled", false);
+                button.data("loading", false);
+            },
+            {
+                showModal: false
+            }
+        );
+    }
+);
 
 
 $("#modalPrintSP, #modalPrintSPEkspor").on("hidden.bs.modal", function () {
