@@ -955,7 +955,7 @@ $(document).ready(function () {
                 // =================================================
                 // RENCANA KIRIM
                 // =================================================
-                if (details.length > 0) {
+                if (details.length > 0 && details[0].TglRencanaKirim) {
                     const tanggal = new Date(details[0].TglRencanaKirim);
                     const bulan = String(tanggal.getMonth() + 1).padStart(2, "0");
                     const hari = String(tanggal.getDate()).padStart(2, "0");
@@ -964,14 +964,18 @@ $(document).ready(function () {
                     $("#rencana_kirimKolom").text(
                         `${bulan}-${hari}-${tahun}`
                     );
-
-                    $("#modalPrintSP").modal("show");
-
-                    // Callback untuk menambahkan dokumentasi
-                    if (typeof onReady === "function") {
-                        onReady("#modalPrintSP");
-                    }
+                } else {
+                    $("#rencana_kirimKolom").text("");
                 }
+
+                // Modal tetap dibuka meskipun detail kosong
+                $("#modalPrintSP").modal("show");
+
+                // Jalankan callback setelah SP selesai dimuat
+                if (typeof onReady === "function") {
+                    onReady("#modalPrintSP");
+                }
+
             },
 
             error: function (xhr) {
@@ -3607,32 +3611,120 @@ $(document).on("click", "#btnPrintSPEkspor", function () {
 
 
 
+
+
+async function renderPdfDocument(url, container) {
+
+    const pdfjs = window.pdfjsLib;
+
+    if (!pdfjs) {
+        throw new Error("Library PDF.js belum berhasil dimuat.");
+    }
+
+    pdfjs.GlobalWorkerOptions.workerSrc = window.pdfJsWorkerSrc;
+
+    const loadingTask = pdfjs.getDocument({
+        url: url,
+        withCredentials: true
+    });
+
+    const pdf = await loadingTask.promise;
+
+    const containerWidth = Math.max(
+        container.clientWidth - 20,
+        280
+    );
+
+    // Batasi resolusi agar penggunaan memori Android tidak berlebihan.
+    const outputScale = Math.min(
+        window.devicePixelRatio || 1,
+        2
+    );
+
+    for (
+        let pageNumber = 1;
+        pageNumber <= pdf.numPages;
+        pageNumber++
+    ) {
+
+        const page = await pdf.getPage(pageNumber);
+
+        const originalViewport = page.getViewport({
+            scale: 1
+        });
+
+        const scale = containerWidth / originalViewport.width;
+
+        const viewport = page.getViewport({
+            scale: scale
+        });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        canvas.width = Math.ceil(viewport.width * outputScale);
+        canvas.height = Math.ceil(viewport.height * outputScale);
+
+        canvas.style.display = "block";
+        canvas.style.width = "100%";
+        canvas.style.height = "auto";
+        canvas.style.maxWidth = "100%";
+        canvas.style.marginBottom = "12px";
+        canvas.style.background = "#ffffff";
+
+        container.appendChild(canvas);
+
+        await page.render({
+            canvasContext: context,
+            viewport: viewport,
+            transform: outputScale !== 1
+                ? [
+                    outputScale,
+                    0,
+                    0,
+                    outputScale,
+                    0,
+                    0
+                ]
+                : null
+        }).promise;
+    }
+}
+
+
 function renderDokumentasi(files, modalSelector) {
 
     const $modalBody = $(`${modalSelector} .modal-body`);
 
-    // Hapus dokumentasi sebelumnya
     $modalBody.find(".view-dokumentasi-panel").remove();
 
     if (!Array.isArray(files) || files.length === 0) {
         return;
     }
 
-    // Buat panel dokumentasi
     const $panel = $("<div>", {
         class: "view-dokumentasi-panel"
     });
 
-    // Judul dokumentasi
-    const $title = $("<div>", {
-        class: "view-dokumentasi-title"
-    }).text("Dokumentasi Surat Pesanan");
+    $panel.css({
+        marginTop: "25px",
+        padding: "15px",
+        background: "#f5f5f5",
+        borderRadius: "6px"
+    });
+
+    const $title = $("<h5>", {
+        text: "Dokumentasi Surat Pesanan"
+    });
 
     $panel.append($title);
 
+    // Masukkan panel ke modal dahulu agar lebar viewer bisa dihitung.
+    $modalBody.append($panel);
+
     files.forEach(function (file, index) {
 
-        if (!file || !file.data || !file.mime) {
+        if (!file || !file.mime) {
             return;
         }
 
@@ -3642,28 +3734,57 @@ function renderDokumentasi(files, modalSelector) {
             class: "view-dokumentasi-item"
         });
 
-        // =========================================
-        // FILE PDF
-        // =========================================
+        $item.css({
+            width: "100%",
+            marginTop: "15px"
+        });
 
         if (mime === "application/pdf") {
 
-            const $iframe = $("<iframe>", {
-                title: `Dokumentasi ${index + 1}`,
-                loading: "lazy"
+            if (!file.url) {
+                return;
+            }
+
+            const $viewer = $("<div>", {
+                class: "pdfjs-viewer"
             });
 
-            $iframe.attr("src", file.data);
+            $viewer.css({
+                width: "100%",
+                maxHeight: "80vh",
+                overflowY: "auto",
+                overflowX: "hidden",
+                background: "#dddddd",
+                padding: "10px",
+                boxSizing: "border-box"
+            });
 
-            $item.append($iframe);
+            $item.append($viewer);
+            $panel.append($item);
 
-        }
+            renderPdfDocument(
+                file.url,
+                $viewer[0]
+            ).catch(function (error) {
 
-        // =========================================
-        // FILE GAMBAR
-        // =========================================
+                console.error(
+                    "GAGAL MERENDER PDF:",
+                    error
+                );
 
-        else if (mime.startsWith("image/")) {
+                $viewer.empty().append(
+                    $("<div>", {
+                        class: "alert alert-danger",
+                        text: "Dokumentasi PDF gagal ditampilkan."
+                    })
+                );
+            });
+
+        } else if (mime.startsWith("image/")) {
+
+            if (!file.data) {
+                return;
+            }
 
             const $image = $("<img>", {
                 alt: `Dokumentasi ${index + 1}`,
@@ -3672,97 +3793,156 @@ function renderDokumentasi(files, modalSelector) {
 
             $image.attr("src", file.data);
 
+            $image.css({
+                width: "100%",
+                height: "auto",
+                objectFit: "contain"
+            });
+
             $item.append($image);
-
+            $panel.append($item);
         }
-
-        else {
-            return;
-        }
-
-        $panel.append($item);
     });
 
-    // Tambahkan setelah template SP
-    $modalBody.append($panel);
-
-    // Kembalikan posisi scroll ke atas
     $modalBody.scrollTop(0);
 }
+
+
 
 
 // ======================================================
 // VIEW SP + DOKUMENTASI
 // ======================================================
 
-$(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function () {
-    const idSuratPesanan = String(
-        $(this).data("id") || ""
-    ).trim();
+$(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function (e) {
+    e.preventDefault();
 
-    const button = $(this);
+    const link = $(this);
+    const idSuratPesanan = String(link.attr("data-id") || "").trim();
+    const dokumentasiPath = String(link.attr("data-dokumentasi-url") || "").trim();
 
-    if (!idSuratPesanan) return;
+    if (!idSuratPesanan || !dokumentasiPath) {
+        console.error("ID SP atau URL dokumentasi tidak tersedia.");
+        return;
+    }
 
-    button.prop("disabled", true);
+    if (link.data("loading")) return;
 
-    $(".view-dokumentasi-panel").remove();
+    link.data("loading", true);
 
-    $.ajax({
-        url: "/SuratPesananManager/viewDokumentasi/" +
-            encodeURIComponent(idSuratPesanan),
-        type: "GET",
-        dataType: "json",
+    const dokumentasiUrl = new URL(dokumentasiPath, window.location.href);
 
-        success: function (response) {
-            if (!response.success || !response.files?.length) {
+    dokumentasiUrl.searchParams.set("id", idSuratPesanan);
+
+    console.log("URL REQUEST DOKUMENTASI:", dokumentasiUrl.toString());
+
+    window.openModalPrintSP(idSuratPesanan, function (modalSelector) {
+        $.ajax({
+            url: dokumentasiUrl.toString(),
+            type: "GET",
+
+            // Terima teks dahulu agar bisa memeriksa
+            // apakah server benar-benar mengirim JSON.
+            dataType: "text",
+
+            headers: {
+                "Accept": "application/json",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+
+            success: function (rawResponse, textStatus, xhr) {
+
+                console.log("HTTP STATUS:", xhr.status);
+                console.log("CONTENT TYPE:", xhr.getResponseHeader("Content-Type"));
+                console.log("RAW DOKUMENTASI RESPONSE:", rawResponse);
+
+                let response;
+
+                try {
+                    response = JSON.parse(
+                        String(rawResponse)
+                            .replace(/^\uFEFF/, "")
+                            .trim()
+                    );
+                } catch (error) {
+
+                    console.error("RESPONSE BUKAN JSON VALID:", error);
+
+                    console.error(
+                        "ISI RESPONSE SERVER:",
+                        String(rawResponse).substring(0, 1500)
+                    );
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Respons Dokumentasi Tidak Valid",
+                        text: "Server mengembalikan data yang bukan JSON. Periksa Console browser."
+                    });
+
+                    return;
+                }
+
+                console.log("JSON DOKUMENTASI:", response);
+
+                if (!response.success) {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Gagal Memuat Dokumentasi",
+                        text: response.message || "Gagal mengambil dokumentasi."
+                    });
+
+                    return;
+                }
+
+                const files = Array.isArray(response.files)
+                    ? response.files
+                    : [];
+
+                console.log("JUMLAH DOKUMENTASI:", files.length);
+                console.log("DETAIL FILE:", files);
+
+                // if (files.length === 0) {
+                //     Swal.fire({
+                //         icon: "warning",
+                //         title: "Dokumentasi Kosong",
+                //         text: "Data Surat Pesanan ditemukan, tetapi tidak ada dokumentasi valid."
+                //     });
+
+                //     return;
+                // }
+
+                renderDokumentasi(files, modalSelector);
+            },
+
+            error: function (xhr, textStatus, errorThrown) {
+                console.error("AJAX DOKUMENTASI ERROR:", {
+                    status: xhr.status,
+                    textStatus: textStatus,
+                    errorThrown: errorThrown,
+                    responseText: xhr.responseText,
+                    responseContentType: xhr.getResponseHeader("Content-Type")
+                });
 
                 Swal.fire({
                     icon: "error",
-                    title: "Gagal",
-                    text: response.message ||
-                        "Dokumentasi tidak ditemukan."
+                    title: "Gagal Memuat Dokumentasi",
+                    text: "Request dokumentasi gagal. Status HTTP: " + xhr.status
                 });
+            },
 
-                button.prop("disabled", false);
-                return;
+            complete: function () {
+                link.data("loading", false);
             }
+        });
+    },
 
-            // Cetak SP sekaligus menentukan jenis Lokal/Ekspor
-            openModalPrintSP(
-                idSuratPesanan,
-
-                // SP selesai dimuat
-                function (modalSelector) {
-
-                    renderDokumentasi(
-                        response.files,
-                        modalSelector
-                    );
-
-                    button.prop("disabled", false);
-                },
-
-                // Jika gagal
-                function () {
-                    button.prop("disabled", false);
-                }
-            );
-        },
-
-        error: function (xhr) {
-            console.error(xhr.responseText);
-            Swal.fire({
-                icon: "error",
-                title: "Gagal",
-                text: xhr.responseJSON?.message ||
-                    "Gagal mengambil dokumentasi."
-            });
-
-            button.prop("disabled", false);
+        function (error) {
+            console.error("GAGAL MEMBUKA SP:", error);
+            link.data("loading", false);
         }
-    });
+    );
 });
+
 
 $("#modalPrintSP, #modalPrintSPEkspor").on("hidden.bs.modal", function () {
     $(this)

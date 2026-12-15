@@ -795,7 +795,6 @@
         color: #666;
     }
 
-
     #modalPrintSP .modal-body,
     #modalPrintSPEkspor .modal-body {
         max-height: 80vh;
@@ -823,6 +822,60 @@
     }
 
 
+    /* =====================================================
+    RESPONSIVE PREVIEW SURAT PESANAN LOKAL DAN EKSPOR
+    ===================================================== */
+
+    @media screen and (max-width: 767.98px) {
+
+        /* MODAL DIALOG */
+        #modalPrintSP .modal-dialog,
+        #modalPrintSPEkspor .modal-dialog {
+            width: calc(100% - 10px) !important;
+            max-width: calc(100% - 10px) !important;
+            margin: 5px auto !important;
+        }
+
+        /* MODAL CONTENT */
+        #modalPrintSP .modal-content,
+        #modalPrintSPEkspor .modal-content {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        /* MODAL BODY */
+        #modalPrintSP .modal-body,
+        #modalPrintSPEkspor .modal-body {
+            width: 100% !important;
+            padding: 8px !important;
+
+            max-height: calc(100vh - 130px) !important;
+
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+
+            background: #f5f5f5 !important;
+            box-sizing: border-box !important;
+
+            touch-action: pan-y pinch-zoom;
+        }
+
+        /* PREVIEW SP LOKAL */
+        #modalPrintSP #contoh_printDiv {
+            width: 1000px !important;
+            min-width: 1000px !important;
+            transform-origin: top left !important;
+        }
+
+        /* PREVIEW SP EKSPOR */
+        #modalPrintSPEkspor #contoh_printDivEkspor {
+            width: 900px !important;
+            min-width: 900px !important;
+            transform-origin: top left !important;
+        }
+    }
 </style>
 
 <link href="{{ asset('css/permohonan-s-p.css') }}" rel="stylesheet">
@@ -859,10 +912,13 @@
                                             value="{{ $item->IDSuratPesanan }}">
 
                                         <a href="javascript:void(0);"
-                                        class="DetailSP"
-                                        data-id="{{ $item->IDSuratPesanan }}"
-                                        style="cursor: pointer; color: #007bff; text-decoration: underline;">
+                                            class="btn-view-dokumentasi"
+                                            data-id="{{ $item->IDSuratPesanan }}"
+                                            data-dokumentasi-url="{{ route('surat-pesanan-manager.dokumentasi', [], false) }}"
+                                            style="cursor: pointer; color: #007bff; text-decoration: underline;">
+
                                             {{ $item->IDSuratPesanan }}
+
                                         </a>
                                     </td>
                                     <td class="RDZPaddingTable RDZCenterTable">{{ $item->NamaCust }}</td>
@@ -876,18 +932,16 @@
                                     </td>
                                     <td class="RDZPaddingTable RDZCenterTable">
                                         @if (!empty($item->Dokumentasi))
-                                            <button type="button"
+                                            {{-- <button type="button"
                                                 class="btn btn-sm btn-info btn-view-dokumentasi"
                                                 data-id="{{ $item->IDSuratPesanan }}"
                                                 title="View SP dan Dokumentasi">
-
                                                 <i class="fas fa-eye"></i> View
-                                            </button>
+                                            </button> --}}
 
                                             <a href="{{ url('/SuratPesananManager/dokumentasi/' . urlencode($item->IDSuratPesanan)) }}"
                                                 class="btn btn-sm btn-primary"
                                                 title="Download Dokumentasi">
-
                                                 <i class="fas fa-download"></i> Download
                                             </a>
                                         @else
@@ -1822,12 +1876,8 @@
 {{-- ================================================= --}}
 {{-- MODAL CETAK SP EKSPOR --}}
 {{-- ================================================= --}}
-
 <div class="modal fade" id="modalPrintSPEkspor" tabindex="-1" role="dialog" aria-labelledby="modalPrintSPEksporLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl"
-        role="document"
-        style="max-width:1100px;">
-
+    <div class="modal-dialog modal-xl" role="document" style="max-width:1100px;">
         <div class="modal-content">
 
             {{-- HEADER MODAL --}}
@@ -2222,8 +2272,6 @@
     </div>
 </div>
 
-{{-- <script type="text/javascript" src="{{ asset('js/Sales/permohonan-sp.js') }}"></script> --}}
-
 <script>
     $(document).ready(function() {
         $('#table_SP').DataTable({
@@ -2234,5 +2282,194 @@
         });
     });
 </script>
+<script>
+    window.pdfJsWorkerSrc = @json(
+        asset('vendor/pdfjs/pdf.worker.min.js') . '?v=3.11.174'
+    );
+</script>
+
+<script src="{{ asset('vendor/pdfjs/pdf.min.js') }}?v=3.11.174"></script>
 <script src="{{ asset('js/Sales/AccManagerSP.js') }}"></script>
+
+<script>
+    // =====================================================
+    // RESPONSIVE PREVIEW SP LOKAL DAN EKSPOR
+    // =====================================================
+    $(document).ready(function () {
+        const printPreviewConfigs = [
+            {
+                modalId: "modalPrintSP",
+                previewId: "contoh_printDiv",
+                defaultWidth: 1000
+            },
+            {
+                modalId: "modalPrintSPEkspor",
+                previewId: "contoh_printDivEkspor",
+                defaultWidth: 900
+            }
+        ];
+
+
+        // =================================================
+        // RESET PREVIEW
+        // =================================================
+        function resetPrintPreview(config) {
+            const preview = document.getElementById(config.previewId);
+
+            if (!preview) return;
+
+            preview.style.transform = "";
+            preview.style.transformOrigin = "";
+            preview.style.marginBottom = "";
+
+        }
+
+        // =================================================
+        // HITUNG SKALA PREVIEW
+        // =================================================
+        function fitPrintPreview(config) {
+            const modal = document.getElementById(config.modalId);
+            const preview = document.getElementById(config.previewId);
+
+            if (!modal || !preview) return;
+            if (!modal.classList.contains("show")) {
+                return;
+            }
+
+            const modalBody = modal.querySelector(".modal-body");
+
+            if (!modalBody) return;
+
+            // Reset skala sebelumnya sebelum menghitung ulang
+            preview.style.transform = "none";
+            preview.style.marginBottom = "0px";
+
+            const bodyStyle = window.getComputedStyle(modalBody);
+            const paddingLeft = parseFloat(bodyStyle.paddingLeft) || 0;
+            const paddingRight = parseFloat(bodyStyle.paddingRight) || 0;
+            const availableWidth = modalBody.clientWidth - paddingLeft - paddingRight;
+
+            if (availableWidth <= 0) return;
+            // =============================================
+            // UKUR LEBAR ASLI DOKUMEN
+            // =============================================
+
+            const innerContent = preview.firstElementChild;
+
+            const originalWidth = Math.max(
+                config.defaultWidth,
+                preview.offsetWidth,
+                preview.scrollWidth,
+                innerContent ? innerContent.offsetWidth : 0,
+                innerContent ? innerContent.scrollWidth : 0
+            );
+
+
+            // =============================================
+            // UKUR TINGGI ASLI DOKUMEN
+            // =============================================
+
+            const originalHeight = Math.max(
+                preview.offsetHeight,
+                preview.scrollHeight,
+                innerContent ? innerContent.offsetHeight : 0,
+                innerContent ? innerContent.scrollHeight : 0
+            );
+
+
+            // =============================================
+            // HITUNG SCALE
+            // =============================================
+
+            const scale = Math.min(
+                1,
+                availableWidth / originalWidth
+            );
+
+
+            // =============================================
+            // TERAPKAN SCALE
+            // =============================================
+
+            preview.style.transformOrigin = "top left";
+
+            preview.style.transform = `scale(${scale})`;
+
+            // Sesuaikan ruang kosong akibat transform
+            preview.style.marginBottom = `${(scale - 1) * originalHeight}px`;
+
+
+            console.log("RESPONSIVE PRINT PREVIEW:", {
+                modal: config.modalId,
+                originalWidth: originalWidth,
+                availableWidth: availableWidth,
+                scale: scale
+            });
+
+        }
+
+
+        // =================================================
+        // JALANKAN SETELAH MODAL DIBUKA
+        // =================================================
+        printPreviewConfigs.forEach(function (config) {
+            const modalSelector = "#" + config.modalId;
+
+            $(modalSelector).on(
+                "shown.bs.modal",
+                function () {
+                    requestAnimationFrame(function () {
+                        requestAnimationFrame(function () {
+                            fitPrintPreview(config);
+                        });
+                    });
+                }
+            );
+
+            // Reset ketika modal ditutup
+            $(modalSelector).on(
+                "hidden.bs.modal",
+                function () {
+                    resetPrintPreview(config);
+                }
+            );
+        });
+
+
+        // =================================================
+        // HITUNG ULANG KETIKA UKURAN LAYAR BERUBAH
+        // =================================================
+
+        $(window).on(
+            "resize orientationchange",
+            function () {
+
+                printPreviewConfigs.forEach(function (config) {
+
+                    fitPrintPreview(config);
+
+                });
+
+            }
+        );
+
+
+        // =================================================
+        // RESET TRANSFORM SAAT PRINT
+        // =================================================
+        window.addEventListener("beforeprint", function () {
+            printPreviewConfigs.forEach(function (config) {
+                resetPrintPreview(config);
+            });
+        });
+
+
+        window.addEventListener("afterprint", function () {
+            printPreviewConfigs.forEach(function (config) {
+                fitPrintPreview(config);
+            });
+        });
+    });
+
+</script>
 @endsection

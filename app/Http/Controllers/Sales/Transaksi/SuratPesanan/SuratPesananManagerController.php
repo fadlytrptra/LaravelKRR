@@ -642,7 +642,6 @@ class SuratPesananManagerController extends Controller
             'no_spText'      => 'required|string|max:50',
             'statusSP'       => 'required|integer|in:1,2',
             'fromAccManager' => 'nullable|in:0,1',
-
             'barang0'  => 'required|array',
             'barang1'  => 'required|array',
             'barang3'  => 'required|array',
@@ -1945,37 +1944,70 @@ class SuratPesananManagerController extends Controller
         return response()->json($data);
     }
 
-    public function viewDokumentasi($id)
+    public function viewDokumentasi(Request $request)
     {
         try {
+            $id = trim((string) $request->query('id', ''));
+
+            if ($id === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ID Surat Pesanan tidak ditemukan.'
+                ], 422);
+            }
+
             $dokumentasi = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $id)
                 ->value('Dokumentasi');
 
             if (empty($dokumentasi)) {
+                \Log::warning('DOKUMENTASI SP KOSONG', [
+                    'IDSuratPesanan' => $id
+                ]);
+
                 return response()->json([
-                    'success' => false,
-                    'message' => 'Dokumentasi tidak ditemukan.'
-                ], 404);
+                    'success' => true,
+                    'idSuratPesanan' => $id,
+                    'files' => []
+                ]);
             }
 
-            $files = array_values(array_filter(
-                explode(',', $dokumentasi)
+            $rawFiles = array_values(array_filter(
+                explode(',', $dokumentasi),
+                function ($value) {
+                    return trim($value) !== '';
+                }
             ));
 
             $result = [];
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
 
-            foreach ($files as $index => $base64) {
+            foreach ($rawFiles as $index => $base64) {
 
-                $content = base64_decode(trim($base64), true);
+                // Hilangkan whitespace pada Base64
+                $base64 = preg_replace('/\s+/', '', trim($base64));
+
+                $content = base64_decode($base64, true);
 
                 if ($content === false) {
+                    \Log::warning('BASE64 DOKUMENTASI TIDAK VALID', [
+                        'IDSuratPesanan' => $id,
+                        'Index' => $index
+                    ]);
+
                     continue;
                 }
 
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
                 $mime = $finfo->buffer($content);
+
+                // Fallback pemeriksaan signature PDF
+                if (
+                    $mime !== 'application/pdf' &&
+                    substr(ltrim($content), 0, 5) === '%PDF-'
+                ) {
+                    $mime = 'application/pdf';
+                }
 
                 if (!in_array($mime, [
                     'application/pdf',
@@ -1984,31 +2016,60 @@ class SuratPesananManagerController extends Controller
                     'image/gif',
                     'image/webp'
                 ], true)) {
+                    \Log::warning('FORMAT DOKUMENTASI TIDAK DIDUKUNG', [
+                        'IDSuratPesanan' => $id,
+                        'Index' => $index,
+                        'Mime' => $mime
+                    ]);
+
                     continue;
                 }
 
-                $result[] = [
+                $file = [
                     'nama' => 'Dokumentasi',
-                    'mime' => $mime,
-                    'data' => 'data:' . $mime . ';base64,' .
-                        base64_encode($content)
+                    'mime' => $mime
                 ];
+
+                if ($mime === 'application/pdf') {
+
+                    $file['url'] = route(
+                        'surat-pesanan-manager.dokumentasi-pdf',
+                        [
+                            'id' => $id,
+                            'index' => $index
+                        ],
+                        false
+                    );
+
+                } else {
+
+                    $file['data'] = 'data:' . $mime .
+                        ';base64,' . base64_encode($content);
+                }
+
+                $result[] = $file;
             }
 
-            if (empty($result)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak ada dokumentasi valid.'
-                ], 404);
-            }
+            \Log::info('HASIL PEMBACAAN DOKUMENTASI SP', [
+                'IDSuratPesanan' => $id,
+                'JumlahFileDatabase' => count($rawFiles),
+                'JumlahFileValid' => count($result),
+                'JenisFile' => array_column($result, 'mime')
+            ]);
 
             return response()->json([
                 'success' => true,
                 'idSuratPesanan' => $id,
+                'jumlahFile' => count($result),
                 'files' => $result
             ]);
 
         } catch (\Throwable $e) {
+
+            \Log::error('ERROR VIEW DOKUMENTASI SP', [
+                'IDSuratPesanan' => $request->query('id'),
+                'error' => $e->getMessage()
+            ]);
 
             return response()->json([
                 'success' => false,
@@ -2016,5 +2077,72 @@ class SuratPesananManagerController extends Controller
             ], 500);
         }
     }
+
+
+    public function dokumentasiPdf(Request $request)
+    {
+        $id = trim((string) $request->query('id', ''));
+
+        $index = filter_var(
+            $request->query('index'),
+            FILTER_VALIDATE_INT
+        );
+
+        abort_if($id === '', 404, 'ID SP tidak ditemukan.');
+
+        abort_if(
+            $index === false || $index < 0,
+            404,
+            'Index dokumentasi tidak valid.'
+        );
+
+        $dokumentasi = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $id)
+            ->value('Dokumentasi');
+
+        abort_if(empty($dokumentasi), 404, 'Dokumentasi tidak ditemukan.');
+
+        $files = array_values(array_filter(
+            explode(',', $dokumentasi),
+            function ($value) {
+                return trim($value) !== '';
+            }
+        ));
+
+        abort_if(!isset($files[$index]), 404, 'File tidak ditemukan.');
+
+        $base64 = preg_replace('/\s+/', '', trim($files[$index]));
+
+        $content = base64_decode($base64, true);
+
+        abort_if($content === false, 404, 'File Base64 tidak valid.');
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->buffer($content);
+
+        if (
+            $mime !== 'application/pdf' &&
+            substr(ltrim($content), 0, 5) === '%PDF-'
+        ) {
+            $mime = 'application/pdf';
+        }
+
+        abort_if(
+            $mime !== 'application/pdf',
+            404,
+            'Dokumentasi bukan file PDF.'
+        );
+
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Dokumentasi.pdf"',
+            'Content-Length' => strlen($content),
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store'
+        ]);
+    }
+
+
 
 }
