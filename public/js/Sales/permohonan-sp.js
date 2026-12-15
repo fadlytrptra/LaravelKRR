@@ -90,12 +90,14 @@ $(document).ready(function () {
     let informasi_tambahan = document.getElementById("informasi_tambahan");
     let terkirim = document.getElementById("terkirim");
     let jml_terkirim = document.getElementById("jml_terkirim");
-    let dokumentasiInput = document.getElementById("dokumentasi");
     edit_button.style.display = "none";
-
+    
+    let dokumentasiInput = document.getElementById("dokumentasi");
+    let dokumentasiList = document.getElementById("dokumentasiList");
 
     let selectedFiles = [];
     let dokumentasiLama = [];
+    let dokumentasiLamaDihapus = [];
 
     function formatFileSize(bytes) {
         if (bytes < 1024) {
@@ -220,16 +222,23 @@ $(document).ready(function () {
         // DOKUMENTASI LAMA
         // =====================================================
         dokumentasiLama.forEach(function (src, index) {
+            // Lewati dokumentasi yang sudah dipilih untuk dihapus
+            if (dokumentasiLamaDihapus.includes(index)) {
+                return;
+            }
+
             if (!src || !src.startsWith("data:")) {
                 return;
             }
 
             const mimeMatch = src.match(/^data:([^;]+);base64,/);
+
             if (!mimeMatch) {
                 return;
             }
 
             const mime = mimeMatch[1];
+
             const item = document.createElement("div");
             item.className = "dokumentasi-item";
             item.dataset.oldFile = "true";
@@ -237,15 +246,18 @@ $(document).ready(function () {
             const info = document.createElement("div");
             info.className = "dokumentasi-info";
 
-            // =========================
-            // PREVIEW FILE LAMA
-            // =========================
+            // =====================================
+            // PREVIEW DOKUMENTASI LAMA
+            // =====================================
 
             if (mime.startsWith("image/")) {
+
                 const img = document.createElement("img");
+
                 img.className = "dokumentasi-icon dokumentasi-preview";
                 img.src = src;
                 img.title = "Klik untuk melihat gambar";
+
                 img.addEventListener("click", function () {
                     previewGambar(
                         src,
@@ -256,6 +268,7 @@ $(document).ready(function () {
                 info.appendChild(img);
 
             } else if (mime === "application/pdf") {
+
                 const pdfIcon = document.createElement("div");
 
                 pdfIcon.className =
@@ -264,41 +277,85 @@ $(document).ready(function () {
                 pdfIcon.innerHTML = "📄";
                 pdfIcon.title = "Klik untuk membuka PDF";
 
-                pdfIcon.addEventListener("click", function (event) {
-                    event.preventDefault();
-
+                pdfIcon.addEventListener("click", function () {
                     bukaPdfDokumentasi(src);
                 });
 
                 info.appendChild(pdfIcon);
+
             } else {
+
                 const fileIcon = document.createElement("div");
-                fileIcon.className = "dokumentasi-file-icon dokumentasi-preview";
+
+                fileIcon.className =
+                    "dokumentasi-file-icon dokumentasi-preview";
+
                 fileIcon.innerHTML = "📎";
+
                 info.appendChild(fileIcon);
             }
 
-            // =========================
-            // NAMA FILE LAMA
-            // =========================
+            // =====================================
+            // NAMA DOKUMENTASI
+            // =====================================
 
             const detail = document.createElement("div");
+
             const name = document.createElement("div");
             name.className = "dokumentasi-name";
             name.textContent = "Dokumentasi " + (index + 1);
+
             const size = document.createElement("div");
             size.className = "dokumentasi-size";
             size.textContent = "File lama";
 
             detail.appendChild(name);
             detail.appendChild(size);
+
             info.appendChild(detail);
             item.appendChild(info);
 
-            // Tidak ada tombol Hapus untuk file lama
-            // karena file lama berasal dari database.
+            // =====================================
+            // TOMBOL HAPUS DOKUMENTASI LAMA
+            // =====================================
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.className = "dokumentasi-delete";
+            deleteButton.innerHTML = "Hapus";
+
+            deleteButton.addEventListener("click", function () {
+
+                Swal.fire({
+                    title: "Hapus Dokumentasi?",
+                    text: "Dokumentasi ini akan dihapus setelah SP disimpan atau disubmit.",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "Ya, Hapus",
+                    cancelButtonText: "Batal"
+                }).then(function (result) {
+
+                    if (!result.isConfirmed) {
+                        return;
+                    }
+
+                    // Simpan index asli, jangan splice dokumentasiLama
+                    if (!dokumentasiLamaDihapus.includes(index)) {
+                        dokumentasiLamaDihapus.push(index);
+                    }
+
+                    // Refresh tampilan
+                    renderDokumentasi();
+
+                });
+
+            });
+
+            item.appendChild(deleteButton);
 
             dokumentasiList.appendChild(item);
+
         });
 
 
@@ -406,7 +463,7 @@ $(document).ready(function () {
     //#region Load Form
 
     if (dokumentasiInput) {
-        const dokumentasiList = document.getElementById("dokumentasiList");
+        // const dokumentasiList = document.getElementById("dokumentasiList");
         const maxTotalSize = 10 * 1024 * 1024;
         const allowedTypes = [
             "image/jpeg",
@@ -960,6 +1017,7 @@ $(document).ready(function () {
             funcClearInputBarang();
             list_view.clear().draw();
             dokumentasiLama = [];
+            dokumentasiLamaDihapus = [];
             selectedFiles = [];
             updateInputFiles();
             renderDokumentasi();
@@ -1119,6 +1177,7 @@ $(document).ready(function () {
     $(document).on("click", "#btn_penyesuaian", function (event) {
         event.preventDefault();
         dokumentasiLama = [];
+        dokumentasiLamaDihapus = [];
         selectedFiles = [];
         updateInputFiles();
         funcClearHeaderPesanan();
@@ -3281,10 +3340,6 @@ $(document).ready(function () {
         let proses;
 
         if (isPenyesuaian) {
-
-            // SAVE DAN SUBMIT PENYESUAIAN
-            // SELALU UPDATE SP YANG SEDANG DIBUKA
-
             url = "/SuratPesananDraft/submit";
 
             proses = Number(statusSP) === 2
@@ -3292,6 +3347,19 @@ $(document).ready(function () {
                 : "SAVE PENYESUAIAN";
 
             formData.set("no_spText", noSP);
+
+            // =====================================
+            // KIRIM INDEX DOKUMENTASI YANG DIHAPUS
+            // =====================================
+
+            dokumentasiLamaDihapus.forEach(function (index) {
+
+                formData.append(
+                    "dokumentasiLamaHapus[]",
+                    String(index)
+                );
+
+            });
 
         } else {
 

@@ -1584,6 +1584,8 @@ class SuratPesananController extends Controller
             'barang7'   => 'nullable|array',
             'dokumentasi' => 'nullable|array',
             'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
+            'dokumentasiLamaHapus' => 'nullable|array',
+            'dokumentasiLamaHapus.*' => 'required|integer|min:0',
         ]);
 
         $noSP = trim($request->no_spText);
@@ -1938,36 +1940,148 @@ class SuratPesananController extends Controller
             }
 
             // ==========================================
-            // SIMPAN DOKUMENTASI BARU
+            // KELOLA DOKUMENTASI LAMA DAN BARU
             // ==========================================
-            if ($request->hasFile('dokumentasi')) {
-                $dokumentasiLama = $conn->table('T_HeaderPesanan')
-                    ->where('IDSuratPesanan', $noSP)
-                    ->value('Dokumentasi');
 
-                $base64Files = [];
+            // Ambil dokumentasi lama dari header SP yang sudah dikunci
+            $dokumentasiLamaRaw = (string) ($sp->Dokumentasi ?? '');
+
+            // Ambil index dokumentasi yang dipilih untuk dihapus
+            $hapusIndex = $request->input(
+                'dokumentasiLamaHapus',
+                []
+            );
+
+            $hapusIndex = array_values(
+                array_unique(
+                    array_map('intval', $hapusIndex)
+                )
+            );
+
+            // ==========================================
+            // VALIDASI STATUS PENGHAPUSAN
+            // ==========================================
+
+            if (
+                !empty($hapusIndex) &&
+                !in_array($statusSebelum, [1, 2], true)
+            ) {
+                throw new \Exception(
+                    'Dokumentasi hanya dapat dihapus pada SP berstatus SAVED atau SUBMIT.'
+                );
+            }
+
+            // ==========================================
+            // AMBIL DOKUMENTASI LAMA
+            // ==========================================
+
+            $dokumentasiLama = [];
+
+            if (!empty($dokumentasiLamaRaw)) {
+
+                preg_match_all(
+                    '/data:[^,]+;base64,[A-Za-z0-9+\/=\r\n]+/i',
+                    $dokumentasiLamaRaw,
+                    $matches
+                );
+
+                $dokumentasiLama = $matches[0] ?? [];
+            }
+
+            // ==========================================
+            // VALIDASI INDEX DOKUMENTASI
+            // ==========================================
+
+            foreach ($hapusIndex as $index) {
+
+                if (!array_key_exists($index, $dokumentasiLama)) {
+
+                    throw new \Exception(
+                        'Dokumentasi yang ingin dihapus tidak ditemukan.'
+                    );
+
+                }
+
+            }
+
+            // ==========================================
+            // FILTER DOKUMENTASI YANG DIPERTAHANKAN
+            // ==========================================
+
+            if (!empty($hapusIndex)) {
+
+                $dokumentasiTersisa = [];
+
+                foreach ($dokumentasiLama as $index => $file) {
+
+                    if (!in_array($index, $hapusIndex, true)) {
+
+                        $dokumentasiTersisa[] = $file;
+
+                    }
+
+                }
+
+            } else {
+
+                // Pertahankan seluruh dokumentasi lama
+                $dokumentasiTersisa = !empty($dokumentasiLamaRaw)
+                    ? [$dokumentasiLamaRaw]
+                    : [];
+
+            }
+
+            // ==========================================
+            // KONVERSI DOKUMENTASI BARU
+            // ==========================================
+
+            $dokumentasiBaru = [];
+
+            if ($request->hasFile('dokumentasi')) {
 
                 foreach ($request->file('dokumentasi') as $file) {
 
-                    $base64Files[] =
-                        'data:' . $file->getMimeType() .
+                    $mime = $file->getMimeType();
+
+                    $dokumentasiBaru[] =
+                        'data:' . $mime .
                         ';base64,' .
                         base64_encode(
                             file_get_contents($file->getRealPath())
                         );
+
                 }
 
-                $dokumentasiBaru = implode(',', $base64Files);
+            }
 
-                $dokumentasi = !empty($dokumentasiLama)
-                    ? $dokumentasiLama . ',' . $dokumentasiBaru
-                    : $dokumentasiBaru;
+            // ==========================================
+            // GABUNGKAN DOKUMENTASI
+            // ==========================================
+
+            $semuaDokumentasi = array_merge(
+                $dokumentasiTersisa,
+                $dokumentasiBaru
+            );
+
+            // ==========================================
+            // UPDATE DATABASE
+            // ==========================================
+
+            if (
+                !empty($hapusIndex) ||
+                $request->hasFile('dokumentasi')
+            ) {
+
+                $nilaiDokumentasi = !empty($semuaDokumentasi)
+                    ? implode(',', $semuaDokumentasi)
+                    : null;
 
                 $conn->table('T_HeaderPesanan')
                     ->where('IDSuratPesanan', $noSP)
                     ->update([
-                        'Dokumentasi' => $dokumentasi
+                        'Dokumentasi' => $nilaiDokumentasi
                     ]);
+
             }
 
             // ==========================================
