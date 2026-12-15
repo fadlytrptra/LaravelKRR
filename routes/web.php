@@ -465,6 +465,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/SuratPesananDirektur/viewDokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'viewDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.viewDokumentasi');
     Route::get('SuratPesananDirektur/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class,'downloadDokumentasi'])->where('id', '.*')->name('SuratPesananDirektur.dokumentasi');
     Route::get('/SuratPesananDirektur/PrintSPEkspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'printSPEkspor'])->name('SuratPesananDirektur.PrintSPEkspor');
+    Route::post('/SuratPesananDirektur/download-gabungan', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'downloadGabungan'])->name('SuratPesananDirektur.download-gabungan');
     Route::resource('SuratPesananDirektur', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class);
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);

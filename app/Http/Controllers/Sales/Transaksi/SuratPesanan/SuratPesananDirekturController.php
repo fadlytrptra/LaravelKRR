@@ -1214,5 +1214,141 @@ class SuratPesananDirekturController extends Controller
         }
     }
 
+    public function downloadGabungan(Request $request)
+    {
+        $request->validate([
+            'idSuratPesanan' => 'required|string',
+            'spPdf' => 'required|file|mimes:pdf|max:20480'
+        ]);
+
+        $id = trim($request->idSuratPesanan);
+
+        // Ambil data SP
+        $header = DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $id)
+            ->select('IDSuratPesanan', 'Dokumentasi')
+            ->first();
+
+        if (!$header) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data Surat Pesanan tidak ditemukan.'
+            ], 404);
+        }
+
+        // Validasi PDF
+        $pdfContent = file_get_contents(
+            $request->file('spPdf')->getRealPath()
+        );
+
+        if (
+            $pdfContent === false ||
+            substr(ltrim($pdfContent), 0, 5) !== '%PDF-'
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File PDF Surat Pesanan tidak valid.'
+            ], 422);
+        }
+
+        // Nama file
+        $safeId = preg_replace(
+            '/[^A-Za-z0-9_-]/',
+            '_',
+            str_replace('/', '_', $id)
+        );
+
+        $zipName = 'SP_Dokumentasi_' . $safeId . '.zip';
+
+        $zipPath = storage_path(
+            'app/SPBundle_' . bin2hex(random_bytes(8)) . '.zip'
+        );
+
+        // Buat ZIP
+        $zip = new \ZipArchive();
+
+        if (
+            $zip->open(
+                $zipPath,
+                \ZipArchive::CREATE | \ZipArchive::OVERWRITE
+            ) !== true
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal membuat file ZIP.'
+            ], 500);
+        }
+
+        // Masukkan PDF Surat Pesanan
+        $zip->addFromString(
+            'SuratPesanan_' . $safeId . '.pdf',
+            $pdfContent
+        );
+
+        // Ambil dokumentasi
+        $files = array_values(
+            array_filter(
+                explode(',', $header->Dokumentasi ?? '')
+            )
+        );
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+
+        $nomor = 1;
+
+        foreach ($files as $base64) {
+
+            $base64 = preg_replace(
+                '/\s+/',
+                '',
+                trim($base64)
+            );
+
+            $content = base64_decode($base64, true);
+
+            if ($content === false) {
+                continue;
+            }
+
+            $mime = $finfo->buffer($content);
+
+            $extension = match ($mime) {
+                'image/jpeg' => 'jpg',
+                'image/png' => 'png',
+                'image/gif' => 'gif',
+                'image/webp' => 'webp',
+                'application/pdf' => 'pdf',
+                default => null
+            };
+
+            if (!$extension) {
+                continue;
+            }
+
+            $filename = 'Dokumentasi/Dokumentasi' .
+                str_pad($nomor, 2, '0', STR_PAD_LEFT) .
+                '.' . $extension;
+
+            $zip->addFromString(
+                $filename,
+                $content
+            );
+
+            $nomor++;
+        }
+
+        $zip->close();
+
+        return response()
+            ->download(
+                $zipPath,
+                $zipName,
+                ['Content-Type' => 'application/zip']
+            )
+            ->deleteFileAfterSend(true);
+    }
+
+
 
 }

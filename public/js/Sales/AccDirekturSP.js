@@ -275,7 +275,8 @@ function hapusPanelDokumentasi() {
 function openModalPrintSPEkspor(
     idSuratPesanan,
     onReady = null,
-    onError = null
+    onError = null,
+    options = {}
 ) {
 
     hapusPanelDokumentasi();
@@ -645,9 +646,10 @@ function openModalPrintSPEkspor(
                 $("#exp_item_conditionKolom").hide();
             }
 
-            // Modal dibuka setelah semua data siap
-            $("#modalPrintSPEkspor").modal("show");
-            // Callback ketika template SP Ekspor selesai dimuat
+           if (options.showModal !== false) {
+                $("#modalPrintSPEkspor").modal("show");
+            }
+
             if (typeof onReady === "function") {
                 onReady("#modalPrintSPEkspor");
             }
@@ -698,7 +700,7 @@ function setCounterRevDirektur(selector, value) {
         .show();
 }
 
-window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null) {
+window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = null, options = {}) {
     hapusPanelDokumentasi();
     // RESET COUNTER REVISI SP LOKAL
     $("#counterRevDirekturLokal")
@@ -773,7 +775,8 @@ window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = nu
                 openModalPrintSPEkspor(
                     idSuratPesanan,
                     onReady,
-                    onError
+                    onError,
+                    options
                 );
 
                 return;
@@ -788,14 +791,6 @@ window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = nu
             // ==================================================
             // LANJUTKAN TEMPLATE LOKAL
             // ==================================================
-
-            // Tampilkan modal setelah seluruh data selesai dimuat
-            $("#modalPrintSP").modal("show");
-
-            // Callback untuk menampilkan dokumentasi
-            if (typeof onReady === "function") {
-                onReady("#modalPrintSP");
-            }
 
             const customer = response.customer;
             const details = response.details || [];
@@ -962,7 +957,17 @@ window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = nu
                     `${bulan}-${hari}-${tahun}`
                 );
             }
+            // Tampilkan modal jika diperlukan
+            if (options.showModal !== false) {
+                $("#modalPrintSP").modal("show");
+            }
+
+            // Callback setelah seluruh template selesai diisi
+            if (typeof onReady === "function") {
+                onReady("#modalPrintSP");
+            }
         },
+        
 
 
         error: function (xhr) {
@@ -1168,12 +1173,102 @@ $(document).ready(function () {
     // DETAIL SP
     // =====================================================
 
-    $(document).on("click", ".DetailSP",function (e) {
+    
+    $(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function (e) {
         e.preventDefault();
 
-        const idSuratPesanan = $(this).data("id");
-        openModalPrintSP(idSuratPesanan);
+        const button = $(this);
+
+        const idSuratPesanan = String(
+            button.attr("data-id") || ""
+        ).trim();
+
+        if (!idSuratPesanan || button.data("loading")) {
+            return;
+        }
+
+        button.data("loading", true);
+
+        hapusPanelDokumentasi();
+
+        // Ambil dokumentasi
+        $.ajax({
+            url: "/SuratPesananDirektur/viewDokumentasi/" +
+                encodeURIComponent(idSuratPesanan),
+
+            type: "GET",
+            dataType: "json",
+
+            success: function (response) {
+
+                const files =
+                    response.success &&
+                    Array.isArray(response.files)
+                        ? response.files
+                        : [];
+
+                // Buka preview SP
+                window.openModalPrintSP(
+                    idSuratPesanan,
+
+                    function (modalSelector) {
+
+                        // Tampilkan dokumentasi jika tersedia
+                        if (files.length > 0) {
+                            renderDokumentasi(
+                                files,
+                                modalSelector
+                            );
+                        }
+
+                        button.data("loading", false);
+                    },
+
+                    function (error) {
+
+                        console.error("VIEW SP ERROR:", error);
+
+                        button.data("loading", false);
+                    }
+                );
+            },
+
+            error: function (xhr) {
+
+                // Jika dokumentasi tidak ada,
+                // tetap buka preview SP
+                if (xhr.status === 404) {
+
+                    window.openModalPrintSP(
+                        idSuratPesanan,
+                        function () {
+                            button.data("loading", false);
+                        },
+                        function () {
+                            button.data("loading", false);
+                        }
+                    );
+
+                    return;
+                }
+
+                console.error(
+                    "VIEW DOKUMENTASI DIREKTUR ERROR:",
+                    xhr.responseText
+                );
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal",
+                    text: xhr.responseJSON?.message ||
+                        "Gagal mengambil dokumentasi."
+                });
+
+                button.data("loading", false);
+            }
+        });
     });
+
 
     $(document).on('click', '#btnClosePrintSP, #btnTutupPrintSP',function () {
         $('#modalPrintSP').modal('hide');
@@ -1282,111 +1377,178 @@ $(document).ready(function () {
         $modalBody.scrollTop(0);
     }
 
+    $(document).off("click", ".btn-download-sp-dokumentasi");
 
-    $(document)
-    .off("click", ".btn-view-dokumentasi")
-    .on("click", ".btn-view-dokumentasi", function (e) {
+    $(document).on(
+        "click",
+        ".btn-download-sp-dokumentasi",
+        function (e) {
 
-        e.preventDefault();
+            e.preventDefault();
 
-        const idSuratPesanan = String(
-            $(this).data("id") || ""
-        ).trim();
+            const button = $(this);
 
-        const button = $(this);
+            const idSuratPesanan = String(
+                button.attr("data-id") || ""
+            ).trim();
 
-        if (!idSuratPesanan || button.prop("disabled")) {
-            return;
-        }
+            const downloadUrl = button.attr("data-download-url");
 
-        button.prop("disabled", true);
-
-        // Bersihkan dokumentasi sebelumnya
-        hapusPanelDokumentasi();
-
-        // Ambil dokumentasi dari Controller
-        $.ajax({
-
-            url: "/SuratPesananDirektur/viewDokumentasi/" +
-                encodeURIComponent(idSuratPesanan),
-
-            type: "GET",
-            dataType: "json",
-
-            success: function (response) {
-
-                if (
-                    !response.success ||
-                    !Array.isArray(response.files) ||
-                    response.files.length === 0
-                ) {
-
-                    Swal.fire({
-                        icon: "error",
-                        title: "Gagal",
-                        text: response.message ||
-                            "Dokumentasi tidak ditemukan."
-                    });
-
-                    button.prop("disabled", false);
-                    return;
-                }
-
-                // Buka template cetak SP.
-                // Fungsi ini otomatis menentukan Lokal atau Ekspor.
-                openModalPrintSP(
-
-                    idSuratPesanan,
-
-                    // Callback ketika template selesai dimuat
-                    function (modalSelector) {
-
-                        // Tampilkan dokumentasi pada modal yang sama
-                        renderDokumentasi(
-                            response.files,
-                            modalSelector
-                        );
-
-                        button.prop("disabled", false);
-                    },
-
-                    // Callback jika cetak SP gagal
-                    function () {
-                        button.prop("disabled", false);
-                    }
-                );
-            },
-
-            error: function (xhr) {
-
-                console.error(
-                    "VIEW DOKUMENTASI DIREKTUR ERROR:",
-                    xhr.responseText
-                );
-
+            if (!idSuratPesanan || !downloadUrl) {
                 Swal.fire({
                     icon: "error",
                     title: "Gagal",
-                    text: xhr.responseJSON?.message ||
-                        "Gagal mengambil dokumentasi Surat Pesanan."
+                    text: "Nomor SP tidak ditemukan."
                 });
 
-                button.prop("disabled", false);
+                return;
             }
-        });
+
+            if (button.data("loading")) return;
+
+            button.data("loading", true);
+            button.prop("disabled", true);
+
+            // Buka template SP sesuai JenisSP
+            window.openModalPrintSP(
+                idSuratPesanan,
+
+                async function (modalSelector) {
+
+                    try {
+
+                        // 1. Buat PDF SP
+                        const pdfBlob = await buatPdfCetakSP(
+                            modalSelector
+                        );
+
+                        // 2. Siapkan FormData
+                        const formData = new FormData();
+
+                        formData.append(
+                            "_token",
+                            $('meta[name="csrf-token"]').attr("content")
+                        );
+
+                        formData.append(
+                            "idSuratPesanan",
+                            idSuratPesanan
+                        );
+
+                        formData.append(
+                            "spPdf",
+                            pdfBlob,
+                            "SuratPesanan.pdf"
+                        );
+
+                        // 3. Kirim ke Controller Direktur
+                        const response = await fetch(downloadUrl, {
+                            method: "POST",
+                            headers: {
+                                "Accept": "application/json",
+                                "X-Requested-With": "XMLHttpRequest"
+                            },
+                            body: formData
+                        });
+
+                        if (!response.ok) {
+
+                            let message = "Gagal mengunduh SP.";
+
+                            try {
+                                const result = await response.json();
+
+                                message =
+                                    result.message ||
+                                    result.error ||
+                                    message;
+
+                            } catch (error) {}
+
+                            throw new Error(message);
+                        }
+
+                        // 4. Terima ZIP
+                        const blob = await response.blob();
+
+                        const objectUrl = URL.createObjectURL(blob);
+
+                        const safeId = idSuratPesanan.replace(
+                            /[^A-Za-z0-9_-]/g,
+                            "_"
+                        );
+
+                        const link = document.createElement("a");
+
+                        link.href = objectUrl;
+
+                        link.download =
+                            `SP_Dokumentasi_${safeId}.zip`;
+
+                        document.body.appendChild(link);
+
+                        link.click();
+
+                        link.remove();
+
+                        setTimeout(() => {
+                            URL.revokeObjectURL(objectUrl);
+                        }, 1000);
+
+                        Swal.fire({
+                            icon: "success",
+                            title: "Download Berhasil",
+                            text: "SP dan dokumentasi berhasil diunduh."
+                        });
+
+                    } catch (error) {
+
+                        console.error(
+                            "DOWNLOAD SP DIREKTUR ERROR:",
+                            error
+                        );
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Download Gagal",
+                            text: error.message
+                        });
+
+                    } finally {
+
+                        button.prop("disabled", false);
+                        button.data("loading", false);
+
+                    }
+                },
+
+                function (error) {
+
+                    console.error(
+                        "GAGAL MEMBUKA SP DIREKTUR:",
+                        error
+                    );
+
+                    button.prop("disabled", false);
+                    button.data("loading", false);
+                },
+
+                {
+                    showModal: false
+                }
+            );
+        }
+    );
+
+
+
+    $("#modalPrintSP, #modalPrintSPEkspor").off("hidden.bs.modal.viewDokumentasi").on("hidden.bs.modal.viewDokumentasi", function () {
+        // Hapus dokumentasi ketika modal ditutup
+        $(this)
+            .find(".view-dokumentasi-panel")
+            .remove();
+
     });
-
-
-    $("#modalPrintSP, #modalPrintSPEkspor")
-        .off("hidden.bs.modal.viewDokumentasi")
-        .on("hidden.bs.modal.viewDokumentasi", function () {
-
-            // Hapus dokumentasi ketika modal ditutup
-            $(this)
-                .find(".view-dokumentasi-panel")
-                .remove();
-
-        });
 
 
 });

@@ -136,6 +136,72 @@ $(document).ready(function () {
         });
     }
 
+    function bukaPdfDokumentasi(src) {
+        try {
+            const match = String(src || "").match(
+                /^data:application\/pdf;base64,([\s\S]+)$/i
+            );
+
+            if (!match) {
+                throw new Error("Format dokumentasi PDF tidak valid.");
+            }
+
+            // Bersihkan karakter whitespace pada Base64
+            const base64 = match[1].replace(/\s/g, "");
+
+            // Decode Base64
+            const binary = atob(base64);
+
+            // Validasi header PDF
+            if (!binary.substring(0, 1024).includes("%PDF-")) {
+                throw new Error(
+                    "Isi dokumentasi bukan PDF yang valid atau datanya rusak."
+                );
+            }
+
+            // Konversi menjadi Uint8Array
+            const bytes = new Uint8Array(binary.length);
+
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            // Buat Blob PDF
+            const pdfBlob = new Blob(
+                [bytes],
+                { type: "application/pdf" }
+            );
+
+            // Buat URL sementara
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+
+            // Buka PDF pada tab baru
+            const pdfWindow = window.open(pdfUrl, "_blank");
+
+            if (!pdfWindow) {
+                URL.revokeObjectURL(pdfUrl);
+
+                throw new Error(
+                    "Browser memblokir tab baru. Izinkan pop-up terlebih dahulu."
+                );
+            }
+
+            // Hapus URL sementara setelah beberapa menit
+            setTimeout(function () {
+                URL.revokeObjectURL(pdfUrl);
+            }, 300000);
+
+        } catch (error) {
+            console.error("BUKA DOKUMENTASI PDF ERROR:", error);
+
+            Swal.fire({
+                icon: "error",
+                title: "Dokumentasi Tidak Bisa Dibuka",
+                text: error.message
+            });
+        }
+    }
+
     function handlePreviewEscape(event) {
         if (event.key === "Escape") {
             event.preventDefault();
@@ -191,16 +257,20 @@ $(document).ready(function () {
 
             } else if (mime === "application/pdf") {
                 const pdfIcon = document.createElement("div");
-                pdfIcon.className = "dokumentasi-file-icon dokumentasi-preview";
+
+                pdfIcon.className =
+                    "dokumentasi-file-icon dokumentasi-preview";
+
                 pdfIcon.innerHTML = "📄";
                 pdfIcon.title = "Klik untuk membuka PDF";
 
-                pdfIcon.addEventListener("click", function () {
-                    window.open(src, "_blank");
+                pdfIcon.addEventListener("click", function (event) {
+                    event.preventDefault();
+
+                    bukaPdfDokumentasi(src);
                 });
 
                 info.appendChild(pdfIcon);
-
             } else {
                 const fileIcon = document.createElement("div");
                 fileIcon.className = "dokumentasi-file-icon dokumentasi-preview";
@@ -1093,20 +1163,11 @@ $(document).ready(function () {
                     dokumentasiLama = [];
 
                     if (response[0].Dokumentasi) {
-                        dokumentasiLama = response[0].Dokumentasi
-                            .split(",data:")
-                            .map(function (item, index) {
-
-                                if (index === 0) {
-                                    return item;
-                                }
-
-                                return "data:" + item;
-
-                            })
-                            .filter(function (item) {
-                                return item && item.startsWith("data:");
-                            });
+                        dokumentasiLama = (
+                            response[0].Dokumentasi.match(
+                                /data:[^,]+;base64,[A-Za-z0-9+/=\r\n]+/g
+                            ) || []
+                        );
                     }
 
                     renderDokumentasi();

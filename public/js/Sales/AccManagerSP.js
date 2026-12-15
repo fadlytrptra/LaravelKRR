@@ -36,73 +36,85 @@ $(document).ready(function () {
         ],
     });
 
-    btn_hapus.addEventListener("click", async function (event) {
+    btn_hapus.addEventListener("click", function (event) {
         event.preventDefault();
 
-        let no_spValue = rowDataArray[0].nomorSP;
+        // Ambil checkbox yang dipilih
+        const checkboxes = document.querySelectorAll(
+            '#table_SP tbody input[name="selected[]"]:checked'
+        );
 
-        if (rowDataArray.length == 1) {
-            Swal.fire({
-                title: "Apakah anda yakin membatalkan?",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "Ya",
-                cancelButtonText: "Tidak",
-            }).then((result) => {
-
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: "/SuratPesananManager",
-                        type: "DELETE",
-                        data: {
-                            _token: csrfToken,
-                            no_spValue: no_spValue,
-                        },
-
-                        success: function (response) {
-                            console.log(response);
-
-                            if (response.message) {
-                                Swal.fire({
-                                    icon: "success",
-                                    title: "Success!",
-                                    text: response.message,
-                                    showConfirmButton: true,
-                                }).then(() => {
-                                    location.reload();
-                                });
-                            }
-                        },
-
-                        error: function (xhr, status, error) {
-                            console.error(xhr.responseText);
-
-                            let message = "Terjadi kesalahan saat memproses permintaan.";
-
-                            if (xhr.responseJSON && xhr.responseJSON.error) {
-                                message = xhr.responseJSON.error;
-                            } else if (xhr.responseJSON && xhr.responseJSON.message) {
-                                message = xhr.responseJSON.message;
-                            }
-
-                            Swal.fire({
-                                icon: "error",
-                                title: "Error!",
-                                text: message,
-                                showConfirmButton: true,
-                            });
-                        },
-                    });
-                }
-            });
-        } else {
+        if (checkboxes.length !== 1) {
             Swal.fire({
                 icon: "warning",
                 title: "Warning!",
-                text: "Pilih 1 Surat Pesanan",
+                text: "Pilih 1 Surat Pesanan.",
                 showConfirmButton: true,
             });
+            return;
         }
+
+        // Ambil Nomor SP langsung dari value checkbox
+        const no_spValue = String(checkboxes[0].value || "").trim();
+
+        if (!no_spValue) {
+            Swal.fire({
+                icon: "error",
+                title: "Error!",
+                text: "Nomor Surat Pesanan tidak ditemukan.",
+            });
+            return;
+        }
+
+        Swal.fire({
+            title: "Apakah anda yakin membatalkan?",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Ya",
+            cancelButtonText: "Tidak",
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: "/SuratPesananManager",
+                    type: "DELETE",
+                    data: {
+                        _token: csrfToken,
+                        no_spValue: no_spValue,
+                    },
+
+                    success: function (response) {
+                        Swal.fire({
+                            icon: "success",
+                            title: "Success!",
+                            text: response.message,
+                            showConfirmButton: true,
+                        }).then(() => {
+                            location.reload();
+                        });
+                    },
+
+                    error: function (xhr) {
+                        console.error(xhr.responseText);
+
+                        let message = "Terjadi kesalahan saat memproses permintaan.";
+
+                        if (xhr.responseJSON?.error) {
+                            message = xhr.responseJSON.error;
+                        } else if (xhr.responseJSON?.message) {
+                            message = xhr.responseJSON.message;
+                        }
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error!",
+                            text: message,
+                            showConfirmButton: true,
+                        });
+                    },
+                });
+            }
+        });
     });
 
     btn_edit.addEventListener("click", async function (event) {
@@ -3296,10 +3308,10 @@ checkbox_all.addEventListener("change", function () {
             // Dapatkan data dari baris yang terhubung dengan checkbox
             let row = $(checkbox).closest("tr"); // Baris terkait checkbox
             let rowData = {
-                nomorSP: row.find("a.DetailSP").data("id"),
+                nomorSP: checkbox.value,
                 namaCustomer: row.children("td").eq(1).text(),
                 namaSales: row.children("td").eq(2).text(),
-                tanggalPesan: row.children("td").eq(3).text(),
+                tanggalPesan: row.children("td").eq(5).text(),
             };
 
             // Push data baris ke array checkedRows
@@ -3388,10 +3400,10 @@ $("#table_SP tbody").on("change", 'input[name="selected[]"]', function () {
 
         // Ambil data dari baris
         rowDataPertama = {
-            nomorSP: row.find("a.DetailSP").data("id"),
+            nomorSP: checkbox.value,
             namaCustomer: row.children("td").eq(1).text(),
             namaSales: row.children("td").eq(2).text(),
-            tanggalPesan: row.children("td").eq(3).text(),
+            tanggalPesan: row.children("td").eq(5).text(),
         };
 
         // Tambahkan data baris terpilih ke array hanya jika belum ada
@@ -3413,7 +3425,7 @@ $("#table_SP tbody").on("change", 'input[name="selected[]"]', function () {
         // idKodePerkiraan.value = rowDataPertama.KodePerkiraan;
     } else {
         // Jika checkbox tidak tercentang, hapus data dari array berdasarkan nomorSP
-        let nomorSP = row.find("a.DetailSP").data("id"); // Ambil nomorSP dari baris yang terkait
+        let nomorSP = checkbox.value; // Ambil nomorSP dari baris yang terkait
         rowDataArray = rowDataArray.filter((row) => row.nomorSP !== nomorSP);
 
         // rincianPembayaran.value = "";

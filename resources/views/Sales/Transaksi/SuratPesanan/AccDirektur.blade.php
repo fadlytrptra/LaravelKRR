@@ -1034,7 +1034,7 @@
                                             value="{{ $item->IDSuratPesanan }}">
 
                                         <a href="javascript:void(0);"
-                                            class="DetailSP"
+                                            class="btn-view-dokumentasi"
                                             data-id="{{ $item->IDSuratPesanan }}"
                                             style="cursor:pointer;
                                                 color:#007bff;
@@ -1062,44 +1062,23 @@
 
 
                                     <td class="RDZPaddingTable RDZCenterTable">
-
                                         @if (!empty($item->Dokumentasi))
-
-                                            {{-- VIEW CETAK SP + DOKUMENTASI --}}
                                             <button type="button"
-                                                class="btn btn-sm btn-info btn-view-dokumentasi"
+                                                class="btn btn-sm btn-primary btn-download-sp-dokumentasi"
                                                 data-id="{{ $item->IDSuratPesanan }}"
-                                                title="View SP dan Dokumentasi">
-
-                                                <i class="fas fa-eye"></i> View
-                                            </button>
-
-                                            {{-- DOWNLOAD DOKUMENTASI --}}
-                                            <a href="{{ url('/SuratPesananDirektur/dokumentasi/' . urlencode($item->IDSuratPesanan)) }}"
-                                                class="btn btn-sm btn-primary"
-                                                title="Download Dokumentasi">
-
+                                                data-download-url="{{ route('SuratPesananDirektur.download-gabungan') }}"
+                                                title="Download SP dan Dokumentasi">
                                                 <i class="fas fa-download"></i> Download
-                                            </a>
+                                            </button>
 
                                         @else
-
-                                            <button type="button"
-                                                class="btn btn-sm btn-secondary"
-                                                disabled>
-                                                View
-                                            </button>
-
                                             <button type="button"
                                                 class="btn btn-sm btn-secondary"
                                                 disabled>
                                                 Download
                                             </button>
-
                                         @endif
-
                                     </td>
-
                                 </tr>
                             @endforeach
                         </tbody>
