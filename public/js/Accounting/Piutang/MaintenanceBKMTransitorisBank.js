@@ -216,7 +216,7 @@ btnOkBKM.addEventListener("click", function () {
 
     $.ajax({
         type: "GET",
-        url: "/Kencana/BKMTransistorisBankKencana/getListBKM",
+        url: "BKMTransistorisBankKencana/getListBKM",
         data: {
             _token: csrfToken,
             tgl1: tglAwalBKM.value,
@@ -258,7 +258,7 @@ btnCetakBKM.addEventListener("click", function () {
 
     $.ajax({
         type: "GET",
-        url: "/Kencana/BKMTransistorisBankKencana/getCetakBKM",
+        url: "BKMTransistorisBankKencana/getCetakBKM",
         data: {
             _token: csrfToken,
             id_bkm: idCetakBKM.value,
@@ -332,7 +332,7 @@ btnOkBKK.addEventListener("click", function () {
 
     $.ajax({
         type: "GET",
-        url: "/Kencana/BKMTransistorisBankKencana/getListBKK",
+        url: "BKMTransistorisBankKencana/getListBKK",
         data: {
             _token: csrfToken,
             tgl1: tglAwalBKK.value,
@@ -370,7 +370,7 @@ btnCetakBKK.addEventListener("click", function () {
     } else {
         $.ajax({
             type: "GET",
-            url: "/Kencana/BKMTransistorisBankKencana/getCetakBKK",
+            url: "BKMTransistorisBankKencana/getCetakBKK",
             data: {
                 _token: csrfToken,
                 id_bkk: idCetakBKK.value,
@@ -680,7 +680,7 @@ btnMataUang1.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [1, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getMataUang",
+                            url: "BKMTransistorisBankKencana/getMataUang",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -727,7 +727,7 @@ btnMataUang1.addEventListener("click", function (e) {
 
                 $.ajax({
                     type: "GET",
-                    url: "/Kencana/BKMTransistorisBankKencana/getSymbol",
+                    url: "BKMTransistorisBankKencana/getSymbol",
                     data: {
                         _token: csrfToken,
                         nama: mataUang1.value.trim(),
@@ -793,7 +793,7 @@ btnMataUang.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [1, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getMataUang",
+                            url: "BKMTransistorisBankKencana/getMataUang",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -840,7 +840,7 @@ btnMataUang.addEventListener("click", function (e) {
 
                 $.ajax({
                     type: "GET",
-                    url: "/Kencana/BKMTransistorisBankKencana/getSymbol",
+                    url: "BKMTransistorisBankKencana/getSymbol",
                     data: {
                         _token: csrfToken,
                         nama: mataUang.value.trim(),
@@ -998,7 +998,7 @@ btnBank1.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getBank",
+                            url: "BKMTransistorisBankKencana/getBank",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1040,7 +1040,7 @@ btnBank1.addEventListener("click", function (e) {
                 if (idBank1.value !== "") {
                     $.ajax({
                         type: "GET",
-                        url: "/Kencana/BKMTransistorisBankKencana/getAccBank",
+                        url: "BKMTransistorisBankKencana/getAccBank",
                         data: {
                             _token: csrfToken,
                             idBank: idBank1.value,
@@ -1107,7 +1107,7 @@ btnBank.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getBank",
+                            url: "BKMTransistorisBankKencana/getBank",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1149,7 +1149,7 @@ btnBank.addEventListener("click", function (e) {
                 if (idBank.value !== "") {
                     $.ajax({
                         type: "GET",
-                        url: "/Kencana/BKMTransistorisBankKencana/getAccBank",
+                        url: "BKMTransistorisBankKencana/getAccBank",
                         data: {
                             _token: csrfToken,
                             idBank: idBank.value,
@@ -1259,7 +1259,7 @@ btnJenisBayar1.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getJenisBayar",
+                            url: "BKMTransistorisBankKencana/getJenisBayar",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1365,7 +1365,7 @@ btnJenisBayar.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getJenisBayar",
+                            url: "BKMTransistorisBankKencana/getJenisBayar",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1460,7 +1460,7 @@ btnPerkiraan1.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getPerkiraan",
+                            url: "BKMTransistorisBankKencana/getPerkiraan",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1555,7 +1555,7 @@ btnPerkiraan.addEventListener("click", function (e) {
                         scrollCollapse: true,
                         order: [0, "asc"],
                         ajax: {
-                            url: "/Kencana/BKMTransistorisBankKencana/getPerkiraan",
+                            url: "BKMTransistorisBankKencana/getPerkiraan",
                             dataType: "json",
                             type: "GET",
                             data: {
@@ -1710,7 +1710,7 @@ $("#uraian1").on("keydown", function (e) {
 
         $.ajax({
             type: "GET",
-            url: "/Kencana/BKMTransistorisBankKencana/getIdBKK",
+            url: "BKMTransistorisBankKencana/getIdBKK",
             data: {
                 _token: csrfToken,
                 bank: IdBank1.trim(),
@@ -1861,7 +1861,7 @@ $("#uraian").on("keydown", function (e) {
 
         $.ajax({
             type: "GET",
-            url: "/Kencana/BKMTransistorisBankKencana/getIdBKM",
+            url: "BKMTransistorisBankKencana/getIdBKM",
             data: {
                 _token: csrfToken,
                 bank: IdBank.trim(),
@@ -2058,7 +2058,7 @@ select_kodePerkiraan1.on("select2:select", function () {
     console.log($(this).select2("data")[0].text.split(" | ")[0].trim());
     $.ajax({
         type: "GET",
-        url: "/Kencana/BKMTransistorisBankKencana/getPerkiraanChange",
+        url: "BKMTransistorisBankKencana/getPerkiraanChange",
         data: {
             _token: csrfToken,
         },
@@ -2118,7 +2118,7 @@ select_kodePerkiraan1.on("select2:select", function () {
 //                         scrollCollapse: true,
 //                         order: [0, "asc"],
 //                         ajax: {
-//                             url: "/Kencana/BKMTransistorisBankKencana/getPerkiraan",
+//                             url: "BKMTransistorisBankKencana/getPerkiraan",
 //                             dataType: "json",
 //                             type: "GET",
 //                             data: {
@@ -2153,7 +2153,7 @@ select_kodePerkiraan1.on("select2:select", function () {
 
 //                 $.ajax({
 //                     type: 'GET',
-//                     url: '/Kencana/BKMTransistorisBankKencana/getPerkiraanChange',
+//                     url: 'BKMTransistorisBankKencana/getPerkiraanChange',
 //                     data: {
 //                         _token: csrfToken,
 //                     },
@@ -2437,7 +2437,7 @@ select_kodePerkiraan.on("select2:select", function () {
     console.log($(this).select2("data")[0].text.split(" | ")[0].trim());
     $.ajax({
         type: "GET",
-        url: "/Kencana/BKMTransistorisBankKencana/getPerkiraanChange",
+        url: "BKMTransistorisBankKencana/getPerkiraanChange",
         data: {
             _token: csrfToken,
         },
@@ -2497,7 +2497,7 @@ select_kodePerkiraan.on("select2:select", function () {
 //                         scrollCollapse: true,
 //                         order: [0, "asc"],
 //                         ajax: {
-//                             url: "/Kencana/BKMTransistorisBankKencana/getPerkiraan",
+//                             url: "BKMTransistorisBankKencana/getPerkiraan",
 //                             dataType: "json",
 //                             type: "GET",
 //                             data: {
@@ -2532,7 +2532,7 @@ select_kodePerkiraan.on("select2:select", function () {
 
 //                 $.ajax({
 //                     type: 'GET',
-//                     url: '/Kencana/BKMTransistorisBankKencana/getPerkiraanChange',
+//                     url: 'BKMTransistorisBankKencana/getPerkiraanChange',
 //                     data: {
 //                         _token: csrfToken,
 //                     },
@@ -2962,7 +2962,7 @@ btnProses.addEventListener("click", async function (e) {
             (async () => {
                 const response = await $.ajax({
                     type: "PUT",
-                    url: "/Kencana/BKMTransistorisBankKencana/insertBKK",
+                    url: "BKMTransistorisBankKencana/insertBKK",
                     data: {
                         _token: csrfToken,
                         idBKK: idBKK.value.trim(),
@@ -2976,7 +2976,7 @@ btnProses.addEventListener("click", async function (e) {
                 if (response.success) {
                     return $.ajax({
                         type: "PUT",
-                        url: "/Kencana/BKMTransistorisBankKencana/insertTransBKK",
+                        url: "BKMTransistorisBankKencana/insertTransBKK",
                         data: {
                             _token: csrfToken,
                             idBKK: idBKK.value,
@@ -3002,7 +3002,7 @@ btnProses.addEventListener("click", async function (e) {
         // Ambil IdPembayaran setelah proses insert
         let result = await $.ajax({
             type: "GET",
-            url: "/Kencana/BKMTransistorisBankKencana/getIdPembayaran",
+            url: "BKMTransistorisBankKencana/getIdPembayaran",
             data: { _token: csrfToken },
         });
 
@@ -3013,7 +3013,7 @@ btnProses.addEventListener("click", async function (e) {
             let detailRequests = [
                 $.ajax({
                     type: "PUT",
-                    url: "/Kencana/BKMTransistorisBankKencana/insertTrans2BKK",
+                    url: "BKMTransistorisBankKencana/insertTrans2BKK",
                     data: {
                         _token: csrfToken,
                         idpembayaran: IdPembayaran,
@@ -3028,7 +3028,7 @@ btnProses.addEventListener("click", async function (e) {
                 detailRequests.push(
                     $.ajax({
                         type: "PUT",
-                        url: "/Kencana/BKMTransistorisBankKencana/insertDetailBKK",
+                        url: "BKMTransistorisBankKencana/insertDetailBKK",
                         data: {
                             _token: csrfToken,
                             idpembayaran: IdPembayaran,
@@ -3042,7 +3042,7 @@ btnProses.addEventListener("click", async function (e) {
                 detailRequests.push(
                     $.ajax({
                         type: "PUT",
-                        url: "/Kencana/BKMTransistorisBankKencana/insertBg",
+                        url: "BKMTransistorisBankKencana/insertBg",
                         data: {
                             _token: csrfToken,
                             id: IdPembayaran,
@@ -3054,7 +3054,7 @@ btnProses.addEventListener("click", async function (e) {
                         .then(() =>
                             $.ajax({
                                 type: "GET",
-                                url: "/Kencana/BKMTransistorisBankKencana/cekBg",
+                                url: "BKMTransistorisBankKencana/cekBg",
                                 data: {
                                     _token: csrfToken,
                                     idpembayaran: IdPembayaran,
@@ -3068,7 +3068,7 @@ btnProses.addEventListener("click", async function (e) {
                                 );
                                 return $.ajax({
                                     type: "PUT",
-                                    url: "/Kencana/BKMTransistorisBankKencana/updateBg",
+                                    url: "BKMTransistorisBankKencana/updateBg",
                                     data: {
                                         _token: csrfToken,
                                         id: IdPembayaran,
@@ -3089,7 +3089,7 @@ btnProses.addEventListener("click", async function (e) {
                 try {
                     const response = await $.ajax({
                         type: "PUT",
-                        url: "/Kencana/BKMTransistorisBankKencana/insertBKM",
+                        url: "BKMTransistorisBankKencana/insertBKM",
                         data: {
                             _token: csrfToken,
                             idBKM: idBKM.value.trim(),
@@ -3103,7 +3103,7 @@ btnProses.addEventListener("click", async function (e) {
                     if (response.success) {
                         return await $.ajax({
                             type: "PUT",
-                            url: "/Kencana/BKMTransistorisBankKencana/insertTransBKM",
+                            url: "BKMTransistorisBankKencana/insertTransBKM",
                             data: {
                                 _token: csrfToken,
                                 idBKM: idBKM.value,
@@ -3137,7 +3137,7 @@ btnProses.addEventListener("click", async function (e) {
         if (ada3) {
             let result = await $.ajax({
                 type: "GET",
-                url: "/Kencana/BKMTransistorisBankKencana/getIdPelunasan",
+                url: "BKMTransistorisBankKencana/getIdPelunasan",
                 data: { _token: csrfToken },
             });
 
@@ -3145,7 +3145,7 @@ btnProses.addEventListener("click", async function (e) {
                 let IdPelunasan = decodeHtmlEntities(result);
                 await $.ajax({
                     type: "PUT",
-                    url: "/Kencana/BKMTransistorisBankKencana/insertDetailBKM",
+                    url: "BKMTransistorisBankKencana/insertDetailBKM",
                     data: {
                         _token: csrfToken,
                         idpelunasan: IdPelunasan,
