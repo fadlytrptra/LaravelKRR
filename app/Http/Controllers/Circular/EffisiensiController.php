@@ -113,6 +113,7 @@ class EffisiensiController extends Controller
                                 ->first();
 
                             // 4b. Efisiensi dan RPM hanya dari status 01
+                            // Prioritas pertama: Status_log 01
                             $dataEff = DB::connection('ConnCircular')
                                 ->table('INF_Effisiensi')
                                 ->whereDate('Tgl_Log', $tanggal)
@@ -122,9 +123,9 @@ class EffisiensiController extends Controller
                                 ->where('Status_log', '01')
                                 ->selectRaw('
                                     AVG(Effisiensi) AS Effisiensi,
-        
+                            
                                     COALESCE(
-                                        SUM(  
+                                        SUM(
                                             CASE
                                                 WHEN A_Rpm IS NOT NULL
                                                 THEN CAST(A_Rpm AS DECIMAL(18,4))
@@ -147,6 +148,44 @@ class EffisiensiController extends Controller
                                     ) AS Rpm
                                 ')
                                 ->first();
+
+                            // Jika Status_log 01 tidak ada, coba Status_log 03
+                            if (!$dataEff || $dataEff->Effisiensi === null) {
+                                $dataEff = DB::connection('ConnCircular')
+                                    ->table('INF_Effisiensi')
+                                    ->whereDate('Tgl_Log', $tanggal)
+                                    ->where('Shift', $shift)
+                                    ->where('Nama_mesin', $NmMesin)
+                                    ->whereNotIn('Id_Lokasi', [4, 5])
+                                    ->where('Status_log', '03')
+                                    ->selectRaw('
+                                        AVG(Effisiensi) AS Effisiensi,
+                            
+                                        COALESCE(
+                                            SUM(
+                                                CASE
+                                                    WHEN A_Rpm IS NOT NULL
+                                                    THEN CAST(A_Rpm AS DECIMAL(18,4))
+                                                         * CAST(Hasil_Meter AS DECIMAL(18,4))
+                                                    ELSE 0
+                                                END
+                                            )
+                                            /
+                                            NULLIF(
+                                                SUM(
+                                                    CASE
+                                                        WHEN A_Rpm IS NOT NULL
+                                                        THEN CAST(Hasil_Meter AS DECIMAL(18,4))
+                                                        ELSE 0
+                                                    END
+                                                ),
+                                                0
+                                            ),
+                                            0
+                                        ) AS Rpm
+                                    ')
+                                    ->first();
+                            }
 
                             $eff[$shift] = $dataEff->Effisiensi ?? 0;
                             $mtr[$shift] = $dataTotal->Hasil_Meter ?? 0;
