@@ -60,6 +60,8 @@ jQuery(function ($) {
     const kodebarang_tableHit = $("#kodebarang_tableHit");
     const slcLokasi = document.getElementById("lokasi");
     const slcNamaLine = document.getElementById("namaLine");
+    const slcGrupShift = document.getElementById("grup_shift");
+    const slcMesin = document.getElementById("mesin_jahit");
     const slcStatus = document.getElementById("status");
 
     // initModal();
@@ -210,6 +212,7 @@ jQuery(function ($) {
         keterangan_kegiatan.value = "";
         total_hasil.value = "";
         jumlah_operator.value = "";
+        no_label.value = "";
 
         tableData = [];
         if ($.fn.DataTable.isDataTable("#table_detail")) {
@@ -272,6 +275,31 @@ jQuery(function ($) {
         }
     }
 
+    // Mengubah rentang angka menjadi daftar angka
+    function expandNoLabel(textarea) {
+        let value = textarea.value;
+
+        value = value.replace(/(\d+)\s*-\s*(\d+)/g, function (match, awal, akhir) {
+            awal = parseInt(awal);
+            akhir = parseInt(akhir);
+
+            // Jika angka awal lebih besar, jangan diproses
+            if (awal > akhir) {
+                return match;
+            }
+
+            let hasil = [];
+
+            for (let i = awal; i <= akhir; i++) {
+                hasil.push(i);
+            }
+
+            return hasil.join(", ");
+        });
+
+        textarea.value = value;
+    }
+
     // Keyboard fisik
     no_label.addEventListener("keydown", function (event) {
         if (event.key === " ") {
@@ -285,6 +313,19 @@ jQuery(function ($) {
         if (event.inputType === "insertText" && event.data === " ") {
             event.preventDefault();
             formatNoLabel(this);
+        }
+    });
+
+    // Enter
+    no_label.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+
+            // Ubah rentang angka terlebih dahulu
+            expandNoLabel(no_label);
+
+            // Pindah ke input berikutnya
+            keterangan_kegiatan.select();
         }
     });
 
@@ -322,13 +363,6 @@ jQuery(function ($) {
         if (e.key == "Enter") {
             e.preventDefault();
             no_label.select();
-        }
-    });
-
-    no_label.addEventListener("keypress", function (e) {
-        if (e.key == "Enter") {
-            e.preventDefault();
-            keterangan_kegiatan.select();
         }
     });
 
@@ -920,6 +954,15 @@ jQuery(function ($) {
     $("#" + slcLokasi.id).on("change", function () {
         const val = $(this).val();
         let allowedType = [];
+        if (val === "Mojosari") {
+            $("#div_parentSelectMesin").show();
+        } else {
+            $("#div_parentSelectMesin").hide();
+
+            // Reset pilihan Mesin jika lokasi bukan Mojosari
+            $("#" + slcMesin.id).val(null).trigger("change");
+        }
+
         switch (val) {
             case "Tropodo":
                 initModal();
@@ -959,7 +1002,9 @@ jQuery(function ($) {
                             },
                         },
                         { data: "shiftJahit" },
+                        { data: "grupShift" },
                         { data: "namaLine" },
+                        { data: "kodeBarang" },
                         {
                             data: "total_hasil",
                             render: function (data) {
@@ -1058,7 +1103,9 @@ jQuery(function ($) {
                             },
                         },
                         { data: "shiftJahit" },
+                        { data: "grupShift" },
                         { data: "namaLine" },
+                        { data: "kodeBarang" },
                         {
                             data: "total_hasil",
                             render: function (data) {
@@ -1157,7 +1204,9 @@ jQuery(function ($) {
                             },
                         },
                         { data: "shiftJahit" },
+                        { data: "grupShift" },
                         { data: "namaLine" },
+                        { data: "kodeBarang" },
                         {
                             data: "total_hasil",
                             render: function (data) {
@@ -1256,7 +1305,9 @@ jQuery(function ($) {
                             },
                         },
                         { data: "shiftJahit" },
+                        { data: "grupShift" },
                         { data: "namaLine" },
+                        { data: "kodeBarang" },
                         {
                             data: "total_hasil",
                             render: function (data) {
@@ -1355,7 +1406,9 @@ jQuery(function ($) {
                             },
                         },
                         { data: "shiftJahit" },
+                        { data: "grupShift" },
                         { data: "namaLine" },
+                        { data: "kodeBarang" },
                         {
                             data: "total_hasil",
                             render: function (data) {
@@ -1491,6 +1544,44 @@ jQuery(function ($) {
     });
 
     $("#" + slcNamaLine.id).on("change", function () {
+        const val = $(this).val();
+        console.log(val);
+
+        let allowedType = [];
+        switch (val) {
+            // case "Rope":
+            //     break;
+
+            // case "Belt":
+            //     break;
+        }
+    });
+
+    $("#" + slcGrupShift.id).select2({
+        placeholder: "-- Pilih Grup --",
+        dropdownParent: $("#div_parentSelectGrupShift"),
+    });
+
+    $("#" + slcGrupShift.id).on("change", function () {
+        const val = $(this).val();
+        console.log(val);
+
+        let allowedType = [];
+        switch (val) {
+            // case "Rope":
+            //     break;
+
+            // case "Belt":
+            //     break;
+        }
+    });
+
+    $("#" + slcMesin.id).select2({
+        placeholder: "-- Pilih Mesin --",
+        dropdownParent: $("#div_parentSelectMesin"),
+    });
+
+    $("#" + slcMesin.id).on("change", function () {
         const val = $(this).val();
         console.log(val);
 
@@ -1794,7 +1885,7 @@ jQuery(function ($) {
             width: "max-content"
         });
 
-        shiftJahit.focus();
+        tanggalLog.focus();
         // if (idLog == null) {
         //     // tanggalLogMesinPotong.value = moment().format("YYYY-MM-DD");
         //     // clearAll();
@@ -1838,6 +1929,8 @@ jQuery(function ($) {
                 lokasi: $("#" + slcLokasi.id).val(),
                 tanggalLog: tanggalLog.value,
                 namaLine: $("#" + slcNamaLine.id).val(),
+                grupShift: $("#" + slcGrupShift.id).val(),
+                mesinJahit: $("#" + slcMesin.id).val(),
                 shiftJahit: shiftJahit.value,
                 total_hasil: total_hasil.value,
                 jumlah_operator: jumlah_operator.value,

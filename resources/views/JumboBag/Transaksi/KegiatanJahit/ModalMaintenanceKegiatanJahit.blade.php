@@ -51,6 +51,26 @@
                                 {{-- <select name="namaMesinPotong" id="namaMesinPotong"></select> --}}
                             </div>
                         </div>
+                        <div class="form-group"style="flex: 0.10" id="div_parentSelectGrupShift">
+                            <label for="grup_shift">Grup</label>
+                            <div class="input-group">
+                                <select id="grup_shift" class="form-select form-select-sm" style="width: 100%">
+                                    <option>A</option>
+                                    <option>B</option>
+                                    <option>C</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group"style="flex: 0.10" id="div_parentSelectMesin">
+                            <label for="mesin_jahit">Mesin</label>
+                            <div class="input-group">
+                                <select id="mesin_jahit" class="form-select form-select-sm" style="width: 100%">
+                                    <option>Mesin Atas</option>
+                                    <option>Mesin Bawah</option>
+                                    <option>Mesin Depan</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="form-group"style="flex: 0.12">
                             <label for="shiftJahit">Shift</label>
                             <div class="input-group">

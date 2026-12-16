@@ -34,6 +34,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
         $lokasi = $request->input('lokasi');
         $tanggalLog = $request->input('tanggalLog');
         $namaLine = $request->input('namaLine');
+        $grupShift = $request->input('grupShift');
+        $mesinJahit = $request->input('mesinJahit');
         $shiftJahit = $request->input('shiftJahit');
         $total_hasil = $request->input('total_hasil');
         $jumlah_operator = $request->input('jumlah_operator');
@@ -52,6 +54,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         @tanggalLog = ?,
                         @lokasi = ?,
                         @namaLine = ?,
+                        @grupShift = ?,
+                        @mesinJahit = ?,
                         @shiftJahit = ?,
                         @total_hasil = ?,
                         @jumlah_operator = ?,       
@@ -61,6 +65,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                                 $tanggalLog,
                                 $lokasi,
                                 $namaLine,
+                                $grupShift,
+                                $mesinJahit,
                                 $shiftJahit,
                                 $total_hasil,
                                 $jumlah_operator,
@@ -124,6 +130,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         @tanggalLog = ?,
                         @lokasi = ?,
                         @namaLine = ?,
+                        @grupShift = ?,
+                        @mesinJahit = ?,
                         @shiftJahit = ?,
                         @total_hasil = ?,
                         @jumlah_operator = ?,       
@@ -134,6 +142,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                                 $tanggalLog,
                                 $lokasi,
                                 $namaLine,
+                                $grupShift,
+                                $mesinJahit,
                                 $shiftJahit,
                                 $total_hasil,
                                 $jumlah_operator,
@@ -393,7 +403,9 @@ class MaintenanceKegiatanJahitJBB extends Controller
                     'tanggalLog_raw' => Carbon::parse($row->tanggalLog)->format('Y-m-d'),
                     'idLog' => trim($row->idLog),
                     'shiftJahit' => trim($row->shiftJahit),
+                    'grupShift' => trim($row->grupShift),
                     'namaLine' => trim($row->namaLine),
+                    'kodeBarang' => $row->kodeBarang,
                     'total_hasil' => $row->total_hasil,
                     'jumlah_operator' => $row->jumlah_operator,
                     'user_input' => trim($row->user_input),

@@ -39,21 +39,21 @@
 
     #table_logMesin th:nth-child(6),
     #table_logMesin td:nth-child(6) {
-        min-width: 250px !important;
-        width: 250px !important;
-        max-width: 250px !important;
+        min-width: 350px !important;
+        width: 350px !important;
+        max-width: 350px !important;
         white-space: normal;
         overflow-wrap: anywhere;
     }
 
-    #table_logMesin th:nth-child(5),
+    /* #table_logMesin th:nth-child(5),
     #table_logMesin td:nth-child(5) {
         min-width: 150px !important;
         width: 150px !important;
         max-width: 150px !important;
         white-space: normal;
         overflow-wrap: anywhere;
-    }
+    } */
 </style>
 <link href="{{ asset('css/ABM/MaintenanceKegiatanMesin.css') }}" rel="stylesheet">
 <link href="{{ asset('css/style.css') }}" rel="stylesheet">
@@ -119,7 +119,9 @@
                                 <th>Id Log</th>
                                 <th>Tgl Log</th>
                                 <th>Shift</th>
+                                <th>Grup</th>
                                 <th>Line</th>
+                                <th>Kode Barang</th>
                                 <th>Total Hasil</th>
                                 <th>Jumlah Operator</th>
                                 <th>User Input</th>
