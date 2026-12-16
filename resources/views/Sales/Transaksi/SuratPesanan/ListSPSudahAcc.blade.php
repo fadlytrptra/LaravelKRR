@@ -1377,27 +1377,30 @@
                                     {{-- ACTION --}}
                                     <td class="RDZPaddingTable RDZCenterTable">
                                         <div class="d-flex justify-content-center" style="gap: 5px;">
-                                            {{-- DOWNLOAD --}}
-                                            @if (!empty($item->Dokumentasi))
-                                                <a href="{{ route('ListSPSudahAcc.dokumentasi', [
-                                                    'id' => $item->IDSuratPesanan
-                                                ]) }}"
-                                                    class="btn btn-sm btn-primary">
-                                                    Download
-                                                </a>
-                                            @else
-                                                <button type="button"
-                                                    class="btn btn-sm btn-secondary"
-                                                    disabled>
-                                                    Download
-                                                </button>
+                                            {{-- DOWNLOAD DOKUMENTASI PRODUKSI --}}
+                                            @if ($bolehDownloadDokumentasi)
+                                                @if (!empty($item->DokumentasiProduksi))
+                                                    <a href="{{ route('ListSPSudahAcc.dokumentasi', [
+                                                        'id' => $item->IDSuratPesanan
+                                                    ]) }}"
+                                                        class="btn btn-sm btn-primary">
+                                                        Download
+                                                    </a>
+                                                @else
+                                                    <button type="button"
+                                                        class="btn btn-sm btn-secondary"
+                                                        disabled>
+                                                        Download
+                                                    </button>
+                                                @endif
                                             @endif
 
                                             {{-- PRINT SP --}}
                                             <a
                                                 href="#"
                                                 class="btn btn-sm btn-success DetailSP"
-                                                data-id="{{ $item->IDSuratPesanan }}">
+                                                data-id="{{ $item->IDSuratPesanan }}"
+                                                data-counter-rev="{{ $item->CounterRev }}">
                                                 Print
                                             </a>
 

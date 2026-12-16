@@ -24,6 +24,7 @@ class ListSPSudahAccController extends Controller
             )
             ->select(
                 'HP.IDSuratPesanan',
+                'HP.CounterRev',
                 'HP.IDCust',
                 'HP.JenisSP',
                 'HP.StatusSP',
@@ -32,32 +33,53 @@ class ListSPSudahAccController extends Controller
                 'HP.TglAccManager',
                 'HP.AccDirektur',
                 'HP.TglAccDirektur',
-                'HP.Dokumentasi',
+                'HP.DokumentasiProduksi',
                 'C.NamaCust'
             )
+            // WAJIB SUDAH ACC MANAGER
+            ->whereNotNull('HP.AccManager')
+            ->whereNotNull('HP.TglAccManager')
+
+            // KHUSUS EKSPOR WAJIB SUDAH ACC DIREKTUR
             ->where(function ($query) {
-                // DATA LAMA: StatusSP NULL
-                $query->whereNull('HP.StatusSP')
-                    ->orWhere(function ($approval) {
-                        $approval->whereNotNull('HP.AccManager')
-                            ->whereNotNull('HP.TglAccManager')
-                            ->where(function ($jenis) {
-                                $jenis->where('HP.JenisSP', 'L')
-                                    ->orWhere(function ($ekspor) {
-                                        $ekspor->where('HP.JenisSP', 'E')
-                                            ->whereNotNull('HP.AccDirektur')
-                                            ->whereNotNull('HP.TglAccDirektur');
-                                    });
-                            });
-                    });
+
+                $query->where('HP.JenisSP', 'L')
+
+                    ->orWhere(function ($ekspor) {
+
+                        $ekspor->where('HP.JenisSP', 'E')
+                            ->whereNotNull('HP.AccDirektur')
+                            ->whereNotNull('HP.TglAccDirektur');
+
+                    })
+
+                    // DATA LAMA tetap dapat ditampilkan
+                    // selama sudah mempunyai AccManager.
+                    ->orWhereNull('HP.StatusSP');
+
             })
+
+            // AMBIL COUNTER REV TERAKHIR YANG SUDAH ACC MANAGER
+            ->whereRaw("
+                HP.CounterRev = (
+                    SELECT MAX(HP2.CounterRev)
+                    FROM dbo.T_HeaderPesanan AS HP2
+                    WHERE HP2.IDSuratPesanan = HP.IDSuratPesanan
+                        AND HP2.AccManager IS NOT NULL
+                        AND HP2.TglAccManager IS NOT NULL
+                        AND HP2.Deleted IS NULL
+                )
+            ")
+
             ->where('HP.Tgl_Pesan', '>=', '2026-01-01')
+
             ->where(function ($query) {
                 $query->whereNull('HP.Batal')
                     ->orWhere('HP.Batal', '');
             })
-            ->orderByDesc('HP.TglAccDirektur')
-        ->get();
+
+            ->orderByDesc('HP.TglAccManager')
+            ->get();
 
         $nomorSP = $data
             ->pluck('IDSuratPesanan')
@@ -67,22 +89,42 @@ class ListSPSudahAccController extends Controller
             ->toArray();
 
         // =====================================================
-        // AMBIL DETAIL BARANG DENGAN BATCH 1000 DATA
+        // AMBIL DETAIL BARANG SESUAI COUNTERREV TERBARU
         // =====================================================
 
         $detailBarang = collect();
 
-        if (!empty($nomorSP)) {
+        if ($data->isNotEmpty()) {
 
-            foreach (array_chunk($nomorSP, 1000) as $chunk) {
+            foreach ($data->chunk(500) as $chunkData) {
 
                 $hasil = DB::connection('ConnSales')
                     ->table('T_DetailPesanan')
                     ->select(
                         'IDSuratPesanan',
+                        'CounterRev',
                         'KodeBarang'
                     )
-                    ->whereIn('IDSuratPesanan', $chunk)
+                    ->where(function ($query) use ($chunkData) {
+
+                        foreach ($chunkData as $header) {
+
+                            $query->orWhere(function ($pair) use ($header) {
+
+                                $pair->where(
+                                    'IDSuratPesanan',
+                                    $header->IDSuratPesanan
+                                )
+                                ->where(
+                                    'CounterRev',
+                                    (int) $header->CounterRev
+                                );
+
+                            });
+
+                        }
+
+                    })
                     ->orderBy('IDSuratPesanan')
                     ->get();
 
@@ -126,9 +168,12 @@ class ListSPSudahAccController extends Controller
         $detailPerSP = collect();
 
         foreach ($detailBarang as $detail) {
-            $idSP = $detail->IDSuratPesanan;
+            // Gunakan kombinasi IDSuratPesanan + CounterRev
+            $idSP = $detail->IDSuratPesanan . '|' . $detail->CounterRev;
+
             $kode = trim((string) $detail->KodeBarang);
             $nama = $namaBarang[$kode] ?? '-';
+
             if (!$detailPerSP->has($idSP)) {
                 $detailPerSP->put($idSP, [
                     'kode' => [],
@@ -137,11 +182,12 @@ class ListSPSudahAccController extends Controller
             }
 
             $current = $detailPerSP->get($idSP);
-            if (!in_array($kode, $current['kode'])) {
+
+            if ($kode !== '' && !in_array($kode, $current['kode'])) {
                 $current['kode'][] = $kode;
             }
 
-            if (!in_array($nama, $current['nama'])) {
+            if ($nama !== '-' && !in_array($nama, $current['nama'])) {
                 $current['nama'][] = $nama;
             }
 
@@ -209,7 +255,7 @@ class ListSPSudahAccController extends Controller
 
         foreach ($data as $item) {
             $detail = $detailPerSP->get(
-                $item->IDSuratPesanan,
+                $item->IDSuratPesanan . '|' . $item->CounterRev,
                 [
                     'kode' => [],
                     'nama' => [],
@@ -266,7 +312,7 @@ class ListSPSudahAccController extends Controller
         // CEK NOMOR USER YANG SEDANG LOGIN
         // =============================================
 
-        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
 
         $currentUser = Auth::user();
 
@@ -289,17 +335,53 @@ class ListSPSudahAccController extends Controller
         }
 
         $bolehBatal = $userLogin !== null;
+        $bolehDownloadDokumentasi = $userLogin !== null;
 
         return view(
             'Sales.Transaksi.SuratPesanan.ListSpSudahAcc',
-            compact('data', 'access', 'bolehBatal')
+            compact('data', 'access', 'bolehBatal', 'bolehDownloadDokumentasi')
         );
     }
 
 
     public function downloadDokumentasi($id)
     {
-        try {
+       try {
+
+        // =============================================
+        // CEK HAK AKSES DOWNLOAD DOKUMENTASI
+        // =============================================
+
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
+
+        $currentUser = Auth::user();
+
+        $nomorUserLogin = $currentUser
+            ? trim((string) $currentUser->NomorUser)
+            : '';
+
+        if (!in_array($nomorUserLogin, $allowedUsers, true)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk download Dokumentasi Produksi.');
+        }
+
+        // =============================================
+        // CEK USER AKTIF DAN ONLINE
+        // =============================================
+
+        $userLogin = DB::connection('ConnEDP')
+            ->table('UserMaster')
+            ->whereRaw(
+                'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
+                [$nomorUserLogin]
+            )
+            ->where('IsActive', 1)
+            ->where('IsOnline', 1)
+            ->first();
+
+        if (!$userLogin) {
+            abort(403, 'User tidak aktif atau tidak sedang login.');
+        }
+
             $id = trim($id);
 
             if ($id === '') {
@@ -308,83 +390,159 @@ class ListSPSudahAccController extends Controller
                     ->with('error', 'ID Surat Pesanan tidak ditemukan.');
             }
 
-            // =====================================================
-            // AMBIL DOKUMENTASI
-            // =====================================================
+            // ==========================================
+            // AMBIL DOKUMENTASI PRODUKSI SAJA
+            // ==========================================
 
             $data = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $id)
-                ->value('Dokumentasi');
+                ->orderByDesc('CounterRev')
+                ->value('DokumentasiProduksi');
 
             if (empty($data)) {
                 return redirect()
                     ->back()
-                    ->with('error', 'Dokumentasi tidak ditemukan.');
+                    ->with(
+                        'error',
+                        'Dokumentasi Produksi tidak ditemukan.'
+                    );
             }
 
-            $files = array_filter(
-                array_map('trim', explode(',', $data))
+            // ==========================================
+            // DECODE DATA URI BASE64
+            // ==========================================
+
+            preg_match_all(
+                '/data:([^;]+);base64,([A-Za-z0-9+\/=\r\n]+)/i',
+                $data,
+                $matches,
+                PREG_SET_ORDER
             );
 
-            if (empty($files)) {
+            if (empty($matches)) {
                 return redirect()
                     ->back()
-                    ->with('error', 'Dokumentasi tidak ditemukan.');
+                    ->with(
+                        'error',
+                        'Format Dokumentasi Produksi tidak valid.'
+                    );
             }
 
-            $tempDir = storage_path('app/temp-dokumentasi');
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
 
-            if (!is_dir($tempDir)) {
-                mkdir($tempDir, 0755, true);
-            }
+            $files = [];
 
-            $safeId = preg_replace('/[^A-Za-z0-9_-]/', '_', $id);
+            foreach ($matches as $match) {
 
-            // =====================================================
-            // SINGLE FILE
-            // =====================================================
+                $base64 = preg_replace(
+                    '/\s+/',
+                    '',
+                    $match[2]
+                );
 
-            if (count($files) === 1) {
-                $decoded = base64_decode($files[0], true);
+                $decoded = base64_decode($base64, true);
 
                 if ($decoded === false) {
-                    return redirect()
-                        ->back()
-                        ->with(
-                            'error',
-                            'Dokumentasi tidak valid.'
-                        );
+                    continue;
                 }
 
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                // ======================================
+                // DETEKSI MIME
+                // ======================================
+
                 $mime = $finfo->buffer($decoded);
 
+                // Fallback PDF
+                if (
+                    $mime !== 'application/pdf' &&
+                    substr(ltrim($decoded), 0, 5) === '%PDF-'
+                ) {
+                    $mime = 'application/pdf';
+                }
+
                 $extension = match ($mime) {
+
                     'image/jpeg' => 'jpg',
                     'image/png' => 'png',
                     'image/gif' => 'gif',
                     'image/webp' => 'webp',
                     'application/pdf' => 'pdf',
 
-                    default => 'bin',
+                    default => null
                 };
 
+                if ($extension === null) {
+                    continue;
+                }
+
+                $files[] = [
+                    'content' => $decoded,
+                    'extension' => $extension
+                ];
+            }
+
+            if (empty($files)) {
+                return redirect()
+                    ->back()
+                    ->with(
+                        'error',
+                        'Tidak ada file Dokumentasi Produksi yang valid.'
+                    );
+            }
+
+            // ==========================================
+            // FOLDER TEMPORARY
+            // ==========================================
+
+            $tempDir = storage_path('app/temp-dokumentasi');
+
+            if (!is_dir($tempDir)) {
+
+                if (!mkdir($tempDir, 0755, true) && !is_dir($tempDir)) {
+                    throw new \RuntimeException(
+                        'Gagal membuat folder temporary.'
+                    );
+                }
+            }
+
+            $safeId = preg_replace(
+                '/[^A-Za-z0-9_-]/',
+                '_',
+                $id
+            );
+
+            // ==========================================
+            // SINGLE FILE
+            // ==========================================
+
+            if (count($files) === 1) {
+
+                $file = $files[0];
+
                 $fileName =
-                    'Dokumentasi_' .
+                    'DokumentasiProduksi_' .
                     $safeId .
                     '.' .
-                    $extension;
+                    $file['extension'];
 
                 $filePath =
                     $tempDir .
                     DIRECTORY_SEPARATOR .
+                    bin2hex(random_bytes(8)) .
+                    '_' .
                     $fileName;
 
-                file_put_contents(
+                $saved = file_put_contents(
                     $filePath,
-                    $decoded
+                    $file['content']
                 );
+
+                if ($saved === false) {
+                    throw new \RuntimeException(
+                        'Gagal menyimpan file Dokumentasi Produksi.'
+                    );
+                }
 
                 return response()
                     ->download(
@@ -394,19 +552,21 @@ class ListSPSudahAccController extends Controller
                     ->deleteFileAfterSend(true);
             }
 
-            // =====================================================
+            // ==========================================
             // MULTIPLE FILE -> ZIP
-            // =====================================================
+            // ==========================================
 
             $zipFileName =
-                'Dokumentasi_' .
+                'DokumentasiProduksi_' .
                 $safeId .
                 '.zip';
 
             $zipPath =
                 $tempDir .
                 DIRECTORY_SEPARATOR .
-                $zipFileName;
+                'temp_' .
+                bin2hex(random_bytes(8)) .
+                '.zip';
 
             $zip = new \ZipArchive();
 
@@ -417,66 +577,46 @@ class ListSPSudahAccController extends Controller
             );
 
             if ($result !== true) {
-                \Log::error(
-                    'Gagal membuat ZIP dokumentasi',
-                    [
-                        'id' => $id,
-                        'zipPath' => $zipPath,
-                        'zipError' => $result,
-                    ]
+                throw new \RuntimeException(
+                    'Gagal membuat ZIP Dokumentasi Produksi.'
                 );
-
-                return redirect()
-                    ->back()
-                    ->with(
-                        'error',
-                        'Gagal membuat file ZIP.'
-                    );
             }
 
-            $finfo = new \finfo(
-                FILEINFO_MIME_TYPE
-            );
+            // ==========================================
+            // MASUKKAN FILE KE ZIP
+            // ==========================================
 
-            $fileNumber = 1;
-
-            foreach ($files as $base64) {
-                $decoded = base64_decode(
-                    $base64,
-                    true
-                );
-
-                if ($decoded === false) {
-                    continue;
-                }
-
-                $mime = $finfo->buffer($decoded);
-
-                $extension = match ($mime) {
-                    'image/jpeg' => 'jpg',
-                    'image/png' => 'png',
-                    'image/gif' => 'gif',
-                    'image/webp' => 'webp',
-                    'application/pdf' => 'pdf',
-
-                    default => 'bin',
-                };
+            foreach ($files as $index => $file) {
 
                 $fileName =
-                    'Dokumentasi' .
-                    $fileNumber .
+                    'DokumentasiProduksi_' .
+                    str_pad(
+                        $index + 1,
+                        2,
+                        '0',
+                        STR_PAD_LEFT
+                    ) .
                     '.' .
-                    $extension;
+                    $file['extension'];
 
-                $zip->addFromString(
+                if (!$zip->addFromString(
                     $fileName,
-                    $decoded
-                );
+                    $file['content']
+                )) {
 
-                $fileNumber++;
+                    $zip->close();
+
+                    throw new \RuntimeException(
+                        'Gagal memasukkan file ke ZIP.'
+                    );
+                }
             }
 
             $zip->close();
+
+            // ==========================================
+            // DOWNLOAD ZIP
+            // ==========================================
 
             return response()
                 ->download(
@@ -486,13 +626,14 @@ class ListSPSudahAccController extends Controller
                 ->deleteFileAfterSend(true);
 
         } catch (\Throwable $e) {
+
             \Log::error(
-                'Download Dokumentasi Error',
+                'DOWNLOAD DOKUMENTASI PRODUKSI ERROR',
                 [
                     'id' => $id ?? null,
                     'error' => $e->getMessage(),
                     'file' => $e->getFile(),
-                    'line' => $e->getLine(),
+                    'line' => $e->getLine()
                 ]
             );
 
@@ -500,7 +641,7 @@ class ListSPSudahAccController extends Controller
                 ->back()
                 ->with(
                     'error',
-                    'Gagal download dokumentasi: ' .
+                    'Gagal download Dokumentasi Produksi: ' .
                     $e->getMessage()
                 );
         }
@@ -517,17 +658,27 @@ class ListSPSudahAccController extends Controller
                 ->leftJoin('T_Customer as C', 'HP.IDCust', '=', 'C.IDCust')
                 ->select(
                     'HP.IDSuratPesanan',
+                    'HP.CounterRev',
                     'HP.IDCust',
                     'HP.Tgl_Pesan',
                     'HP.AccManager',
                     'HP.TglAccManager',
                     'HP.AccDirektur',
                     'HP.TglAccDirektur',
-                    'HP.Dokumentasi',
+                    'HP.DokumentasiProduksi',
                     'C.NamaCust',
                     'HP.StatusSP',
                     'HP.JenisSP',
                 )
+                ->whereNotNull('HP.AccManager')
+                ->whereNotNull('HP.TglAccManager')
+                ->whereRaw("
+                    HP.CounterRev = (
+                        SELECT MAX(HP2.CounterRev)
+                        FROM dbo.T_HeaderPesanan AS HP2
+                        WHERE HP2.IDSuratPesanan = HP.IDSuratPesanan
+                    )
+                ")
                 // =====================================================
                 // KONDISI DATA LAMA DAN DATA BARU
                 // =====================================================
@@ -590,13 +741,12 @@ class ListSPSudahAccController extends Controller
             $detailBarang = collect();
 
             if (!empty($nomorSP)) {
-
                 foreach (array_chunk($nomorSP, 1000) as $index => $chunk) {
-
                     $hasil = DB::connection('ConnSales')
                         ->table('T_DetailPesanan')
                         ->select(
                             'IDSuratPesanan',
+                            'CounterRev',
                             'KodeBarang'
                         )
                         ->whereIn('IDSuratPesanan', $chunk)
@@ -604,9 +754,7 @@ class ListSPSudahAccController extends Controller
                         ->get();
 
                     $detailBarang = $detailBarang->concat($hasil);
-
                 }
-
                 $detailBarang = $detailBarang->values();
             }
 
@@ -652,7 +800,7 @@ class ListSPSudahAccController extends Controller
 
             $detailPerSP = collect();
             foreach ($detailBarang as $detail) {
-                $idSP = $detail->IDSuratPesanan;
+                $idSP = $detail->IDSuratPesanan . '|' . $detail->CounterRev;
                 $kode = trim((string) $detail->KodeBarang);
                 $nama = $namaBarang[$kode] ?? '-';
                 if (!$detailPerSP->has($idSP)) {
@@ -765,7 +913,7 @@ class ListSPSudahAccController extends Controller
 
             foreach ($data as $item) {
                 $detail = $detailPerSP->get(
-                    $item->IDSuratPesanan,
+                    $item->IDSuratPesanan . '|' . $item->CounterRev,
                     [
                         'kode' => [],
                         'nama' => [],
@@ -838,6 +986,7 @@ class ListSPSudahAccController extends Controller
     public function printSP(Request $request)
     {
         $idSuratPesanan = trim((string) $request->idSuratPesanan);
+        $counterRevRequest = $request->input('counterRev');
 
         if ($idSuratPesanan === '') {
             return response()->json([
@@ -845,6 +994,19 @@ class ListSPSudahAccController extends Controller
                 'message' => 'ID Surat Pesanan tidak ditemukan.'
             ], 400);
         }
+
+        if (
+            $counterRevRequest === null ||
+            $counterRevRequest === '' ||
+            !is_numeric($counterRevRequest)
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'CounterRev Surat Pesanan tidak ditemukan.'
+            ], 400);
+        }
+
+        $counterRevRequest = (int) $counterRevRequest;
 
         $header = DB::connection('ConnSales')
             ->table('T_HeaderPesanan as H')
@@ -856,9 +1018,10 @@ class ListSPSudahAccController extends Controller
             ->leftJoin('T_Customer as C','H.IDCust','=','C.IDCust')
             ->where('H.IDSuratPesanan', $idSuratPesanan)
             ->whereNull('H.Deleted')
+            ->where('H.CounterRev', (int) $request->counterRev)
             ->select([
                 'H.IDSuratPesanan',
-                'CounterRev',
+                'H.CounterRev',
                 'H.Tgl_Pesan',
                 'H.IDCust',
                 'C.NamaCust',
@@ -897,6 +1060,7 @@ class ListSPSudahAccController extends Controller
             ], 404);
         }
 
+        $counterRev = (int) $header->CounterRev;
 
         // =====================================================
         // CUSTOMER
@@ -938,7 +1102,19 @@ class ListSPSudahAccController extends Controller
         $details = DB::connection('ConnSales')
             ->table('T_HeaderPesanan as H')
             ->join('T_Customer as C','H.IDCust','=','C.IDCust')
-            ->join('T_DetailPesanan as D','H.IDSuratPesanan','=','D.IDSuratPesanan')
+            ->join('T_DetailPesanan as D', function ($join) {
+                $join->on(
+                    'H.IDSuratPesanan',
+                    '=',
+                    'D.IDSuratPesanan'
+                );
+
+                $join->on(
+                    'H.CounterRev',
+                    '=',
+                    'D.CounterRev'
+                );
+            })
             ->join('T_Sales as S','H.IDSales','=','S.IDSales')
             ->join('T_JnsBayar as JBAYAR','H.IDPembayaran','=','JBAYAR.IdPembayaran')
             ->leftJoin(DB::raw('PURCHASE.dbo.Y_BARANG as YB'),'D.IDBarang','=','YB.KD_BRG')
@@ -947,7 +1123,9 @@ class ListSPSudahAccController extends Controller
             ->leftJoin('T_Sales as Direktur','H.AccDirektur','=','Direktur.ID_User')
             ->join('T_JnsBrg as JBRG','D.IDJnsBarang','=','JBRG.IDJnsBrg')
             ->whereNull('H.Deleted')
-            ->where('H.IDSuratPesanan',$idSuratPesanan)
+            ->where('H.IDSuratPesanan', $idSuratPesanan)
+            ->where('H.CounterRev', $counterRev)
+            ->where('D.CounterRev', $counterRev)
             ->select([
                 'JBRG.NamaJnsBrg as JnsBarang',
                 DB::raw("
@@ -1253,7 +1431,7 @@ class ListSPSudahAccController extends Controller
                 ? trim((string) $currentUser->NomorUser)
                 : '';
 
-            $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
+            $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
 
             if (!in_array($nomorUserLogin, $allowedUsers, true)) {
                 return response()->json([
@@ -1326,7 +1504,7 @@ class ListSPSudahAccController extends Controller
                     'TglAccDirektur' => null,
                     'AccManager'     => null,
                     'TglAccManager'  => null,
-                    'CounterRev' => DB::raw('ISNULL(CounterRev, 0) + 1'),
+                    // 'CounterRev' => DB::raw('ISNULL(CounterRev, 0) + 1'),
                 ]);
 
             DB::connection('ConnSales')->commit();
@@ -1357,7 +1535,7 @@ class ListSPSudahAccController extends Controller
 
     public function cekHakAksesBatal(Request $request)
     {
-        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
 
         // Ambil semua kandidat IP yang dikenali Laravel
         $ipCandidates = collect($request->ips())

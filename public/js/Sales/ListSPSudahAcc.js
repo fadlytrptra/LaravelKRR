@@ -3,6 +3,8 @@ $(document).ready(function () {
     let tgl_akhir = document.getElementById("tgl_akhir");
     let btn_redisplay = document.getElementById("btn_redisplay");
     let filterJenisSP = document.getElementById("filter_jenis_sp");
+    let id = $(this).data("id");
+    let counterRev = $(this).data("counter-rev");
 
     // DEFAULT TANGGAL HARI INI
     tgl_awal.valueAsDate = new Date();
@@ -343,7 +345,6 @@ $(document).ready(function () {
                 // ==========================================
                 // WORKSHEET
                 // ==========================================
-
                 let ws = XLSX.utils.json_to_sheet(
                     dataToExport
                 );
@@ -351,7 +352,6 @@ $(document).ready(function () {
                 // ==========================================
                 // LEBAR KOLOM
                 // ==========================================
-
                 ws["!cols"] = [
                     { wch: 15 }, // No SP
                     { wch: 30 }, // Nama Customer
@@ -367,7 +367,6 @@ $(document).ready(function () {
                 // ==========================================
                 // WORKBOOK
                 // ==========================================
-
                 let wb = XLSX.utils.book_new();
 
                 // ==========================================
@@ -444,7 +443,7 @@ $(document).ready(function () {
     }
 
 
-    window.printSuratPesanan = function (idSuratPesanan) {
+    window.printSuratPesanan = function (idSuratPesanan, counterRev) {
         console.log("PRINT SP ID:", idSuratPesanan);
         // =================================================
         // RESET DATA
@@ -505,7 +504,8 @@ $(document).ready(function () {
             url: "/ListSPSudahAcc/PrintSP",
             type: "GET",
             data: {
-                idSuratPesanan: idSuratPesanan
+                idSuratPesanan: idSuratPesanan,
+                counterRev: counterRev
             },
             dataType: "json",
             success: function (response) {
@@ -865,6 +865,7 @@ $(document).ready(function () {
         e.preventDefault();
 
         const idSuratPesanan = $(this).data("id");
+        const counterRev = $(this).attr("data-counter-rev");
 
         if (!idSuratPesanan) {
             Swal.fire({
@@ -876,7 +877,10 @@ $(document).ready(function () {
             return;
         }
 
-        printSuratPesanan(idSuratPesanan);
+        console.log("PRINT SP:", idSuratPesanan);
+        console.log("COUNTER REV:", counterRev);
+
+        printSuratPesanan(idSuratPesanan, counterRev);
     });
 
     window.addEventListener("afterprint", function () {
