@@ -224,7 +224,17 @@ class CetakSPController extends Controller
         $manager = null;
         $fotoTtdManager = null;
 
-        if ($header && (int) $header->StatusSP >= 3 && !empty($header->AccManager) && !empty($header->TglAccManager)) {
+        $managerApproved =
+            $header &&
+            (
+                (int) $header->StatusSP >= 3 ||
+                is_null($header->StatusSP)
+            ) &&
+            !empty($header->AccManager) &&
+            !empty($header->TglAccManager);
+
+        if ($managerApproved) {
+
             $manager = $getFotoTtd($header->AccManager);
 
             if ($manager && !empty($manager->FotoTtd)) {
@@ -255,39 +265,52 @@ class CetakSPController extends Controller
         // =====================================================
 
         foreach ($data as $item) {
-            // Sales
+
+            // SALES
             $item->FotoTtd = $fotoTtdSales;
 
-            // Manager
-            $item->ManagerApproved =
-                (
-                    $header &&
-                    (int) $header->StatusSP >= 3 &&
-                    !empty($header->AccManager) &&
-                    !empty($header->TglAccManager)
-                );
+            // =================================================
+            // MANAGER
+            // =================================================
+
+            // Gunakan kondisi yang sama dengan pengambilan foto
+            $item->ManagerApproved = (bool) $managerApproved;
 
             $item->Manager = $manager->NamaUser ?? null;
+
             $item->FotoTtdManager = $fotoTtdManager;
 
-            // Direktur
+            // =================================================
+            // DIREKTUR
+            // =================================================
+
             $item->DirekturApproved =
-                (
-                    $header &&
-                    !empty($header->AccDirektur) &&
-                    !empty($header->TglAccDirektur)
-                );
+                $header &&
+                !empty($header->AccDirektur) &&
+                !empty($header->TglAccDirektur);
 
             $item->Direktur = $direktur->NamaUser ?? null;
+
             $item->FotoTtdDirektur = $fotoTtdDirektur;
 
-            // Status
+            // =================================================
+            // STATUS
+            // =================================================
+
             $item->StatusSP = $header->StatusSP ?? null;
+
             $item->AccManager = $header->AccManager ?? null;
+
             $item->TglAccManager = $header->TglAccManager ?? null;
+
             $item->AccDirektur = $header->AccDirektur ?? null;
+
             $item->TglAccDirektur = $header->TglAccDirektur ?? null;
-            // KETERANGAN REVISI
+
+            // =================================================
+            // COUNTER REV
+            // =================================================
+
             $item->CounterRev = $header->CounterRev ?? null;
         }
 
