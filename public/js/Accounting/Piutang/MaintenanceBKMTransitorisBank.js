@@ -244,9 +244,6 @@ $("#tableListBKM tbody").on("click", "tr", function () {
 });
 
 btnCetakBKM.addEventListener("click", function () {
-    console.log("Button Cetak BKM diklik");
-    console.log("ID BKM:", idCetakBKM.value);
-
     if (idCetakBKM.value === "") {
         Swal.fire({
             icon: "error",
@@ -254,48 +251,129 @@ btnCetakBKM.addEventListener("click", function () {
             returnFocus: false,
         });
         return;
+    } else {
+        $.ajax({
+            type: "GET",
+            url: "MaintenanceBKMTransistorisBank/getCetakBKM",
+            data: {
+                _token: csrfToken,
+                id_bkm: idCetakBKM.value,
+            },
+            success: function (result) {
+                if (result.length !== 0) {
+                    // console.log(result);
+                    let totalBKM = 0;
+                    var bkmDetailsContainer = document.getElementById(
+                        "bkmDetailsContainer"
+                    );
+
+                    bkmDetailsContainer.innerHTML = "";
+
+                    namaCetakBKM.textContent =
+                        ": " + decodeHtmlEntities(result[0].Id_bank);
+                    voucherCetakBKM.textContent =
+                        ": " + decodeHtmlEntities(result[0].Id_BKM);
+                    descriptionCetakBKM.textContent =
+                        ": " + decodeHtmlEntities(result[0].Nama_Bank);
+                    var today = new Date();
+
+                    var options = {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                    };
+                    var formattedToday = today
+                        .toLocaleDateString("en-GB", options)
+                        .replace(/ /g, "-");
+                    postedCetakBKM.textContent = ": " + formattedToday;
+
+                    var date = new Date(result[0].Tgl_Input);
+                    var options = {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                    };
+                    var formattedDate = date
+                        .toLocaleDateString("en-GB", options)
+                        .replace(/ /g, "-");
+                    dateCetakBKM.textContent = ": " + formattedDate;
+
+                    receivedCetakBKM.textContent =
+                        ": " + decodeHtmlEntities(result[0].Keterangan);
+
+                    result.forEach(function (item, index) {
+                        var row = document.createElement("div");
+                        row.classList.add("row");
+
+                        // COA column
+                        var coaCol = document.createElement("div");
+                        coaCol.classList.add("col-sm-2", "text-left");
+                        coaCol.textContent = decodeHtmlEntities(
+                            item.KodePerkiraan
+                        );
+                        row.appendChild(coaCol);
+
+                        // Account Name column
+                        var accountCol = document.createElement("div");
+                        accountCol.classList.add("col-sm-4", "text-left");
+                        accountCol.textContent = decodeHtmlEntities(
+                            item.DetailKdPerkiraan
+                        );
+                        row.appendChild(accountCol);
+
+                        // Description column
+                        var descriptionCol = document.createElement("div");
+                        descriptionCol.classList.add("col-sm-4", "text-left");
+                        descriptionCol.textContent = decodeHtmlEntities(
+                            item.Uraian
+                        );
+                        row.appendChild(descriptionCol);
+
+                        // Amount column
+                        var amountCol = document.createElement("div");
+                        amountCol.classList.add("col-sm-2", "text-right");
+                        amountCol.textContent = numeral(
+                            parseFloat(item.Nilai_Rincian)
+                        ).format("0,0.00");
+                        row.appendChild(amountCol);
+
+                        // Append the row to the container
+                        bkmDetailsContainer.appendChild(row);
+
+                        // Update the total
+                        totalBKM += parseFloat(item.Nilai_Rincian);
+
+                        // Add underline class only to the last row
+                        if (index === result.length - 1) {
+                            coaCol.classList.add("underline");
+                            accountCol.classList.add("underline");
+                            descriptionCol.classList.add("underline");
+                            amountCol.classList.add("underline");
+                        }
+                    });
+
+                    // coaListBKM.textContent = decodeHtmlEntities(result[0].KodePerkiraan);
+                    // accountListBKM.textContent = decodeHtmlEntities(result[0].DetailKdPerkiraan);
+                    // descriptionListBKM.textContent = decodeHtmlEntities(result[0].Uraian);
+                    // amountListBKM.textContent = numeral(parseFloat(result[0].Nilai_Rincian)).format("0,0.00");
+                    // totalBKM += result[0].Nilai_Rincian;
+
+                    amountBKM.textContent =
+                        "Amount " +
+                        decodeHtmlEntities(result[0].Id_MataUang_BC);
+                    totalAmountBKM.textContent = numeral(
+                        parseFloat(totalBKM)
+                    ).format("0,0.00");
+
+                    printPreview("preview");
+                    updateDateBKM();
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Error:", error);
+            },
+        });
     }
-
-    $.ajax({
-        type: "GET",
-        url: "MaintenanceBKMTransistorisBank/getCetakBKM",
-        data: {
-            _token: csrfToken,
-            id_bkm: idCetakBKM.value,
-        },
-
-        beforeSend: function () {
-            console.log("Request getCetakBKM dikirim...");
-        },
-
-        success: function (result) {
-            console.log("Response getCetakBKM:", result);
-            console.log("Jumlah data:", result.length);
-
-            if (result.length !== 0) {
-                // Proses cetak BKM yang sudah ada
-            } else {
-                Swal.fire({
-                    icon: "warning",
-                    title: "Data Tidak Ditemukan",
-                    text: "Data detail BKM tidak ditemukan.",
-                });
-            }
-        },
-
-        error: function (xhr, status, error) {
-            console.error("Error getCetakBKM:", xhr);
-            console.error("Status:", status);
-            console.error("Error:", error);
-            console.error("Response:", xhr.responseText);
-
-            Swal.fire({
-                icon: "error",
-                title: "Gagal Mengambil Data BKM",
-                text: xhr.responseText,
-            });
-        },
-    });
 });
 
 $("#tglAwalBKM").on("keydown", function (e) {
@@ -2108,6 +2186,7 @@ select_kodePerkiraan1.on("select2:select", function () {
 //             showConfirmButton: true,
 //             confirmButtonText: 'Select',
 //             didOpen: () => {
+//                 jQuery(function ($) {
 //                 $(document).ready(function () {
 //                     const table = $("#table_list").DataTable({
 //                         responsive: true,
@@ -2487,6 +2566,7 @@ select_kodePerkiraan.on("select2:select", function () {
 //             showConfirmButton: true,
 //             confirmButtonText: 'Select',
 //             didOpen: () => {
+//                 jQuery(function ($) {
 //                 $(document).ready(function () {
 //                     const table = $("#table_list").DataTable({
 //                         responsive: true,
