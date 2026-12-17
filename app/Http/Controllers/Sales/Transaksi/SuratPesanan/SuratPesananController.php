@@ -1775,7 +1775,8 @@ class SuratPesananController extends Controller
 
             $sp = $conn->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $noSP)
-                ->orderByDesc('CounterRev')
+                ->whereNull('Deleted')
+                ->orderByRaw('ISNULL(CounterRev, 0) DESC')
                 ->lockForUpdate()
                 ->first();
 
@@ -1920,13 +1921,10 @@ class SuratPesananController extends Controller
             }
 
             // ==========================================
-            // TENTUKAN STATUS SETELAH SUBMIT
-            // ==========================================
-            $aksiSP = (int) $request->input('statusSP');
-
-            // ==========================================
             // IDENTIFIKASI PENYESUAIAN / REVISI
             // ==========================================
+
+            $aksiSP = (int) $request->input('statusSP');
 
             $isRevision = (
                 $statusSebelum === 4 &&
@@ -1935,23 +1933,35 @@ class SuratPesananController extends Controller
 
             if ($statusSebelum === 4 && $aksiSP === 1) {
                 throw new \Exception(
-                    'Untuk sementara, penyesuaian SP berstatus 4 harus langsung Submit.'
+                    'SP yang sudah ACC Direktur harus langsung Submit.'
                 );
             }
 
-            if ($isRevision) {
-                $statusSesudah = 2;
-            }
+            // CounterRev tidak bertambah untuk SAVED dan SUBMIT.
+            $counterRevTarget = (int) ($sp->CounterRev ?? 0);
 
-            $counterRevTarget = (int) $sp->CounterRev;
+            // ==========================================
+            // STATUS SETELAH PENYESUAIAN
+            // ==========================================
 
             $statusSesudah = $statusSebelum;
 
-            // SUBMIT:
-            // Jika sebelumnya SAVED (1), ubah menjadi SUBMIT (2).
+            if ($isRevision) {
 
-            if ($aksiSP === 2 && $statusSebelum === 1) {
                 $statusSesudah = 2;
+
+            } elseif ($statusSebelum === 1 && $aksiSP === 2) {
+
+                $statusSesudah = 2;
+
+            } elseif ($statusSebelum === 2) {
+
+                // Tetap SUBMIT meskipun tombol Save digunakan.
+                $statusSesudah = 2;
+
+            } elseif (is_null($statusSebelum)) {
+
+                $statusSesudah = $aksiSP;
             }
 
             // ==========================================
@@ -1989,6 +1999,7 @@ class SuratPesananController extends Controller
             $bs2             = $request->input('barang32', []);
             $IdJnsBarang     = $request->input('barang33', []);
             $id_pesanan      = $request->input('barang34', []);
+            $UraianPesanan = $request->input('barang35', []);
 
             // ==========================================
             // STATUS LUNAS
@@ -2097,49 +2108,61 @@ class SuratPesananController extends Controller
             } else {
 
                 // ==========================================
-                // PROSES LAMA UNTUK SP BIASA
+                // UPDATE HEADER PADA COUNTER REV AKTIF
                 // ==========================================
 
-                $conn->statement(
-                    'EXEC SP_5409_SLS_MAINT_HEADERPESANAN
-                        @Kode = ?,
-                        @IdSuratPesanan = ?,
-                        @IdJnsSuratPesanan = ?,
-                        @Tgl_Pesan = ?,
-                        @IdCust = ?,
-                        @No_PO = ?,
-                        @Tgl_PO = ?,
-                        @No_PI = ?,
-                        @IdPembayaran = ?,
-                        @IdSales = ?,
-                        @IdMataUang = ?,
-                        @SyaratBayar = ?,
-                        @User_id = ?,
-                        @Ket = ?,
-                        @KetSKBDN = ?,
-                        @SyaratPenyerahanSKBDN = ?,
-                        @JnsFakturPjk = ?',
-                    [
-                        2,
-                        $noSP,
-                        $request->jenis_sp,
-                        $request->tgl_pesan,
-                        $request->list_customer,
-                        $request->no_po ?? '',
-                        $request->tgl_po,
-                        $request->no_pi ?? '',
-                        $request->jenis_bayar,
-                        $request->list_sales,
-                        $request->mata_uang,
-                        $request->syarat_bayar ?? 0,
-                        $user,
-                        $request->keterangan,
-                        $request->keteranganSKBDN,
-                        $request->syaratPenyerahanSKBDN,
-                        $request->faktur_pjk
-                    ]
-                );
+                $headerTarget = $conn->table('T_HeaderPesanan')
+                    ->where('IDSuratPesanan', $noSP)
+                    ->whereNull('Deleted')
+                    ->whereRaw(
+                        'ISNULL(CounterRev, 0) = ?',
+                        [$counterRevTarget]
+                    );
 
+                if (!$headerTarget->exists()) {
+                    throw new \Exception(
+                        'Header SP pada CounterRev aktif tidak ditemukan.'
+                    );
+                }
+
+                $headerTarget->update([
+
+                    'Tgl_Pesan' => $request->tgl_pesan,
+
+                    'IDJnsSuratPesanan' => $request->jenis_sp,
+
+                    'IDCust' => $request->list_customer,
+
+                    'NO_PO' => $request->no_po ?? '',
+
+                    'Tgl_PO' => $request->tgl_po,
+
+                    'NO_PI' => $request->no_pi ?? '',
+
+                    'IDPembayaran' => $request->jenis_bayar,
+
+                    'IDSales' => $request->list_sales,
+
+                    'IDMataUang' => $request->mata_uang,
+
+                    'SyaratBayar' => $request->syarat_bayar ?? 0,
+
+                    'Ket' => $request->keterangan,
+
+                    'KetSKBDN' => $request->keteranganSKBDN,
+
+                    'SyaratPenyerahanSKBDN' =>
+                        $request->syaratPenyerahanSKBDN,
+
+                    'JnsFakturPjk' => $request->faktur_pjk,
+
+                    'StatusSP' => $statusSesudah,
+
+                    'UserUpdate' => $user,
+
+                    'TglUpdate' => now()
+
+                ]);
             }
 
             // ==========================================
@@ -2160,7 +2183,7 @@ class SuratPesananController extends Controller
                 // INSERT DETAIL BARU UNTUK REVISI
                 // ==========================================
 
-                if ($isRevision) {
+                if ($isRevision || empty($idPesanan)) {
 
                     $nilaiLunasBaru = ($statusLunasInput === 'Y')
                         ? 'Y'
@@ -2180,7 +2203,7 @@ class SuratPesananController extends Controller
                         'HargaSatuan' => $HargaSatuan[$i],
 
                         'Discount' => 0,
-                        'UraianPesanan' => null,
+                        'UraianPesanan' => $UraianPesanan[$i] ?? null,
                         'TglRencanaKirim' => $TglRencanaKirim[$i],
 
                         'SaldoAwal' => 0,
@@ -2217,91 +2240,88 @@ class SuratPesananController extends Controller
                 // ======================================
                 if (!empty($idPesanan)) {
                     // Pastikan detail merupakan milik SP yang dibuka.
+                    // ==========================================
+                    // UPDATE DETAIL LAMA
+                    // ==========================================
+
                     $detailLama = $conn->table('T_DetailPesanan')
                         ->where('IDPesanan', $idPesanan)
                         ->where('IDSuratPesanan', $noSP)
+                        ->whereRaw(
+                            'ISNULL(CounterRev, 0) = ?',
+                            [$counterRevTarget]
+                        )
                         ->first();
 
                     if (!$detailLama) {
                         throw new \Exception(
                             'Detail pesanan ID ' . $idPesanan .
-                            ' tidak ditemukan pada SP ' . $noSP . '.'
+                            ' tidak ditemukan pada CounterRev aktif.'
                         );
                     }
 
-                    // Jika input Y, gunakan Y.
-                    // Jika kosong/N, pertahankan status sebelumnya.
+                    // Pertahankan status lunas apabila tidak diubah.
                     $nilaiLunas = ($statusLunasInput === 'Y')
                         ? 'Y'
                         : $detailLama->Lunas;
 
-                    $conn->statement(
-                        'EXEC SP_1486_SLS_MAINT_DETAILPESANAN1
-                            @Kode = ?,
-                            @IDPesanan = ?,
-                            @IDSuratPesanan = ?,
-                            @KodeBarang = ?,
-                            @IdJnsBarang = ?,
-                            @Qty = ?,
-                            @Satuan = ?,
-                            @HargaSatuan = ?,
-                            @Discount = ?,
-                            @UraianPesanan = ?,
-                            @TglRencanaKirim = ?,
-                            @Lunas = ?,
-                            @PPN = ?,
-                            @ikarung = ?,
-                            @hkarung = ?,
-                            @iinner = ?,
-                            @hinner = ?,
-                            @ilami = ?,
-                            @hlami = ?,
-                            @iopp = ?,
-                            @hopp = ?,
-                            @ikertas = ?,
-                            @hkertas = ?,
-                            @hlain = ?,
-                            @htotal = ?',
-                        [
-                            4,
-                            $idPesanan,
-                            $noSP,
-                            $KodeBarang[$i],
-                            $IdJnsBarang[$i],
-                            $Qty[$i],
-                            $Satuan[$i],
-                            $HargaSatuan[$i],
-                            0.0,
-                            null,
-                            $TglRencanaKirim[$i],
-                            $nilaiLunas,
-                            $ppn[$i],
-                            $ikarung[$i] ?? 0,
-                            $hkarung[$i] ?? 0,
-                            $iinner[$i] ?? 0,
-                            $hinner[$i] ?? 0,
-                            $ilami[$i] ?? 0,
-                            $hlami[$i] ?? 0,
-                            $iopp[$i] ?? 0,
-                            $hopp[$i] ?? 0,
-                            $ikertas[$i] ?? 0,
-                            $hkertas[$i] ?? 0,
-                            $hlain[$i] ?? 0,
-                            $htotal[$i] ?? 0
-                        ]
-                    );
+                    // UPDATE LANGSUNG TANPA STORED PROCEDURE
+                    $conn->table('T_DetailPesanan')
+                        ->where('IDPesanan', $idPesanan)
+                        ->where('IDSuratPesanan', $noSP)
+                        ->whereRaw(
+                            'ISNULL(CounterRev, 0) = ?',
+                            [$counterRevTarget]
+                        )
+                        ->update([
 
-                    // ==================================
-                    // UPDATE LANGSUNG KOLOM LUNAS
-                    // ==================================
-                    if ($statusLunasInput === 'Y') {
-                        $conn->table('T_DetailPesanan')
-                            ->where('IDPesanan', $idPesanan)
-                            ->where('IDSuratPesanan', $noSP)
-                            ->update([
-                                'Lunas' => 'Y'
-                            ]);
-                    }
+                            'IDBarang' => $KodeBarang[$i],
+
+                            'KodeBarang' => $KodeBarang[$i],
+
+                            'IDJnsBarang' => $IdJnsBarang[$i],
+
+                            'Qty' => $Qty[$i],
+
+                            'Satuan' => $Satuan[$i],
+
+                            'HargaSatuan' => $HargaSatuan[$i],
+
+                            'Discount' => 0,
+
+                            'UraianPesanan' => $UraianPesanan[$i] ?? null,
+
+                            'TglRencanaKirim' => $TglRencanaKirim[$i],
+
+                            'Lunas' => $nilaiLunas,
+
+                            'PPN' => $ppn[$i],
+
+                            'INDEX_KARUNG' => $ikarung[$i] ?? 0,
+
+                            'HARGA_KARUNG' => $hkarung[$i] ?? 0,
+
+                            'INDEX_INNER' => $iinner[$i] ?? 0,
+
+                            'HARGA_INNER' => $hinner[$i] ?? 0,
+
+                            'INDEX_LAMI' => $ilami[$i] ?? 0,
+
+                            'HARGA_LAMI' => $hlami[$i] ?? 0,
+
+                            'INDEX_OPP' => $iopp[$i] ?? 0,
+
+                            'HARGA_OPP' => $hopp[$i] ?? 0,
+
+                            'INDEX_KERTAS' => $ikertas[$i] ?? 0,
+
+                            'HARGA_KERTAS' => $hkertas[$i] ?? 0,
+
+                            'HARGA_LAIN2' => $hlain[$i] ?? 0,
+
+                            'HARGA_TOTAL' => $htotal[$i] ?? 0
+
+                        ]);
 
                 } else {
                     // ==================================
