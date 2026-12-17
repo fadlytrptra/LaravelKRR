@@ -1486,26 +1486,43 @@ $(document).ready(function () {
             url: "SuratPesanan/Copy?no_sp=" + no_spValue,
             type: "GET",
             success: function (response) {
-                // console.log(response);
-                tgl_pesan.value = formatDate(response[0].Tgl_Pesan);
-                jenis_sp.value = response[0].IDJnsSuratPesanan;
-                no_spText.value = response[0].IDSuratPesanan;
-                list_customer.value = response[0].IDCust;
-                no_po.value = response[0].NO_PO;
-                tgl_po.value = formatDate(response[0].Tgl_PO);
-                no_pi.value = response[0].NO_PI;
-                list_sales.value = response[0].IDSales;
-                mata_uang.value = response[0].IDMataUang;
-                jenis_bayar.value = response[0].IDPembayaran;
-                syarat_bayar.value = response[0].SyaratBayar;
-                keterangan.value = response[0].Ket;
-                keteranganSKBDN.value = response[0].KetSKBDN;
-                syaratPenyerahanSKBDN.value = response[0].SyaratPenyerahanSKBDN; //prettier-ignore
-                if (response[0].JnsFakturPjk == "0") {
-                    faktur_pjkBiasa.value = response[0].JnsFakturPjk;
-                } else {
-                    faktur_pjkSederhana.value = response[0].JnsFakturPjk;
-                }
+
+            if (!Array.isArray(response) || response.length === 0) {
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal Copy SP",
+                    text: "Data Surat Pesanan sumber tidak ditemukan."
+                });
+                return;
+            }
+
+            const headerCopy = response[0];
+
+            tgl_pesan.value = formatDate(headerCopy.Tgl_Pesan);
+            jenis_sp.value = headerCopy.IDJnsSuratPesanan;
+
+            // COPY HARUS MEMBUAT SP BARU
+            // Jangan menggunakan nomor SP lama sebagai nomor SP tujuan.
+            no_spText.value = "";
+
+            list_customer.value = headerCopy.IDCust;
+            no_po.value = headerCopy.NO_PO;
+            tgl_po.value = formatDate(headerCopy.Tgl_PO);
+            no_pi.value = headerCopy.NO_PI;
+            list_sales.value = headerCopy.IDSales;
+            mata_uang.value = headerCopy.IDMataUang;
+            jenis_bayar.value = headerCopy.IDPembayaran;
+            syarat_bayar.value = headerCopy.SyaratBayar;
+            keterangan.value = headerCopy.Ket;
+            keteranganSKBDN.value = headerCopy.KetSKBDN;
+            syaratPenyerahanSKBDN.value =
+                headerCopy.SyaratPenyerahanSKBDN;
+
+            if (headerCopy.JnsFakturPjk == "0") {
+                faktur_pjkBiasa.value = headerCopy.JnsFakturPjk;
+            } else {
+                faktur_pjkSederhana.value = headerCopy.JnsFakturPjk;
+            }
 
                 $.ajax({
                     url: "SuratPesanan/CopyDetails?no_sp=" + no_spValue,

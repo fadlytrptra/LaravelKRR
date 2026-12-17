@@ -264,6 +264,43 @@ function expFormatDate(value) {
 // OPEN MODAL SP EKSPOR DIREKTUR
 // ======================================================
 
+function expParseUraianEkspor(value) {
+
+        const parts = String(value ?? "")
+            .replace(/\r\n?/g, "\n")
+            .split(/\s*\|\s*/)
+            .map(item => item.trim());
+
+        // Deteksi tanggal dalam berbagai format.
+        const bulan =
+            "januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember|january|february|march|may|june|july|august|september|october|november|december";
+
+        const dateRegex = new RegExp(
+            `^(?:\\d{1,2}\\s+(?:${bulan})\\s+\\d{4}|\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})$`,
+            "i"
+        );
+
+        // Cargo Ready dicari berdasarkan format tanggal,
+        // bukan berdasarkan posisi indeks.
+        const cargoReady = parts.find(item =>
+            dateRegex.test(item)
+        ) || "";
+
+        // Keluarkan tanggal dari Size / Code.
+        const sizeCode = [
+            parts[3],
+            parts[2]
+        ]
+            .filter(item => item && item !== cargoReady)
+            .join("\n\n");
+
+        return {
+            general: parts[1] || "",
+            sizeCode: sizeCode,
+            cargoReady: cargoReady,
+            qtyNote: parts[6] || ""
+        };
+    }
 
 function hapusPanelDokumentasi() {
     $("#modalPrintSP, #modalPrintSPEkspor")
@@ -433,6 +470,7 @@ function openModalPrintSPEkspor(
 
             } else {
 
+                let cargoReadyValue = "";
                 details.forEach((item, index) => {
 
                     const qty = Number(item.JmlOrder) || 0;
@@ -445,37 +483,34 @@ function openModalPrintSPEkspor(
 
                     const uraian = String(item.UraianPesanan || "");
 
-                    if (uraian.includes(" | ")) {
+                    const parsed = window.expParseUraianEkspor(
+                        item.UraianPesanan
+                    );
 
-                        const uraianArray = uraian
-                            .replace(/\r\n/g, "\n")
-                            .split(" | ");
+                    if (uraian.includes("|")) {
 
-                        const ketQty =
-                            uraianArray.length > 6 &&
-                            uraianArray[6] !== ""
-                                ? "(" + expEscape(uraianArray[6]) + ")"
-                                : "";
+                        // Ambil Cargo Ready berdasarkan tanggal.
+                        if (parsed.cargoReady) {
+                            cargoReadyValue = parsed.cargoReady;
+                        }
 
-                        expSetText(
-                            "exp_cargo_readyKolom",
-                            uraianArray[4] || ""
-                        );
+                        const ketQty = parsed.qtyNote
+                            ? "(" + expEscape(parsed.qtyNote) + ")"
+                            : "";
 
                         html += `
                             <tr>
+
                                 <td>
-                                    ${expFormatText(uraianArray[5] || "")}
+                                    ${index + 1}
                                 </td>
 
                                 <td>
-                                    ${expFormatText(uraianArray[1] || "")}
+                                    ${expFormatText(parsed.general)}
                                 </td>
 
                                 <td>
-                                    ${expFormatText(uraianArray[3] || "")}
-                                    <br><br>
-                                    ${expFormatText(uraianArray[2] || "")}
+                                    ${expFormatText(parsed.sizeCode)}
                                 </td>
 
                                 <td style="text-align:center;">
@@ -489,11 +524,12 @@ function openModalPrintSPEkspor(
                                 </td>
 
                                 <td style="text-align:center;">
-                                    ${Number(item.HargaSatuan || 0).toLocaleString('en-US', {
+                                    ${Number(item.HargaSatuan || 0).toLocaleString("en-US", {
                                         minimumFractionDigits: 5,
                                         maximumFractionDigits: 5
                                     })}
                                 </td>
+
                             </tr>
                         `;
 
@@ -514,13 +550,18 @@ function openModalPrintSPEkspor(
                                     ${expEscape(item.KodeBarang || "")}
                                 </td>
 
-                                <td style="text-align:center; white-space:nowrap;">
+                                <td style="text-align:center;">
                                     ${expFormatHargaSatuan(item.HargaSatuan)}
                                 </td>
                             </tr>
                         `;
                     }
+
                 });
+                expSetText(
+                    "exp_cargo_readyKolom",
+                    cargoReadyValue
+                );
             }
 
             // GRAND TOTAL
@@ -1097,7 +1138,7 @@ function setCounterRevDirektur(selector, value) {
     }
 
     $element
-        .text("REV" + String(nomorRev).padStart(2, "0"))
+        .text("REV-" + String(nomorRev).padStart(2, "0"))
         .show();
 }
 
@@ -2105,7 +2146,9 @@ $(document)
                     .replace(/\r\n/g, "\n")
                     .split(" | ");
 
-                return uraian[4] || "";
+                return window.expParseUraianEkspor(
+                    item?.UraianPesanan
+                ).cargoReady;
             }
 
             tandaiHeaderRevisiDirekturEkspor(
@@ -2116,20 +2159,43 @@ $(document)
             );
 
 
-            // ==================================================
-            // PERBANDINGAN DETAIL
-            // ==================================================
+            const currentForCompare = currentDetails.map(item => {
+
+                const parsed = window.expParseUraianEkspor(
+                    item.UraianPesanan
+                );
+
+                return {
+                    ...item,
+                    __GeneralSpec: parsed.general,
+                    __SizeCode: parsed.sizeCode
+                };
+            });
+
+            const previousForCompare = previousDetails.map(item => {
+
+                const parsed = window.expParseUraianEkspor(
+                    item.UraianPesanan
+                );
+
+                return {
+                    ...item,
+                    __GeneralSpec: parsed.general,
+                    __SizeCode: parsed.sizeCode
+                };
+            });
 
             const comparison = buatPerbandinganDetailDirekturEkspor(
 
-                currentDetails,
+                currentForCompare,
 
-                previousDetails,
+                previousForCompare,
 
                 ["KodeBarang", "IDJnsBrg"],
 
                 [
-                    "UraianPesanan",
+                    "__GeneralSpec",
+                    "__SizeCode",
                     "JmlOrder",
                     "Satuan",
                     "HargaSatuan",
@@ -2175,17 +2241,18 @@ $(document)
 
                 const changed = diff.changedFields;
 
-                // Deskripsi, jenis barang, dan spesifikasi.
+                // General Specification.
                 if (
-                    changed.includes("UraianPesanan") ||
+                    changed.includes("__GeneralSpec") ||
                     changed.includes("IDJnsBrg")
                 ) {
 
-                    $row.children("td").eq(0)
-                        .addClass("sp-diff-changed");
-
                     $row.children("td").eq(1)
                         .addClass("sp-diff-changed");
+                }
+
+                // Size / Code.
+                if (changed.includes("__SizeCode")) {
 
                     $row.children("td").eq(2)
                         .addClass("sp-diff-changed");

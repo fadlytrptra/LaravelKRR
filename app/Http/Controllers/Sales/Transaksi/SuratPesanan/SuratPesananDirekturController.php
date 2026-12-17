@@ -155,14 +155,14 @@ class SuratPesananDirekturController extends Controller
             $revisions = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $no_sp)
-                ->whereRaw("LTRIM(RTRIM(JenisSP)) = ?", ['E'])
-                ->select([
-                    'CounterRev',
-                    'StatusSP',
-                    'UserRevisi',
-                    'TglRevisi'
-                ])
-                ->orderBy('CounterRev')
+                ->where('IDJnsSuratPesanan', 3)
+                ->selectRaw('
+                    ISNULL(CounterRev, 0) AS CounterRev,
+                    StatusSP,
+                    UserRevisi,
+                    TglRevisi
+                ')
+                ->orderByRaw('ISNULL(CounterRev, 0) ASC')
                 ->get();
 
             if ($revisions->isEmpty()) {
@@ -999,7 +999,7 @@ class SuratPesananDirekturController extends Controller
                 'S.IDSales'
             )
             ->where('H.IDSuratPesanan', $idSuratPesanan)
-            ->whereRaw("LTRIM(RTRIM(H.JenisSP)) = ?", ['E'])
+            ->where('H.IDJnsSuratPesanan', 3)
             ->whereNull('H.Deleted');
 
         if ($counterRevRequest !== null && $counterRevRequest !== '') {
@@ -1037,7 +1037,7 @@ class SuratPesananDirekturController extends Controller
                 'H.AccManager',
                 'H.TglAccManager',
                 'H.Ket',
-
+                'H.IDJnsSuratPesanan',
                 'C.NamaCust',
                 'C.Alamat',
 
@@ -1052,7 +1052,7 @@ class SuratPesananDirekturController extends Controller
             ], 404);
         }
 
-        if (strtoupper(trim((string) $header->JenisSP)) !== 'E') {
+        if ((int) $header->IDJnsSuratPesanan !== 3) {
             return response()->json([
                 'success' => false,
                 'message' => 'Surat Pesanan bukan jenis Ekspor.'
