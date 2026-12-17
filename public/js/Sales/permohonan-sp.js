@@ -91,13 +91,16 @@ $(document).ready(function () {
     let terkirim = document.getElementById("terkirim");
     let jml_terkirim = document.getElementById("jml_terkirim");
     edit_button.style.display = "none";
-    
     let dokumentasiInput = document.getElementById("dokumentasi");
     let dokumentasiList = document.getElementById("dokumentasiList");
-
+    let dokumentasiProduksiInput = document.getElementById("dokumentasiProduksi");
+    let dokumentasiProduksiList = document.getElementById("dokumentasiProduksiList");
     let selectedFiles = [];
     let dokumentasiLama = [];
+    let selectedFilesProduksi = [];
+    let dokumentasiProduksiLama = [];
     let dokumentasiLamaDihapus = [];
+    let dokumentasiProduksiLamaDihapus = [];
 
     function formatFileSize(bytes) {
         if (bytes < 1024) {
@@ -445,6 +448,267 @@ $(document).ready(function () {
         });
     }
 
+    // ==========================================
+    // RENDER DOKUMENTASI PRODUKSI
+    // ==========================================
+
+    function renderDokumentasiProduksi() {
+
+        if (!dokumentasiProduksiList) return;
+
+        dokumentasiProduksiList.innerHTML = "";
+
+        // ======================================
+        // DOKUMENTASI PRODUKSI LAMA
+        // ======================================
+
+        dokumentasiProduksiLama.forEach(function (src, index) {
+
+            // Lewati file lama yang sudah dipilih untuk dihapus
+            if (dokumentasiProduksiLamaDihapus.includes(index)) {
+                return;
+            }
+
+            if (!src || !src.startsWith("data:")) {
+                return;
+            }
+
+            const mimeMatch = src.match(/^data:([^;]+);base64,/);
+
+            if (!mimeMatch) {
+                return;
+            }
+
+            const mime = mimeMatch[1];
+
+            const item = document.createElement("div");
+            item.className = "dokumentasi-item";
+
+            const info = document.createElement("div");
+            info.className = "dokumentasi-info";
+
+            if (mime.startsWith("image/")) {
+
+                const img = document.createElement("img");
+
+                img.className =
+                    "dokumentasi-icon dokumentasi-preview";
+
+                img.src = src;
+
+                img.addEventListener("click", function () {
+
+                    previewGambar(
+                        src,
+                        "Dokumentasi Produksi " + (index + 1)
+                    );
+
+                });
+
+                info.appendChild(img);
+
+            } else if (mime === "application/pdf") {
+
+                const pdfIcon = document.createElement("div");
+
+                pdfIcon.className =
+                    "dokumentasi-file-icon dokumentasi-preview";
+
+                pdfIcon.innerHTML = "📄";
+                pdfIcon.title = "Klik untuk membuka PDF";
+
+                pdfIcon.addEventListener("click", function () {
+                    bukaPdfDokumentasi(src);
+                });
+
+                info.appendChild(pdfIcon);
+
+            } else {
+
+                const fileIcon = document.createElement("div");
+
+                fileIcon.className = "dokumentasi-file-icon";
+                fileIcon.innerHTML = "📎";
+
+                info.appendChild(fileIcon);
+            }
+
+            const detail = document.createElement("div");
+
+            const name = document.createElement("div");
+            name.className = "dokumentasi-name";
+            name.textContent =
+                "Dokumentasi Produksi " + (index + 1);
+
+            const size = document.createElement("div");
+            size.className = "dokumentasi-size";
+            size.textContent = "File lama";
+
+            detail.appendChild(name);
+            detail.appendChild(size);
+
+            info.appendChild(detail);
+            item.appendChild(info);
+
+            // ======================================
+            // TOMBOL HAPUS DOKUMENTASI PRODUKSI LAMA
+            // ======================================
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.className = "dokumentasi-delete";
+            deleteButton.innerHTML = "Hapus";
+
+            deleteButton.addEventListener("click", function () {
+
+                Swal.fire({
+                    title: "Hapus Dokumentasi Produksi?",
+                    text: "Dokumentasi Produksi ini akan dihapus setelah SP disimpan atau disubmit.",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "Ya, Hapus",
+                    cancelButtonText: "Batal"
+                }).then(function (result) {
+
+                    if (!result.isConfirmed) {
+                        return;
+                    }
+
+                    // Simpan index asli file yang akan dihapus
+                    if (!dokumentasiProduksiLamaDihapus.includes(index)) {
+                        dokumentasiProduksiLamaDihapus.push(index);
+                    }
+
+                    // Refresh tampilan
+                    renderDokumentasiProduksi();
+
+                });
+
+            });
+
+            item.appendChild(deleteButton);
+
+            dokumentasiProduksiList.appendChild(item);
+
+        });
+
+        // ======================================
+        // DOKUMENTASI PRODUKSI BARU
+        // ======================================
+
+        selectedFilesProduksi.forEach(function (file, index) {
+
+            const item = document.createElement("div");
+            item.className = "dokumentasi-item";
+
+            const info = document.createElement("div");
+            info.className = "dokumentasi-info";
+
+            if (file.type.startsWith("image/")) {
+
+                const img = document.createElement("img");
+
+                img.className =
+                    "dokumentasi-icon dokumentasi-preview";
+
+                img.src = URL.createObjectURL(file);
+
+                img.addEventListener("click", function () {
+
+                    previewGambar(
+                        img.src,
+                        file.name
+                    );
+
+                });
+
+                info.appendChild(img);
+
+            } else {
+
+                const pdfIcon = document.createElement("div");
+
+                pdfIcon.className =
+                    "dokumentasi-file-icon dokumentasi-preview";
+
+                pdfIcon.innerHTML = "📄";
+                pdfIcon.title = "Klik untuk membuka PDF";
+
+                pdfIcon.addEventListener("click", function () {
+
+                    const url = URL.createObjectURL(file);
+
+                    const pdfWindow = window.open(url, "_blank");
+
+                    if (!pdfWindow) {
+                        URL.revokeObjectURL(url);
+
+                        Swal.fire({
+                            icon: "warning",
+                            title: "Popup Diblokir",
+                            text: "Izinkan popup browser untuk membuka PDF."
+                        });
+
+                        return;
+                    }
+
+                    setTimeout(function () {
+                        URL.revokeObjectURL(url);
+                    }, 300000);
+
+                });
+
+                info.appendChild(pdfIcon);
+            }
+
+            // ==================================
+            // NAMA DAN UKURAN
+            // ==================================
+
+            const detail = document.createElement("div");
+
+            const name = document.createElement("div");
+            name.className = "dokumentasi-name";
+            name.textContent = file.name;
+
+            const size = document.createElement("div");
+            size.className = "dokumentasi-size";
+            size.textContent = formatFileSize(file.size);
+
+            detail.appendChild(name);
+            detail.appendChild(size);
+
+            info.appendChild(detail);
+
+            // ==================================
+            // TOMBOL HAPUS
+            // ==================================
+
+            const deleteButton = document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.className = "dokumentasi-delete";
+            deleteButton.innerHTML = "Hapus";
+
+            deleteButton.addEventListener("click", function () {
+
+                selectedFilesProduksi.splice(index, 1);
+
+                updateInputFilesProduksi();
+
+                renderDokumentasiProduksi();
+
+            });
+
+            item.appendChild(info);
+            item.appendChild(deleteButton);
+
+            dokumentasiProduksiList.appendChild(item);
+
+        });
+    }
+
 
     // =========================
     // UPDATE INPUT FILE
@@ -456,6 +720,15 @@ $(document).ready(function () {
         });
 
         dokumentasiInput.files = dataTransfer.files;
+    }
+
+    function updateInputFilesProduksi() {
+        const dataTransfer = new DataTransfer();
+        selectedFilesProduksi.forEach(function (file) {
+            dataTransfer.items.add(file);
+        });
+
+        dokumentasiProduksiInput.files = dataTransfer.files;
     }
 
     //#endregion
@@ -548,6 +821,122 @@ $(document).ready(function () {
 
                 updateInputFiles();
                 renderDokumentasi();
+
+            }
+        );
+    }
+
+    // ==========================================
+    // EVENT DOKUMENTASI PRODUKSI
+    // ==========================================
+
+    if (dokumentasiProduksiInput) {
+
+        const maxTotalSizeProduksi = 10 * 1024 * 1024;
+
+        const allowedTypesProduksi = [
+            "image/jpeg",
+            "image/png",
+            "image/gif",
+            "image/webp",
+            "application/pdf"
+        ];
+
+        dokumentasiProduksiInput.addEventListener(
+            "change",
+            function () {
+
+                const newFiles = Array.from(this.files);
+
+                const addedFiles = [];
+
+                // ==================================
+                // VALIDASI TIPE FILE
+                // ==================================
+
+                for (const file of newFiles) {
+
+                    if (!allowedTypesProduksi.includes(file.type)) {
+
+                        updateInputFilesProduksi();
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "File tidak valid",
+                            text: file.name +
+                                " bukan file yang diperbolehkan."
+                        });
+
+                        return;
+                    }
+                }
+
+                // ==================================
+                // CEK DUPLIKAT
+                // ==================================
+
+                newFiles.forEach(function (newFile) {
+
+                    const duplicate = selectedFilesProduksi.some(
+                        function (oldFile) {
+                            return oldFile.name.toLowerCase() ===
+                                newFile.name.toLowerCase();
+                        }
+                    );
+
+                    if (duplicate) {
+
+                        Swal.fire({
+                            icon: "warning",
+                            title: "File sudah ada",
+                            text: '"' + newFile.name +
+                                '" sudah ada di Dokumentasi Produksi.'
+                        });
+
+                        return;
+                    }
+
+                    selectedFilesProduksi.push(newFile);
+
+                    addedFiles.push(newFile);
+
+                });
+
+                // ==================================
+                // CEK TOTAL UKURAN 10 MB
+                // ==================================
+
+                const totalSize = selectedFilesProduksi.reduce(
+                    function (total, file) {
+                        return total + file.size;
+                    },
+                    0
+                );
+
+                if (totalSize > maxTotalSizeProduksi) {
+
+                    selectedFilesProduksi =
+                        selectedFilesProduksi.filter(function (file) {
+                            return !addedFiles.includes(file);
+                        });
+
+                    updateInputFilesProduksi();
+
+                    renderDokumentasiProduksi();
+
+                    Swal.fire({
+                        icon: "error",
+                        title: "Ukuran terlalu besar",
+                        text: "Total seluruh Dokumentasi Produksi " +
+                            "tidak boleh lebih dari 10 MB."
+                    });
+
+                    return;
+                }
+
+                updateInputFilesProduksi();
+
+                renderDokumentasiProduksi();
 
             }
         );
@@ -1021,6 +1410,12 @@ $(document).ready(function () {
             selectedFiles = [];
             updateInputFiles();
             renderDokumentasi();
+            // RESET DOKUMENTASI PRODUKSI
+            dokumentasiProduksiLama = [];
+            dokumentasiProduksiLamaDihapus = [];
+            selectedFilesProduksi = [];
+            updateInputFilesProduksi();
+            renderDokumentasiProduksi();
             mata_uang.value = "IDR";
             jenis_sp.selectedIndex = 1;
             lbl_sp.style.display = "none";
@@ -1059,6 +1454,20 @@ $(document).ready(function () {
         funcClearHeaderPesanan();
         funcClearInputBarang();
         list_view.clear().draw();
+
+        // RESET DOKUMENTASI
+        dokumentasiLama = [];
+        selectedFiles = [];
+
+        updateInputFiles();
+        renderDokumentasi();
+
+        // RESET DOKUMENTASI PRODUKSI
+        dokumentasiProduksiLama = [];
+        dokumentasiProduksiLamaDihapus = [];
+        selectedFilesProduksi = [];
+        updateInputFilesProduksi();
+        renderDokumentasiProduksi();
 
         $("#createSPModal").modal("show");
         createSPModalLabel.innerHTML = "Salin Surat Pesanan";
@@ -1180,6 +1589,13 @@ $(document).ready(function () {
         dokumentasiLamaDihapus = [];
         selectedFiles = [];
         updateInputFiles();
+        renderDokumentasi();
+        // RESET DOKUMENTASI PRODUKSI
+        dokumentasiProduksiLama = [];
+        selectedFilesProduksi = [];
+        dokumentasiProduksiLamaDihapus = [];
+        updateInputFilesProduksi();
+        renderDokumentasiProduksi();
         funcClearHeaderPesanan();
         funcClearInputBarang();
         list_view.clear().draw();
@@ -1197,110 +1613,12 @@ $(document).ready(function () {
         let no_spValue = $(this).data("nosp");
 
         $.ajax({
-            url: "SuratPesanan/Copy?no_sp=" + no_spValue,
+            url: "SuratPesanan/Copy?no_sp=" + encodeURIComponent(no_spValue),
             type: "GET",
             success: function (response) {
-                console.log(response);
-                console.log(response.length > 0);
+                console.log("DATA COPY HEADER:", response);
 
-                if (response.length > 0) {
-                    tgl_pesan.value = formatDate(response[0].Tgl_Pesan);
-                    jenis_sp.value = response[0].IDJnsSuratPesanan;
-                    no_spText.value = response[0].IDSuratPesanan;
-                    list_customer.value = response[0].IDCust;
-                    no_po.value = response[0].NO_PO;
-                    tgl_po.value = formatDate(response[0].Tgl_PO);
-                    no_pi.value = response[0].NO_PI;
-                    list_sales.value = response[0].IDSales;
-                    mata_uang.value = response[0].IDMataUang;
-                    jenis_bayar.value = response[0].IDPembayaran;
-                    syarat_bayar.value = response[0].SyaratBayar;
-                    keterangan.value = response[0].Ket;
-                    keteranganSKBDN.value = response[0].KetSKBDN;
-                    syaratPenyerahanSKBDN.value = response[0].SyaratPenyerahanSKBDN; //prettier-ignore
-                    // load dokumentasi lama
-                    dokumentasiLama = [];
-
-                    if (response[0].Dokumentasi) {
-                        dokumentasiLama = (
-                            response[0].Dokumentasi.match(
-                                /data:[^,]+;base64,[A-Za-z0-9+/=\r\n]+/g
-                            ) || []
-                        );
-                    }
-
-                    renderDokumentasi();
-                    if (response[0].JnsFakturPjk == "0") {
-                        faktur_pjkBiasa.value = response[0].JnsFakturPjk;
-                    } else {
-                        faktur_pjkSederhana.value = response[0].JnsFakturPjk;
-                    }
-
-                    $.ajax({
-                        url: "SuratPesanan/CopyDetails?no_sp=" + no_spValue,
-                        type: "GET",
-                        success: function (data) {
-                            console.log(data.data[0]);
-
-                            // Initialize arrayTabel
-                            var arrayTabel = [];
-
-                            // Iterate over data array using forEach and push formatted data to arrayTabel
-                            data.data.forEach(function (item) {
-                                arrayTabel.push([
-                                    item.namabarang,
-                                    item.IDBarang,
-                                    item.HargaSatuan,
-                                    item.Qty,
-                                    item.TerKirim,
-                                    item.Satuan,
-                                    formatDate(item.TglRencanaKirim),
-                                    item.Lunas,
-                                    item.PPN,
-                                    item.BERAT_KARUNG3,
-                                    item.INDEX_KARUNG,
-                                    item.HARGA_KARUNG,
-                                    item.BERAT_INNER3,
-                                    item.INDEX_INNER,
-                                    item.HARGA_INNER,
-                                    item.BERAT_LAMI3,
-                                    item.INDEX_LAMI,
-                                    item.HARGA_LAMI,
-                                    item.BERAT_OPP3 ?? ".00",
-                                    item.INDEX_OPP ?? ".00",
-                                    item.HARGA_OPP ?? ".00",
-                                    item.BERAT_KERTAS3,
-                                    item.INDEX_KERTAS,
-                                    item.HARGA_KERTAS,
-                                    item.HARGA_LAIN2,
-                                    item.BERAT_TOTAL3,
-                                    item.HARGA_TOTAL,
-                                    item.BERAT_KARUNG,
-                                    item.BERAT_INNER,
-                                    item.BERAT_LAMI,
-                                    item.BERAT_OPP ?? ".00",
-                                    item.BERAT_CONDUCTIVE,
-                                    item.BERAT_TOTAL,
-                                    item.IDJnsBarang,
-                                    item.IDPesanan,
-                                    item.Informasi,
-                                ]);
-                            });
-
-                            for (
-                                let index = 0;
-                                index < arrayTabel.length;
-                                index++
-                            ) {
-                                funcInsertRow(arrayTabel[index]);
-                            }
-                        },
-                        error: function (xhr, status, error) {
-                            var err = eval("(" + xhr.responseText + ")");
-                            alert(err.Message);
-                        },
-                    });
-                } else {
+                if (!Array.isArray(response) || response.length === 0) {
                     Swal.fire({
                         icon: "error",
                         title: "Kesalahan!",
@@ -1309,14 +1627,159 @@ $(document).ready(function () {
                     }).then(() => {
                         $("#createSPModal").modal("hide");
                     });
+                    return;
                 }
+
+                const headerTerbaru = response[0];
+
+                if (!headerTerbaru) {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Kesalahan!",
+                        text: "Data Surat Pesanan tidak ditemukan.",
+                    });
+                    return;
+                }
+                console.log("HEADER TERPILIH:", headerTerbaru);
+
+                const counterRev = Number(headerTerbaru.CounterRev || 0);
+
+                // ==========================================
+                // ISI HEADER
+                // ==========================================
+                tgl_pesan.value = formatDate(headerTerbaru.Tgl_Pesan);
+                jenis_sp.value = headerTerbaru.IDJnsSuratPesanan;
+                no_spText.value = headerTerbaru.IDSuratPesanan;
+                list_customer.value = headerTerbaru.IDCust;
+                no_po.value = headerTerbaru.NO_PO;
+                tgl_po.value = formatDate(headerTerbaru.Tgl_PO);
+                no_pi.value = headerTerbaru.NO_PI;
+                list_sales.value = headerTerbaru.IDSales;
+                mata_uang.value = headerTerbaru.IDMataUang;
+                jenis_bayar.value = headerTerbaru.IDPembayaran;
+                syarat_bayar.value = headerTerbaru.SyaratBayar;
+                keterangan.value = headerTerbaru.Ket;
+                keteranganSKBDN.value = headerTerbaru.KetSKBDN;
+                syaratPenyerahanSKBDN.value =
+                    headerTerbaru.SyaratPenyerahanSKBDN;
+
+                // ==========================================
+                // DOKUMENTASI LAMA
+                // ==========================================
+                dokumentasiLama = [];
+
+                if (headerTerbaru.Dokumentasi) {
+                    dokumentasiLama = (
+                        headerTerbaru.Dokumentasi.match(
+                            /data:[^,]+;base64,[A-Za-z0-9+/=\r\n]+/g
+                        ) || []
+                    );
+                }
+
+                renderDokumentasi();
+
+                // ==========================================
+                // DOKUMENTASI PRODUKSI
+                // ==========================================
+                dokumentasiProduksiLama = [];
+
+                if (headerTerbaru.DokumentasiProduksi) {
+                    dokumentasiProduksiLama = (
+                        headerTerbaru.DokumentasiProduksi.match(
+                            /data:[^,]+;base64,[A-Za-z0-9+\/=\r\n]+/g
+                        ) || []
+                    );
+                }
+
+                renderDokumentasiProduksi();
+
+                // ==========================================
+                // FAKTUR PAJAK
+                // ==========================================
+                if (headerTerbaru.JnsFakturPjk == "0") {
+                    faktur_pjkBiasa.value = headerTerbaru.JnsFakturPjk;
+                } else {
+                    faktur_pjkSederhana.value = headerTerbaru.JnsFakturPjk;
+                }
+
+                // ==========================================
+                // AMBIL DETAIL SESUAI COUNTER REV
+                // ==========================================
+                $.ajax({
+                    url:
+                        "SuratPesanan/CopyDetails?no_sp=" +
+                        encodeURIComponent(no_spValue) +
+                        "&counter_rev=" +
+                        counterRev,
+                    type: "GET",
+                    success: function (data) {
+                        console.log("DATA DETAIL:", data);
+
+                        var arrayTabel = [];
+
+                        data.data.forEach(function (item) {
+                            arrayTabel.push([
+                                item.namabarang,
+                                item.IDBarang,
+                                item.HargaSatuan,
+                                item.Qty,
+                                item.TerKirim,
+                                item.Satuan,
+                                formatDate(item.TglRencanaKirim),
+                                item.Lunas,
+                                item.PPN,
+                                item.BERAT_KARUNG3,
+                                item.INDEX_KARUNG,
+                                item.HARGA_KARUNG,
+                                item.BERAT_INNER3,
+                                item.INDEX_INNER,
+                                item.HARGA_INNER,
+                                item.BERAT_LAMI3,
+                                item.INDEX_LAMI,
+                                item.HARGA_LAMI,
+                                item.BERAT_OPP3 ?? ".00",
+                                item.INDEX_OPP ?? ".00",
+                                item.HARGA_OPP ?? ".00",
+                                item.BERAT_KERTAS3,
+                                item.INDEX_KERTAS,
+                                item.HARGA_KERTAS,
+                                item.HARGA_LAIN2,
+                                item.BERAT_TOTAL3,
+                                item.HARGA_TOTAL,
+                                item.BERAT_KARUNG,
+                                item.BERAT_INNER,
+                                item.BERAT_LAMI,
+                                item.BERAT_OPP ?? ".00",
+                                item.BERAT_CONDUCTIVE,
+                                item.BERAT_TOTAL,
+                                item.IDJnsBarang,
+                                item.IDPesanan,
+                                item.Informasi,
+                            ]);
+                        });
+
+                        for (let index = 0; index < arrayTabel.length; index++) {
+                            funcInsertRow(arrayTabel[index]);
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error("COPY DETAILS ERROR:", xhr.responseText);
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Kesalahan!",
+                            text: "Gagal mengambil detail Surat Pesanan.",
+                        });
+                    },
+                });
             },
             error: function (xhr) {
+                console.error("COPY HEADER ERROR:", xhr.responseText);
+
                 Swal.fire({
                     icon: "error",
                     title: "Kesalahan!",
-                    text: "Terjadi kesalahan.",
-                    showConfirmButton: true,
+                    text: "Terjadi kesalahan mengambil header Surat Pesanan.",
                 });
             },
         });
@@ -3328,6 +3791,49 @@ $(document).ready(function () {
 
         const isPenyesuaian = modePenyesuaian;
 
+        // ==========================================
+        // VALIDASI UKURAN DOKUMENTASI
+        // ==========================================
+
+        function validasiUkuranFile(input, nama) {
+
+            if (!input) {
+                return true;
+            }
+
+            const totalSize = Array.from(input.files).reduce(
+                (total, file) => total + file.size,
+                0
+            );
+
+            if (totalSize > 10 * 1024 * 1024) {
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Ukuran " + nama + " Terlalu Besar",
+                    text: "Total seluruh " + nama + " maksimal 10 MB."
+                });
+
+                return false;
+            }
+
+            return true;
+        }
+
+        if (!validasiUkuranFile(
+            dokumentasiInput,
+            "Dokumentasi"
+        )) {
+            return;
+        }
+
+        if (!validasiUkuranFile(
+            dokumentasiProduksiInput,
+            "Dokumentasi Produksi"
+        )) {
+            return;
+        }
+
         const formData = siapkanDataForm();
 
         formData.set("statusSP", String(statusSP));
@@ -3351,7 +3857,6 @@ $(document).ready(function () {
             // =====================================
             // KIRIM INDEX DOKUMENTASI YANG DIHAPUS
             // =====================================
-
             dokumentasiLamaDihapus.forEach(function (index) {
 
                 formData.append(
@@ -3361,11 +3866,19 @@ $(document).ready(function () {
 
             });
 
-        } else {
+            // =====================================
+            // KIRIM INDEX DOKUMENTASI PRODUKSI YANG DIHAPUS
+            // =====================================
+            dokumentasiProduksiLamaDihapus.forEach(function (index) {
+                formData.append(
+                    "dokumentasiProduksiLamaHapus[]",
+                    String(index)
+                );
+            });
 
+        } else {
             // SP BARU
             // BARU MENGGUNAKAN STORE
-
             url = form_suratPesanan.action;
 
             proses = Number(statusSP) === 2
@@ -3466,7 +3979,8 @@ $(document).ready(function () {
                     Swal.fire({
                         icon: "error",
                         title: "Gagal " + proses,
-                        text: xhr.responseJSON?.message ||
+                        text: xhr.responseJSON?.error ||
+                            xhr.responseJSON?.message ||
                             "Terjadi kesalahan saat memproses Surat Pesanan."
                     });
 

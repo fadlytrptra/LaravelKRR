@@ -521,6 +521,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('SuratPesananDirektur/upall', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'updateAll'])->name('SuratPesananDirektur.updateAll');
     Route::post('SuratPesananDirektur/batal', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'batal'])->name('SuratPesananDirektur.batal');
     Route::get('ListSPSudahAcc/dokumentasi/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'downloadDokumentasi'])->where('id', '.*')->name('ListSPSudahAcc.dokumentasi');
+    Route::post('ListSPSudahAcc/dokumentasi/{id}/zip', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'downloadDokumentasiDenganSP'])->where('id', '.*')->name('ListSPSudahAcc.dokumentasi.zip');
     Route::post('ListSPSudahAcc/exportExcel', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'exportExcel'])->name('ListSPSudahAcc.exportExcel');
     Route::post('/ListSPSudahAcc/BatalSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'batalSP'])->name('ListSPSudahAcc.batalSP');
     Route::get('/options/kategori/{kategoriUtama}', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController@getKategori');

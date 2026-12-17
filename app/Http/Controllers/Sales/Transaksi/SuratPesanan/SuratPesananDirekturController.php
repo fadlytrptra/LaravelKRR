@@ -77,15 +77,28 @@ class SuratPesananDirekturController extends Controller
                 $hasil = DB::connection('ConnSales')
                     ->table('T_HeaderPesanan')
                     ->whereIn('IDSuratPesanan', $chunk)
-                    ->pluck('Dokumentasi', 'IDSuratPesanan');
+                    ->orderByDesc('CounterRev')
+                    ->select([
+                        'IDSuratPesanan',
+                        'Dokumentasi',
+                        'DokumentasiProduksi'
+                    ])
+                    ->get()
+                    ->unique('IDSuratPesanan')
+                    ->keyBy('IDSuratPesanan');
 
                 $dokumentasi = $dokumentasi->merge($hasil);
             }
         }
 
         foreach ($data as $item) {
-            $item->Dokumentasi =
-                $dokumentasi[$item->IDSuratPesanan] ?? null;
+
+            $dokumen = $dokumentasi[$item->IDSuratPesanan] ?? null;
+
+            $item->Dokumentasi = $dokumen->Dokumentasi ?? null;
+
+            $item->DokumentasiProduksi =
+                $dokumen->DokumentasiProduksi ?? null;
         }
 
         // Data pendukung halaman
@@ -125,9 +138,51 @@ class SuratPesananDirekturController extends Controller
         //
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        //
+        if (strtolower($id) === 'revisi') {
+
+            $no_sp = trim((string) $request->query('no_sp', ''));
+
+            if ($no_sp === '') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Nomor SP tidak ditemukan.'
+                ], 422);
+            }
+
+            // Halaman ACC Direktur ini hanya menampilkan SP Ekspor.
+            $revisions = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->whereRaw("LTRIM(RTRIM(JenisSP)) = ?", ['E'])
+                ->select([
+                    'CounterRev',
+                    'StatusSP',
+                    'UserRevisi',
+                    'TglRevisi'
+                ])
+                ->orderBy('CounterRev')
+                ->get();
+
+            if ($revisions->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Riwayat revisi SP tidak ditemukan.'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'revisions' => $revisions,
+                'latestCounterRev' => (int) $revisions->max('CounterRev')
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Data tidak ditemukan.'
+        ], 404);
     }
 
     public function edit($id)
@@ -925,7 +980,11 @@ class SuratPesananDirekturController extends Controller
         // HEADER SP EKSPOR
         // =====================================================
 
-        $header = DB::connection('ConnSales')
+        // CounterRev dikirim dari dropdown hyperlink.
+        // Jika tidak dikirim, gunakan revisi Ekspor paling baru.
+        $counterRevRequest = $request->query('counterRev');
+
+        $headerQuery = DB::connection('ConnSales')
             ->table('T_HeaderPesanan as H')
             ->leftJoin(
                 'T_Customer as C',
@@ -940,11 +999,37 @@ class SuratPesananDirekturController extends Controller
                 'S.IDSales'
             )
             ->where('H.IDSuratPesanan', $idSuratPesanan)
-            ->whereNull('H.Deleted')
+            ->whereRaw("LTRIM(RTRIM(H.JenisSP)) = ?", ['E'])
+            ->whereNull('H.Deleted');
+
+        if ($counterRevRequest !== null && $counterRevRequest !== '') {
+
+            $counterRev = filter_var(
+                $counterRevRequest,
+                FILTER_VALIDATE_INT
+            );
+
+            if ($counterRev === false || $counterRev < 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Counter revisi tidak valid.'
+                ], 422);
+            }
+
+            $headerQuery->where('H.CounterRev', (int) $counterRev);
+
+        } else {
+
+            $headerQuery->orderByDesc('H.CounterRev');
+
+        }
+
+        $header = $headerQuery
             ->select([
                 'H.IDSuratPesanan',
                 'H.JenisSP',
                 'H.CounterRev',
+                'H.IDCust',
                 'H.NO_PI',
                 'H.NO_PO',
                 'H.Tgl_Pesan',
@@ -981,6 +1066,7 @@ class SuratPesananDirekturController extends Controller
         $details = DB::connection('ConnSales')
             ->table('T_DetailPesanan')
             ->where('IDSuratPesanan', $idSuratPesanan)
+            ->where('CounterRev', $header->CounterRev)
             ->select([
                 'Qty as JmlOrder',
                 'Satuan',
@@ -1123,9 +1209,10 @@ class SuratPesananDirekturController extends Controller
         ]);
     }
 
-    public function viewDokumentasi($id)
+    public function viewDokumentasi(Request $request, $id)
     {
         try {
+
             $id = trim((string) $id);
 
             if ($id === '') {
@@ -1135,67 +1222,131 @@ class SuratPesananDirekturController extends Controller
                 ], 400);
             }
 
-            // Ambil dokumentasi dari T_HeaderPesanan
-            $dokumentasi = DB::connection('ConnSales')
+            // Ambil dokumentasi dari CounterRev yang dipilih.
+            // Jika tidak ada parameter, gunakan versi Ekspor terbaru.
+            $counterRevRequest = $request->query('counterRev');
+
+            $headerQuery = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $id)
-                ->value('Dokumentasi');
+                ->whereRaw("LTRIM(RTRIM(JenisSP)) = ?", ['E'])
+                ->whereNull('Deleted');
 
-            if (empty($dokumentasi)) {
+            if ($counterRevRequest !== null && $counterRevRequest !== '') {
+
+                $counterRev = filter_var(
+                    $counterRevRequest,
+                    FILTER_VALIDATE_INT
+                );
+
+                if ($counterRev === false || $counterRev < 0) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Counter revisi tidak valid.'
+                    ], 422);
+                }
+
+                $headerQuery->where('CounterRev', (int) $counterRev);
+
+            } else {
+
+                $headerQuery->orderByDesc('CounterRev');
+
+            }
+
+            $header = $headerQuery
+                ->select([
+                    'CounterRev',
+                    'Dokumentasi',
+                    'DokumentasiProduksi'
+                ])
+                ->first();
+
+            if (!$header) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Dokumentasi tidak ditemukan.'
+                    'message' => 'Surat Pesanan tidak ditemukan.'
                 ], 404);
             }
 
-            // Pisahkan beberapa file Base64
-            $files = array_values(array_filter(
-                array_map('trim', explode(',', $dokumentasi))
-            ));
-
-            $result = [];
             $finfo = new \finfo(FILEINFO_MIME_TYPE);
 
-            foreach ($files as $base64) {
+            // Fungsi membaca dokumentasi
+            $bacaDokumentasi = function ($raw, $jenis) use ($finfo) {
 
-                $content = base64_decode($base64, true);
+                $result = [];
 
-                if ($content === false) {
-                    continue;
+                $files = $this->pecahDokumentasiBase64($raw);
+
+                foreach ($files as $index => $base64) {
+
+                    $base64 = preg_replace(
+                        '/\s+/',
+                        '',
+                        trim($base64)
+                    );
+
+                    $content = base64_decode($base64, true);
+
+                    if ($content === false) {
+                        continue;
+                    }
+
+                    $mime = $finfo->buffer($content);
+
+                    // Fallback deteksi PDF
+                    if (
+                        $mime !== 'application/pdf' &&
+                        substr(ltrim($content), 0, 5) === '%PDF-'
+                    ) {
+                        $mime = 'application/pdf';
+                    }
+
+                    if (!in_array($mime, [
+                        'application/pdf',
+                        'image/jpeg',
+                        'image/png',
+                        'image/gif',
+                        'image/webp'
+                    ], true)) {
+                        continue;
+                    }
+
+                    $result[] = [
+                        'nama' => $jenis . ' ' . ($index + 1),
+                        'mime' => $mime,
+                        'data' => 'data:' . $mime . ';base64,' .
+                            base64_encode($content)
+                    ];
                 }
 
-                $mime = $finfo->buffer($content);
+                return $result;
+            };
 
-                // Batasi jenis file yang boleh ditampilkan
-                if (!in_array($mime, [
-                    'application/pdf',
-                    'image/jpeg',
-                    'image/png',
-                    'image/gif',
-                    'image/webp'
-                ], true)) {
-                    continue;
-                }
+            // Dokumentasi Sales
+            $filesSales = $bacaDokumentasi(
+                $header->Dokumentasi,
+                'Dokumentasi Sales'
+            );
 
-                $result[] = [
-                    'nama' => 'Dokumentasi',
-                    'mime' => $mime,
-                    'data' => 'data:' . $mime . ';base64,' .
-                        base64_encode($content)
-                ];
-            }
-
-            if (empty($result)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Tidak ada dokumentasi valid.'
-                ], 404);
-            }
+            // Dokumentasi Produksi
+            $filesProduksi = $bacaDokumentasi(
+                $header->DokumentasiProduksi,
+                'Dokumentasi Produksi'
+            );
 
             return response()->json([
                 'success' => true,
                 'idSuratPesanan' => $id,
-                'files' => $result
+                'counterRev' => $header->CounterRev,
+                'filesSales' => $filesSales,
+                'filesProduksi' => $filesProduksi,
+
+                // Tetap sediakan files untuk kompatibilitas
+                'files' => array_merge(
+                    $filesSales,
+                    $filesProduksi
+                )
             ]);
 
         } catch (\Throwable $e) {
@@ -1223,11 +1374,21 @@ class SuratPesananDirekturController extends Controller
 
         $id = trim($request->idSuratPesanan);
 
-        // Ambil data SP
+        // ==========================================
+        // AMBIL DATA SP
+        // ==========================================
+
         $header = DB::connection('ConnSales')
             ->table('T_HeaderPesanan')
             ->where('IDSuratPesanan', $id)
-            ->select('IDSuratPesanan', 'Dokumentasi')
+            ->orderByDesc('CounterRev')
+            ->select([
+                'IDSuratPesanan',
+                'JenisSP',
+                'CounterRev',
+                'Dokumentasi',
+                'DokumentasiProduksi'
+            ])
             ->first();
 
         if (!$header) {
@@ -1237,7 +1398,10 @@ class SuratPesananDirekturController extends Controller
             ], 404);
         }
 
-        // Validasi PDF
+        // ==========================================
+        // VALIDASI PDF SURAT PESANAN
+        // ==========================================
+
         $pdfContent = file_get_contents(
             $request->file('spPdf')->getRealPath()
         );
@@ -1252,7 +1416,10 @@ class SuratPesananDirekturController extends Controller
             ], 422);
         }
 
-        // Nama file
+        // ==========================================
+        // NAMA FILE
+        // ==========================================
+
         $safeId = preg_replace(
             '/[^A-Za-z0-9_-]/',
             '_',
@@ -1265,7 +1432,10 @@ class SuratPesananDirekturController extends Controller
             'app/SPBundle_' . bin2hex(random_bytes(8)) . '.zip'
         );
 
-        // Buat ZIP
+        // ==========================================
+        // BUAT ZIP
+        // ==========================================
+
         $zip = new \ZipArchive();
 
         if (
@@ -1286,59 +1456,105 @@ class SuratPesananDirekturController extends Controller
             $pdfContent
         );
 
-        // Ambil dokumentasi
-        $files = array_values(
-            array_filter(
-                explode(',', $header->Dokumentasi ?? '')
-            )
-        );
-
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
 
-        $nomor = 1;
+        // ==========================================
+        // FUNGSI MEMASUKKAN DOKUMENTASI KE ZIP
+        // ==========================================
 
-        foreach ($files as $base64) {
+        $masukkanDokumentasi = function (
+            $raw,
+            $folder,
+            $prefix
+        ) use ($zip, $finfo) {
 
-            $base64 = preg_replace(
-                '/\s+/',
-                '',
-                trim($base64)
-            );
+            $files = $this->pecahDokumentasiBase64($raw);
 
-            $content = base64_decode($base64, true);
+            $nomor = 1;
 
-            if ($content === false) {
-                continue;
+            foreach ($files as $base64) {
+
+                $base64 = preg_replace(
+                    '/\s+/',
+                    '',
+                    trim($base64)
+                );
+
+                $content = base64_decode($base64, true);
+
+                if ($content === false) {
+                    continue;
+                }
+
+                $mime = $finfo->buffer($content);
+
+                $extension = match ($mime) {
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/gif' => 'gif',
+                    'image/webp' => 'webp',
+                    'application/pdf' => 'pdf',
+                    default => null
+                };
+
+                if (!$extension) {
+                    continue;
+                }
+
+                $filename = $folder .
+                    $prefix .
+                    str_pad($nomor, 2, '0', STR_PAD_LEFT) .
+                    '.' .
+                    $extension;
+
+                $zip->addFromString(
+                    $filename,
+                    $content
+                );
+
+                $nomor++;
             }
 
-            $mime = $finfo->buffer($content);
+            return $nomor - 1;
+        };
 
-            $extension = match ($mime) {
-                'image/jpeg' => 'jpg',
-                'image/png' => 'png',
-                'image/gif' => 'gif',
-                'image/webp' => 'webp',
-                'application/pdf' => 'pdf',
-                default => null
-            };
+        // ==========================================
+        // 1. DOKUMENTASI SALES
+        // ==========================================
 
-            if (!$extension) {
-                continue;
-            }
+        $isEkspor = strtoupper(
+            trim((string) $header->JenisSP)
+        ) === 'E';
 
-            $filename = 'Dokumentasi/Dokumentasi' .
-                str_pad($nomor, 2, '0', STR_PAD_LEFT) .
-                '.' . $extension;
+        $folderSales = $isEkspor
+            ? 'Dokumentasi/Sales/'
+            : 'Dokumentasi/';
 
-            $zip->addFromString(
-                $filename,
-                $content
-            );
+        $jumlahSales = $masukkanDokumentasi(
+            $header->Dokumentasi,
+            $folderSales,
+            'Dokumentasi'
+        );
 
-            $nomor++;
-        }
+        // ==========================================
+        // 2. DOKUMENTASI PRODUKSI
+        // ==========================================
+
+        $jumlahProduksi = $masukkanDokumentasi(
+            $header->DokumentasiProduksi,
+            'Dokumentasi/Produksi/',
+            'Dokumentasi_Produksi'
+        );
 
         $zip->close();
+
+        \Log::info('DOWNLOAD DOKUMENTASI DIREKTUR', [
+            'IDSuratPesanan' => $id,
+            'JenisSP' => $header->JenisSP,
+            'CounterRev' => $header->CounterRev,
+            'JumlahSales' => $jumlahSales,
+            'JumlahProduksi' => $jumlahProduksi
+        ]);
 
         return response()
             ->download(
@@ -1347,6 +1563,38 @@ class SuratPesananDirekturController extends Controller
                 ['Content-Type' => 'application/zip']
             )
             ->deleteFileAfterSend(true);
+    }
+
+    public function pecahDokumentasiBase64($raw): array
+    {
+        $raw = trim((string) $raw);
+
+        if ($raw === '') {
+            return [];
+        }
+
+        // Mendukung format Data URI
+        if (preg_match('/data:[^;]+;base64,/i', $raw)) {
+
+            preg_match_all(
+                '/data:[^;]+;base64,([A-Za-z0-9+\/=\r\n]+)/i',
+                $raw,
+                $matches
+            );
+
+            return array_values(
+                array_filter(
+                    array_map('trim', $matches[1] ?? [])
+                )
+            );
+        }
+
+        // Mendukung Base64 mentah yang dipisahkan koma
+        return array_values(
+            array_filter(
+                array_map('trim', explode(',', $raw))
+            )
+        );
     }
 
 

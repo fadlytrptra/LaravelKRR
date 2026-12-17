@@ -331,6 +331,14 @@ function openModalPrintSPEkspor(
         idSuratPesanan: String(idSuratPesanan)
     });
 
+    if (
+        options.counterRev !== undefined &&
+        options.counterRev !== null &&
+        options.counterRev !== ""
+    ) {
+        params.set("counterRev", String(options.counterRev));
+    }
+
     const url =
         `/SuratPesananDirektur/PrintSPEkspor?${params.toString()}`;
 
@@ -651,7 +659,7 @@ function openModalPrintSPEkspor(
             }
 
             if (typeof onReady === "function") {
-                onReady("#modalPrintSPEkspor");
+                onReady("#modalPrintSPEkspor", data);
             }
 
         })
@@ -967,7 +975,7 @@ window.openModalPrintSP = function (idSuratPesanan, onReady = null, onError = nu
                 onReady("#modalPrintSP");
             }
         },
-        
+
 
 
         error: function (xhr) {
@@ -1169,12 +1177,14 @@ $(document).ready(function () {
         );
     }
 
-    // =====================================================
-    // DETAIL SP
-    // =====================================================
+    // ======================================================
+// HYPERLINK NOMOR SP EKSPOR
+// ======================================================
 
-    
-    $(document).off("click", ".btn-view-dokumentasi").on("click", ".btn-view-dokumentasi", function (e) {
+$(document)
+    .off("click", ".btn-view-dokumentasi")
+    .on("click", ".btn-view-dokumentasi", function (e) {
+
         e.preventDefault();
 
         const button = $(this);
@@ -1191,84 +1201,213 @@ $(document).ready(function () {
 
         hapusPanelDokumentasi();
 
-        // Ambil dokumentasi
+        bersihkanHighlightRevisiDirekturEkspor();
+
+        // ==================================================
+        // AMBIL RIWAYAT REVISI
+        // ==================================================
+
         $.ajax({
-            url: "/SuratPesananDirektur/viewDokumentasi/" +
-                encodeURIComponent(idSuratPesanan),
+
+            url: "/SuratPesananDirektur/Revisi",
 
             type: "GET",
-            dataType: "json",
 
-            success: function (response) {
-
-                const files =
-                    response.success &&
-                    Array.isArray(response.files)
-                        ? response.files
-                        : [];
-
-                // Buka preview SP
-                window.openModalPrintSP(
-                    idSuratPesanan,
-
-                    function (modalSelector) {
-
-                        // Tampilkan dokumentasi jika tersedia
-                        if (files.length > 0) {
-                            renderDokumentasi(
-                                files,
-                                modalSelector
-                            );
-                        }
-
-                        button.data("loading", false);
-                    },
-
-                    function (error) {
-
-                        console.error("VIEW SP ERROR:", error);
-
-                        button.data("loading", false);
-                    }
-                );
+            data: {
+                no_sp: idSuratPesanan
             },
 
-            error: function (xhr) {
+            dataType: "json"
 
-                // Jika dokumentasi tidak ada,
-                // tetap buka preview SP
-                if (xhr.status === 404) {
+        }).done(function (response) {
 
-                    window.openModalPrintSP(
+            if (!response.success) {
+
+                throw new Error(
+                    response.message ||
+                    "Riwayat revisi SP tidak ditemukan."
+                );
+            }
+
+            const revisions = Array.isArray(response.revisions)
+                ? response.revisions
+                : [];
+
+            if (revisions.length === 0) {
+
+                throw new Error(
+                    "Riwayat revisi SP tidak ditemukan."
+                );
+            }
+
+            // ==================================================
+            // VERSI TERBARU
+            // ==================================================
+
+            const latestCounterRev = Number(
+                response.latestCounterRev
+            );
+
+            // Default selalu revisi terbaru ketika hyperlink dibuka.
+            const selectedRev = latestCounterRev;
+
+            // ==================================================
+            // ISI DROPDOWN
+            // ==================================================
+
+            isiDropdownRevisiDirekturEkspor(
+                revisions,
+                selectedRev,
+                idSuratPesanan
+            );
+
+            // ==================================================
+            // BUKA MODAL SP EKSPOR
+            // ==================================================
+
+            openModalPrintSPEkspor(
+
+                idSuratPesanan,
+
+                function (modalSelector, currentData) {
+
+                    // Highlight perbedaan revisi.
+                    terapkanHighlightRevisiDirekturEkspor(
                         idSuratPesanan,
-                        function () {
-                            button.data("loading", false);
-                        },
-                        function () {
-                            button.data("loading", false);
-                        }
+                        currentData,
+                        selectedRev
                     );
 
-                    return;
+                    // Dokumentasi mengikuti CounterRev terpilih.
+                    muatDokumentasiVersiDirekturEkspor(
+                        idSuratPesanan,
+                        selectedRev,
+                        modalSelector
+                    ).always(function () {
+
+                        button.data("loading", false);
+
+                    });
+
+                },
+
+                function (error) {
+
+                    console.error(
+                        "GAGAL MEMBUKA SP EKSPOR DIREKTUR:",
+                        error
+                    );
+
+                    button.data("loading", false);
+
+                },
+
+                {
+                    counterRev: selectedRev,
+                    showModal: true
                 }
 
-                console.error(
-                    "VIEW DOKUMENTASI DIREKTUR ERROR:",
-                    xhr.responseText
-                );
+            );
 
-                Swal.fire({
-                    icon: "error",
-                    title: "Gagal",
-                    text: xhr.responseJSON?.message ||
-                        "Gagal mengambil dokumentasi."
-                });
+        }).fail(function (xhr) {
 
-                button.data("loading", false);
-            }
+            console.error(
+                "GAGAL MENGAMBIL RIWAYAT REVISI DIREKTUR:",
+                xhr.responseText
+            );
+
+            Swal.fire({
+                icon: "error",
+                title: "Gagal Mengambil Revisi",
+                text: xhr.responseJSON?.message ||
+                    "Riwayat revisi SP tidak dapat dimuat."
+            });
+
+            button.data("loading", false);
+
         });
+
     });
 
+
+// ======================================================
+// GANTI VERSI MELALUI DROPDOWN
+// ======================================================
+
+$(document)
+    .off("change", "#selectCounterRevDirekturEkspor")
+    .on("change", "#selectCounterRevDirekturEkspor", function () {
+
+        const $select = $(this);
+
+        const idSuratPesanan = String(
+            $select.attr("data-id-sp") || ""
+        ).trim();
+
+        const counterRev = Number($select.val());
+
+        if (!idSuratPesanan || !Number.isInteger(counterRev)) {
+            return;
+        }
+
+        if ($select.data("loading")) {
+            return;
+        }
+
+        $select.data("loading", true);
+        $select.prop("disabled", true);
+
+        // Bersihkan highlight dan dokumentasi versi sebelumnya.
+        hapusPanelDokumentasi();
+        bersihkanHighlightRevisiDirekturEkspor();
+
+        openModalPrintSPEkspor(
+
+            idSuratPesanan,
+
+            function (modalSelector, currentData) {
+
+                // Bandingkan dengan revisi sebelumnya.
+                terapkanHighlightRevisiDirekturEkspor(
+                    idSuratPesanan,
+                    currentData,
+                    counterRev
+                );
+
+                // Muat dokumentasi versi yang dipilih.
+                muatDokumentasiVersiDirekturEkspor(
+                    idSuratPesanan,
+                    counterRev,
+                    modalSelector
+                ).always(function () {
+
+                    $select.data("loading", false);
+                    $select.prop("disabled", false);
+
+                });
+
+            },
+
+            function (error) {
+
+                console.error(
+                    "GAGAL MEMUAT VERSI SP EKSPOR:",
+                    error
+                );
+
+                $select.data("loading", false);
+                $select.prop("disabled", false);
+
+            },
+
+            {
+                counterRev: counterRev,
+                showModal: true
+            }
+
+        );
+
+    });
 
     $(document).on('click', '#btnClosePrintSP, #btnTutupPrintSP',function () {
         $('#modalPrintSP').modal('hide');
@@ -1296,96 +1435,1270 @@ $(document).ready(function () {
     );
 
 
-    function renderDokumentasi(files, modalSelector) {
+    function renderDokumentasi(
+        filesSales,
+        filesProduksi,
+        modalSelector
+    ) {
 
         const $modalBody = $(`${modalSelector} .modal-body`);
 
         // Bersihkan dokumentasi sebelumnya
         $modalBody.find(".view-dokumentasi-panel").remove();
 
-        if (!Array.isArray(files) || files.length === 0) {
+        filesSales = Array.isArray(filesSales)
+            ? filesSales
+            : [];
+
+        filesProduksi = Array.isArray(filesProduksi)
+            ? filesProduksi
+            : [];
+
+        if (
+            filesSales.length === 0 &&
+            filesProduksi.length === 0
+        ) {
             return;
         }
 
-        // Buat panel dokumentasi
+        // Panel utama
         const $panel = $("<div>", {
             class: "view-dokumentasi-panel"
         });
 
-        // Judul
         const $title = $("<div>", {
             class: "view-dokumentasi-title"
         }).text("Dokumentasi Surat Pesanan");
 
         $panel.append($title);
 
-        // Tampilkan seluruh file
-        files.forEach(function (file, index) {
+        // ==========================================
+        // FUNGSI RENDER PER KELOMPOK
+        // ==========================================
 
-            if (!file || !file.data || !file.mime) {
-                return;
-            }
+        function renderKelompokDokumentasi(judul, files) {
 
-            const mime = String(file.mime).toLowerCase();
+            const $group = $("<div>");
 
-            const $item = $("<div>", {
-                class: "view-dokumentasi-item"
+            $group.css({
+                marginTop: "20px",
+                padding: "15px",
+                background: "#ffffff",
+                border: "1px solid #dddddd",
+                borderRadius: "5px"
             });
 
-            // PDF
-            if (mime === "application/pdf") {
+            const $heading = $("<h5>", {
+                text: judul
+            });
 
-                const $iframe = $("<iframe>", {
-                    title: `Dokumentasi ${index + 1}`,
-                    loading: "lazy"
-                });
+            $heading.css({
+                fontWeight: "bold",
+                marginBottom: "15px"
+            });
 
-                $iframe.attr("src", file.data);
+            $group.append($heading);
 
-                $item.append($iframe);
+            if (files.length === 0) {
 
-            }
+                $group.append(
+                    $("<div>", {
+                        text: "Tidak ada " + judul + "."
+                    }).css({
+                        textAlign: "center",
+                        padding: "20px",
+                        color: "#777"
+                    })
+                );
 
-            // GAMBAR
-            else if (mime.startsWith("image/")) {
+                $panel.append($group);
 
-                const $image = $("<img>", {
-                    alt: `Dokumentasi ${index + 1}`,
-                    loading: "lazy"
-                });
-
-                $image.attr("src", file.data);
-
-                $item.append($image);
-
-            } else {
                 return;
             }
 
-            $panel.append($item);
-        });
+            files.forEach(function (file, index) {
 
-        // Pastikan ada file yang berhasil ditampilkan
-        if ($panel.find(".view-dokumentasi-item").length === 0) {
+                if (!file || !file.data || !file.mime) {
+                    return;
+                }
+
+                const mime = String(file.mime).toLowerCase();
+
+                const $item = $("<div>", {
+                    class: "view-dokumentasi-item"
+                });
+
+                $item.css({
+                    width: "100%",
+                    marginTop: "15px"
+                });
+
+                // ==================================
+                // PDF
+                // ==================================
+
+                if (mime === "application/pdf") {
+
+                    const $iframe = $("<iframe>", {
+                        title: file.nama || judul + " " + (index + 1),
+                        loading: "lazy"
+                    });
+
+                    $iframe.attr("src", file.data);
+
+                    $iframe.css({
+                        width: "100%",
+                        height: "650px",
+                        border: "1px solid #ddd",
+                        display: "block"
+                    });
+
+                    $item.append($iframe);
+
+                }
+
+                // ==================================
+                // GAMBAR
+                // ==================================
+
+                else if (mime.startsWith("image/")) {
+
+                    const $image = $("<img>", {
+                        alt: file.nama || judul + " " + (index + 1),
+                        loading: "lazy"
+                    });
+
+                    $image.attr("src", file.data);
+
+                    $image.css({
+                        display: "block",
+                        maxWidth: "100%",
+                        maxHeight: "650px",
+                        width: "auto",
+                        height: "auto",
+                        objectFit: "contain"
+                    });
+
+                    $item.append($image);
+
+                } else {
+                    return;
+                }
+
+                $group.append($item);
+            });
+
+            $panel.append($group);
+        }
+
+        // ==========================================
+        // DOKUMENTASI SALES
+        // ==========================================
+
+        renderKelompokDokumentasi(
+            "Dokumentasi Sales",
+            filesSales
+        );
+
+        // ==========================================
+        // DOKUMENTASI PRODUKSI
+        // ==========================================
+
+        renderKelompokDokumentasi(
+            "Dokumentasi Produksi",
+            filesProduksi
+        );
+
+        $modalBody.append($panel);
+
+        $modalBody.scrollTop(0);
+    }
+
+    // ======================================================
+    // REVISI SP EKSPOR DIREKTUR
+    // ======================================================
+
+    function escapeHtmlRevisiDirektur(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (char) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[char];
+        });
+    }
+
+
+    // ======================================================
+    // DROPDOWN REVISI
+    // ======================================================
+
+    function isiDropdownRevisiDirekturEkspor(
+        revisions,
+        selectedRev,
+        idSuratPesanan
+    ) {
+        const $select = $("#selectCounterRevDirekturEkspor");
+
+        if (!$select.length) {
+            console.error("Dropdown #selectCounterRevDirekturEkspor tidak ditemukan.");
             return;
         }
 
-        // Tambahkan di bawah template cetak SP
-        $modalBody.append($panel);
+        $select.empty();
 
-        // Scroll ke posisi paling atas
-        $modalBody.scrollTop(0);
+        revisions.forEach(function (item) {
+
+            const rev = Number(item.CounterRev);
+
+            const label = rev === 0
+                ? "Awal"
+                : "REV-" + String(rev).padStart(2, "0");
+
+            $select.append(
+                $("<option>", {
+                    value: String(rev),
+                    text: label
+                })
+            );
+        });
+
+        $select
+            .val(String(selectedRev))
+            .attr("data-id-sp", idSuratPesanan)
+            .prop("disabled", false);
+    }
+
+
+    // ======================================================
+    // NORMALISASI NILAI PERBANDINGAN
+    // ======================================================
+
+    function normalisasiNilaiRevisiDirektur(value, field) {
+
+        if (value === null || value === undefined) {
+            return "";
+        }
+
+        const numericFields = [
+            "JmlOrder",
+            "HargaSatuan"
+        ];
+
+        if (numericFields.includes(field)) {
+
+            const number = Number(
+                String(value).replace(/,/g, "").trim()
+            );
+
+            if (Number.isFinite(number)) {
+                return String(number);
+            }
+        }
+
+        const text = String(value)
+            .replace(/\s+/g, " ")
+            .trim();
+
+        if (field === "Tgl_Pesan") {
+            const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+
+            if (match) {
+                return match[1];
+            }
+        }
+
+        return text.toLowerCase();
+    }
+
+
+    function nilaiBerubahRevisiDirektur(
+        currentValue,
+        previousValue,
+        field
+    ) {
+        return normalisasiNilaiRevisiDirektur(
+            currentValue,
+            field
+        ) !== normalisasiNilaiRevisiDirektur(
+            previousValue,
+            field
+        );
+    }
+
+
+    // ======================================================
+    // PERBANDINGAN DETAIL
+    // ======================================================
+
+    function buatPerbandinganDetailDirekturEkspor(
+        currentRows,
+        previousRows,
+        keyFields,
+        compareFields
+    ) {
+
+        const previousMap = new Map();
+
+        function buatKey(item, index) {
+
+            const parts = keyFields.map(function (field) {
+                return String(item[field] ?? "")
+                    .trim()
+                    .toUpperCase();
+            });
+
+            const semuaKosong = parts.every(function (value) {
+                return value === "";
+            });
+
+            return semuaKosong
+                ? "__ROW_" + index
+                : parts.join("||");
+        }
+
+        // Kelompokkan detail revisi sebelumnya.
+        previousRows.forEach(function (item, index) {
+
+            const key = buatKey(item, index);
+
+            if (!previousMap.has(key)) {
+                previousMap.set(key, []);
+            }
+
+            previousMap.get(key).push(item);
+        });
+
+        // Bandingkan detail revisi sekarang.
+        const currentDiff = currentRows.map(function (item, index) {
+
+            const key = buatKey(item, index);
+            const group = previousMap.get(key);
+
+            const previousItem = group && group.length
+                ? group.shift()
+                : null;
+
+            if (!previousItem) {
+                return {
+                    item: item,
+                    status: "added",
+                    changedFields: []
+                };
+            }
+
+            const changedFields = compareFields.filter(function (field) {
+
+                return nilaiBerubahRevisiDirektur(
+                    item[field],
+                    previousItem[field],
+                    field
+                );
+            });
+
+            return {
+                item: item,
+                previousItem: previousItem,
+                status: changedFields.length > 0
+                    ? "changed"
+                    : "same",
+                changedFields: changedFields
+            };
+        });
+
+        // Detail yang tersisa pada revisi sebelumnya berarti dihapus.
+        const removedRows = [];
+
+        previousMap.forEach(function (items) {
+
+            items.forEach(function (item) {
+                removedRows.push(item);
+            });
+        });
+
+        return {
+            current: currentDiff,
+            removed: removedRows
+        };
+    }
+
+
+    // ======================================================
+    // STYLE HIGHLIGHT
+    // ======================================================
+
+    function pasangStyleRevisiDirekturEkspor() {
+
+        if (document.getElementById("revisiDirekturEksporStyle")) {
+            return;
+        }
+
+        $("head").append(`
+            <style id="revisiDirekturEksporStyle">
+
+                #modalPrintSPEkspor .sp-diff-changed {
+                    background-color: #ffee00 !important;
+                    box-shadow: inset 0 0 0 1px #ffffff !important;
+                }
+
+                #table_sp_ekspor_body tr.sp-diff-added td {
+                    background-color: #d4edda !important;
+                    box-shadow: inset 0 0 0 1px #28a745 !important;
+                }
+
+                #table_sp_ekspor_body tr.sp-diff-removed td {
+                    background-color: #f8d7da !important;
+                    color: #721c24 !important;
+                    text-decoration: line-through;
+                }
+
+            </style>
+        `);
+    }
+
+
+    // ======================================================
+    // BERSIHKAN HIGHLIGHT
+    // ======================================================
+
+    function bersihkanHighlightRevisiDirekturEkspor() {
+
+        $("#modalPrintSPEkspor")
+            .find(".sp-diff-changed, .sp-diff-added, .sp-diff-removed")
+            .removeClass(
+                "sp-diff-changed sp-diff-added sp-diff-removed"
+            )
+            .removeAttr("title");
+
+        $("#table_sp_ekspor_body")
+            .children("tr.sp-diff-removed")
+            .remove();
+    }
+
+
+    // ======================================================
+    // HIGHLIGHT HEADER
+    // ======================================================
+
+    function tandaiHeaderRevisiDirekturEkspor(
+        selector,
+        currentValue,
+        previousValue,
+        field
+    ) {
+
+        const $element = $(selector);
+
+        $element
+            .removeClass("sp-diff-changed")
+            .removeAttr("title");
+
+        if (
+            nilaiBerubahRevisiDirektur(
+                currentValue,
+                previousValue,
+                field
+            )
+        ) {
+
+            $element
+                .addClass("sp-diff-changed")
+                .attr(
+                    "title",
+                    "Nilai berubah dibandingkan revisi sebelumnya."
+                );
+        }
+    }
+
+
+    // ======================================================
+    // HIGHLIGHT DETAIL YANG DIHAPUS
+    // ======================================================
+
+    function buatRowDetailDihapusEkspor(item) {
+
+        const uraian = String(item.UraianPesanan || "")
+            .replace(/\r\n/g, "\n")
+            .split(" | ");
+
+        const satuan = item.Satuan === "LBR"
+            ? "PCS"
+            : (item.Satuan || "");
+
+        return `
+            <tr class="sp-diff-removed"
+                title="Detail ini terdapat pada revisi sebelumnya tetapi sudah dihapus.">
+
+                <td>
+                    ${escapeHtmlRevisiDirektur(uraian[5] || "-")}
+                </td>
+
+                <td>
+                    ${escapeHtmlRevisiDirektur(uraian[1] || "-")}
+                </td>
+
+                <td>
+                    ${escapeHtmlRevisiDirektur(uraian[3] || "-")}
+                    <br><br>
+                    ${escapeHtmlRevisiDirektur(uraian[2] || "-")}
+                </td>
+
+                <td style="text-align:center;">
+                    ${expFormatInteger(item.JmlOrder)}
+                    ${escapeHtmlRevisiDirektur(satuan)}
+                </td>
+
+                <td style="text-align:center;">
+                    ${escapeHtmlRevisiDirektur(item.KodeBarang || "")}
+                </td>
+
+                <td style="text-align:center;">
+                    ${Number(item.HargaSatuan || 0).toLocaleString("en-US", {
+                        minimumFractionDigits: 5,
+                        maximumFractionDigits: 5
+                    })}
+                </td>
+
+            </tr>
+        `;
+    }
+
+
+    // ======================================================
+    // TERAPKAN PERBANDINGAN REVISI EKSPOR
+    // ======================================================
+
+    function terapkanHighlightRevisiDirekturEkspor(
+        idSuratPesanan,
+        currentData,
+        counterRev
+    ) {
+
+        const rev = Number(counterRev || 0);
+
+        bersihkanHighlightRevisiDirekturEkspor();
+
+        if (rev <= 0) {
+            return;
+        }
+
+        pasangStyleRevisiDirekturEkspor();
+
+        // Ambil tepat satu revisi sebelumnya.
+        $.ajax({
+
+            url: "/SuratPesananDirektur/PrintSPEkspor",
+
+            type: "GET",
+
+            data: {
+                idSuratPesanan: idSuratPesanan,
+                counterRev: rev - 1
+            },
+
+            dataType: "json"
+
+        }).done(function (previousData) {
+
+            if (
+                !previousData ||
+                !previousData.success ||
+                !previousData.header
+            ) {
+
+                console.warn(
+                    "Data revisi Ekspor sebelumnya tidak ditemukan."
+                );
+
+                return;
+            }
+
+            const currentHeader = currentData.header;
+            const previousHeader = previousData.header;
+
+            const currentDetails = currentData.details || [];
+            const previousDetails = previousData.details || [];
+
+            // ==================================================
+            // PERBANDINGAN HEADER
+            // ==================================================
+
+            const headerFields = [
+
+                ["#exp_no_piKolom", "NO_PI"],
+
+                ["#exp_no_poKolom", "NO_PO"],
+
+                ["#exp_tgl_pesanKolom", "Tgl_Pesan"],
+
+                ["#exp_nama_customerKolom", "NamaCust"],
+
+                ["#exp_alamat_kantorKolom", "Alamat"],
+
+                ["#exp_nama_penerimaOrderKolom", "NamaSales"]
+
+            ];
+
+            headerFields.forEach(function (field) {
+
+                tandaiHeaderRevisiDirekturEkspor(
+                    field[0],
+                    currentHeader[field[1]],
+                    previousHeader[field[1]],
+                    field[1]
+                );
+            });
+
+
+            // ==================================================
+            // PERBANDINGAN REMARKS
+            // ==================================================
+
+            function pecahRemarks(value) {
+
+                return String(value || "")
+                    .replace(/\r\n/g, "\n")
+                    .split(" | ");
+            }
+
+            const currentKet = pecahRemarks(currentHeader.Ket);
+            const previousKet = pecahRemarks(previousHeader.Ket);
+
+            const remarksFields = [
+
+                ["#exp_remarks_quantityKolom", 2],
+
+                ["#exp_remarks_packingKolom", 3],
+
+                ["#exp_remarks_priceKolom", 4],
+
+                ["#exp_destination_portKolom", 5],
+
+                ["#exp_destination_kolom", 5]
+
+            ];
+
+            remarksFields.forEach(function (field) {
+
+                tandaiHeaderRevisiDirekturEkspor(
+                    field[0],
+                    currentKet[field[1]] || "",
+                    previousKet[field[1]] || "",
+                    "Ket"
+                );
+            });
+
+
+            // ==================================================
+            // PERBANDINGAN CARGO READY
+            // ==================================================
+
+            function ambilCargoReady(details) {
+
+                const item = details.length
+                    ? details[details.length - 1]
+                    : null;
+
+                const uraian = String(item?.UraianPesanan || "")
+                    .replace(/\r\n/g, "\n")
+                    .split(" | ");
+
+                return uraian[4] || "";
+            }
+
+            tandaiHeaderRevisiDirekturEkspor(
+                "#exp_cargo_readyKolom",
+                ambilCargoReady(currentDetails),
+                ambilCargoReady(previousDetails),
+                "UraianPesanan"
+            );
+
+
+            // ==================================================
+            // PERBANDINGAN DETAIL
+            // ==================================================
+
+            const comparison = buatPerbandinganDetailDirekturEkspor(
+
+                currentDetails,
+
+                previousDetails,
+
+                ["KodeBarang", "IDJnsBrg"],
+
+                [
+                    "UraianPesanan",
+                    "JmlOrder",
+                    "Satuan",
+                    "HargaSatuan",
+                    "KodeBarang",
+                    "IDJnsBrg"
+                ]
+
+            );
+
+            const $tbody = $("#table_sp_ekspor_body");
+
+            // Ambil hanya baris detail, tidak termasuk Grand Total.
+            const $rows = $tbody
+                .children("tr")
+                .not(".sp-diff-removed")
+                .slice(0, currentDetails.length);
+
+
+            comparison.current.forEach(function (diff, index) {
+
+                const $row = $rows.eq(index);
+
+                if (!$row.length) {
+                    return;
+                }
+
+                // Detail baru.
+                if (diff.status === "added") {
+
+                    $row
+                        .addClass("sp-diff-added")
+                        .attr(
+                            "title",
+                            "Detail ini ditambahkan pada revisi ini."
+                        );
+
+                    return;
+                }
+
+                if (diff.status !== "changed") {
+                    return;
+                }
+
+                const changed = diff.changedFields;
+
+                // Deskripsi, jenis barang, dan spesifikasi.
+                if (
+                    changed.includes("UraianPesanan") ||
+                    changed.includes("IDJnsBrg")
+                ) {
+
+                    $row.children("td").eq(0)
+                        .addClass("sp-diff-changed");
+
+                    $row.children("td").eq(1)
+                        .addClass("sp-diff-changed");
+
+                    $row.children("td").eq(2)
+                        .addClass("sp-diff-changed");
+                }
+
+                // Quantity dan satuan.
+                if (
+                    changed.includes("JmlOrder") ||
+                    changed.includes("Satuan")
+                ) {
+
+                    $row.children("td").eq(3)
+                        .addClass("sp-diff-changed");
+                }
+
+                // Kode barang.
+                if (changed.includes("KodeBarang")) {
+
+                    $row.children("td").eq(4)
+                        .addClass("sp-diff-changed");
+                }
+
+                // Harga satuan.
+                if (changed.includes("HargaSatuan")) {
+
+                    $row.children("td").eq(5)
+                        .addClass("sp-diff-changed");
+                }
+
+            });
+
+
+            // ==================================================
+            // TAMPILKAN DETAIL YANG DIHAPUS
+            // ==================================================
+
+            if (comparison.removed.length > 0) {
+
+                let removedHtml = "";
+
+                comparison.removed.forEach(function (item) {
+
+                    removedHtml += buatRowDetailDihapusEkspor(item);
+
+                });
+
+                // Baris yang dihapus diletakkan sebelum Grand Total.
+                const $grandTotal = $tbody.children("tr").filter(function () {
+
+                    return $(this).text()
+                        .toLowerCase()
+                        .includes("grand total");
+
+                }).first();
+
+                if ($grandTotal.length) {
+                    $grandTotal.before(removedHtml);
+                } else {
+                    $tbody.append(removedHtml);
+                }
+            }
+
+        }).fail(function (xhr) {
+
+            console.error(
+                "GAGAL MEMBANDINGKAN REVISI EKSPOR DIREKTUR:",
+                xhr.responseText
+            );
+
+        });
+    }
+
+
+    // ======================================================
+    // MUAT DOKUMENTASI BERDASARKAN COUNTER REV
+    // ======================================================
+
+    function muatDokumentasiVersiDirekturEkspor(
+        idSuratPesanan,
+        counterRev,
+        modalSelector
+    ) {
+
+        return $.ajax({
+
+            url: "/SuratPesananDirektur/viewDokumentasi/" +
+                encodeURIComponent(idSuratPesanan),
+
+            type: "GET",
+
+            data: {
+                counterRev: counterRev
+            },
+
+            dataType: "json"
+
+        }).done(function (response) {
+
+            if (!response.success) {
+
+                console.error(
+                    "DOKUMENTASI REVISI GAGAL:",
+                    response.message
+                );
+
+                renderDokumentasi([], [], modalSelector);
+
+                return;
+            }
+
+            const filesSales = Array.isArray(response.filesSales)
+                ? response.filesSales
+                : [];
+
+            const filesProduksi = Array.isArray(response.filesProduksi)
+                ? response.filesProduksi
+                : [];
+
+            renderDokumentasi(
+                filesSales,
+                filesProduksi,
+                modalSelector
+            );
+
+        }).fail(function (xhr) {
+
+            console.error(
+                "DOKUMENTASI REVISI DIREKTUR ERROR:",
+                xhr.responseText
+            );
+
+        });
+    }
+
+    // ======================================================
+    // BUAT PDF SURAT PESANAN LOKAL DAN EKSPOR
+    // ======================================================
+
+    async function buatPdfCetakSP(modalSelector) {
+
+        if (typeof html2canvas !== "function") {
+            throw new Error("Library html2canvas belum dimuat.");
+        }
+
+        if (!window.jspdf?.jsPDF) {
+            throw new Error("Library jsPDF belum dimuat.");
+        }
+
+        const isExport = modalSelector === "#modalPrintSPEkspor";
+
+        const modalId = modalSelector.replace("#", "");
+
+        const previewId = isExport
+            ? "contoh_printDivEkspor"
+            : "contoh_printDiv";
+
+        const originalPreview = document.querySelector(
+            `${modalSelector} #${previewId}`
+        );
+
+        if (!originalPreview) {
+            throw new Error("Template Surat Pesanan tidak ditemukan.");
+        }
+
+        // ==========================================
+        // UKURAN TEMPLATE
+        // ==========================================
+
+        const mainContainer = originalPreview.querySelector(
+            isExport
+                ? ".exp-cetak-sppdf-container"
+                : ".cetak-sppdf-container"
+        );
+
+        if (!mainContainer) {
+            throw new Error("Container cetak SP tidak ditemukan.");
+        }
+
+        const styleWidth = parseFloat(
+            getComputedStyle(mainContainer).width
+        );
+
+        const documentWidth = Math.max(
+            styleWidth || 0,
+            isExport ? 900 : 1000
+        );
+
+        if (document.fonts?.ready) {
+            await document.fonts.ready;
+        }
+
+        // ==========================================
+        // BUAT STAGING
+        // ==========================================
+
+        const staging = document.createElement("div");
+
+        staging.id = "sp-pdf-staging";
+
+        staging.style.cssText = `
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: ${documentWidth}px !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            z-index: -9999 !important;
+            background: white !important;
+        `;
+
+        const scope = document.createElement("div");
+
+        scope.id = modalId;
+
+        scope.style.cssText = `
+            position: relative !important;
+            width: ${documentWidth}px !important;
+            min-width: ${documentWidth}px !important;
+            max-width: ${documentWidth}px !important;
+            height: auto !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: white !important;
+        `;
+
+        const clone = originalPreview.cloneNode(true);
+
+        clone.style.removeProperty("transform");
+        clone.style.removeProperty("transform-origin");
+        clone.style.removeProperty("margin-bottom");
+
+        clone.style.setProperty("display", "block", "important");
+        clone.style.setProperty("width", `${documentWidth}px`, "important");
+        clone.style.setProperty("min-width", `${documentWidth}px`, "important");
+        clone.style.setProperty("max-width", `${documentWidth}px`, "important");
+        clone.style.setProperty("height", "auto", "important");
+        clone.style.setProperty("margin", "0", "important");
+        clone.style.setProperty("padding", "0", "important");
+        clone.style.setProperty("overflow", "visible", "important");
+
+        // ==========================================
+        // SALIN NILAI INPUT
+        // ==========================================
+
+        const sourceInputs = originalPreview.querySelectorAll(
+            "input, textarea, select"
+        );
+
+        const targetInputs = clone.querySelectorAll(
+            "input, textarea, select"
+        );
+
+        sourceInputs.forEach((source, index) => {
+
+            const target = targetInputs[index];
+
+            if (!target) return;
+
+            if (
+                source.type === "checkbox" ||
+                source.type === "radio"
+            ) {
+                target.checked = source.checked;
+
+            } else if (source.tagName === "SELECT") {
+
+                target.value = source.value;
+
+            } else {
+
+                target.value = source.value;
+                target.setAttribute("value", source.value);
+
+                if (source.tagName === "TEXTAREA") {
+                    target.textContent = source.value;
+                }
+            }
+        });
+
+        // ==========================================
+        // SALIN GAMBAR TANDA TANGAN
+        // ==========================================
+
+        const sourceImages = originalPreview.querySelectorAll("img");
+        const targetImages = clone.querySelectorAll("img");
+
+        sourceImages.forEach((source, index) => {
+
+            if (targetImages[index] && source.src) {
+                targetImages[index].src = source.src;
+            }
+        });
+
+        scope.appendChild(clone);
+        staging.appendChild(scope);
+        document.body.appendChild(staging);
+
+        try {
+
+            // Tunggu seluruh gambar selesai dimuat
+            await Promise.all(
+                Array.from(clone.querySelectorAll("img")).map(img => {
+
+                    if (img.decode) {
+                        return img.decode().catch(() => {});
+                    }
+
+                    return Promise.resolve();
+                })
+            );
+
+            await new Promise(resolve => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(resolve);
+                });
+            });
+
+            // ==========================================
+            // UKUR DIMENSI TEMPLATE
+            // ==========================================
+
+            const captureWidth = Math.ceil(
+                Math.max(
+                    documentWidth,
+                    clone.scrollWidth,
+                    clone.offsetWidth,
+                    mainContainer.scrollWidth
+                )
+            );
+
+            const captureHeight = Math.ceil(
+                Math.max(
+                    clone.scrollHeight,
+                    clone.offsetHeight
+                )
+            );
+
+            if (!captureWidth || !captureHeight) {
+                throw new Error("Ukuran template tidak valid.");
+            }
+
+            // ==========================================
+            // RENDER HTML2CANVAS
+            // ==========================================
+
+            const canvas = await html2canvas(clone, {
+
+                scale: 2,
+
+                width: captureWidth,
+                height: captureHeight,
+
+                x: 0,
+                y: 0,
+
+                windowWidth: Math.max(
+                    1400,
+                    captureWidth + 100
+                ),
+
+                windowHeight: Math.max(
+                    captureHeight + 100,
+                    window.innerHeight
+                ),
+
+                scrollX: 0,
+                scrollY: 0,
+
+                useCORS: true,
+                allowTaint: false,
+
+                backgroundColor: "#ffffff",
+                logging: true,
+
+                onclone: function (clonedDocument) {
+
+                    const clonedStaging =
+                        clonedDocument.getElementById(
+                            "sp-pdf-staging"
+                        );
+
+                    if (clonedStaging) {
+
+                        clonedStaging.style.setProperty(
+                            "opacity",
+                            "1",
+                            "important"
+                        );
+
+                        clonedStaging.style.setProperty(
+                            "visibility",
+                            "visible",
+                            "important"
+                        );
+
+                        clonedStaging.style.setProperty(
+                            "left",
+                            "0px",
+                            "important"
+                        );
+
+                        clonedStaging.style.setProperty(
+                            "top",
+                            "0px",
+                            "important"
+                        );
+
+                        clonedStaging.style.setProperty(
+                            "z-index",
+                            "999999",
+                            "important"
+                        );
+                    }
+
+                    const clonedPreview =
+                        clonedDocument.querySelector(
+                            `#sp-pdf-staging #${previewId}`
+                        );
+
+                    if (clonedPreview) {
+
+                        clonedPreview.style.setProperty(
+                            "transform",
+                            "none",
+                            "important"
+                        );
+
+                        clonedPreview.style.setProperty(
+                            "width",
+                            `${documentWidth}px`,
+                            "important"
+                        );
+                    }
+                }
+            });
+
+            if (!canvas || !canvas.width || !canvas.height) {
+                throw new Error(
+                    "Canvas Surat Pesanan gagal dibuat."
+                );
+            }
+
+            // ==========================================
+            // BUAT PDF A4
+            // ==========================================
+
+            const { jsPDF } = window.jspdf;
+
+            const pdf = new jsPDF({
+                orientation: "portrait",
+                unit: "mm",
+                format: "a4",
+                compress: true
+            });
+
+            const pageWidth = 210;
+            const pageHeight = 297;
+            const margin = 8;
+
+            const availableWidth = pageWidth - (margin * 2);
+            const availableHeight = pageHeight - (margin * 2);
+
+            const ratio = Math.min(
+                availableWidth / canvas.width,
+                availableHeight / canvas.height
+            );
+
+            const pdfWidth = canvas.width * ratio;
+            const pdfHeight = canvas.height * ratio;
+
+            const x = (pageWidth - pdfWidth) / 2;
+            const y = margin;
+
+            const imageData = canvas.toDataURL(
+                "image/jpeg",
+                0.98
+            );
+
+            pdf.addImage(
+                imageData,
+                "JPEG",
+                x,
+                y,
+                pdfWidth,
+                pdfHeight,
+                undefined,
+                "FAST"
+            );
+
+            console.log("PDF SURAT PESANAN BERHASIL DIBUAT:", {
+                jenis: isExport ? "Ekspor" : "Lokal",
+                width: pdfWidth,
+                height: pdfHeight
+            });
+
+            return pdf.output("blob");
+
+        } finally {
+
+            // Hapus staging setelah PDF selesai
+            staging.remove();
+        }
     }
 
     $(document).off("click", ".btn-download-sp-dokumentasi");
 
-    $(document).on(
-        "click",
-        ".btn-download-sp-dokumentasi",
-        function (e) {
-
-            e.preventDefault();
-
+    $(document).on("click", ".btn-download-sp-dokumentasi", function (e) {
+        e.preventDefault();
             const button = $(this);
 
             const idSuratPesanan = String(

@@ -38,7 +38,8 @@
         box-sizing: border-box;
     }
 
-    .dokumentasi-row #dokumentasi {
+    .dokumentasi-row #dokumentasi,
+    .dokumentasi-row #dokumentasiProduksi {
         display: block !important;
         width: 300px !important;
         min-width: 300px !important;
@@ -273,7 +274,8 @@
             width: 100% !important;
             margin-top: 20px !important;
         }
-        .dokumentasi-row #dokumentasi {
+        .dokumentasi-row #dokumentasi,
+        .dokumentasi-row #dokumentasiProduksi {
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
@@ -298,6 +300,114 @@
 
         .dokumentasi-name {
             max-width: none;
+        }
+    }
+
+    /* ==========================================
+    DOKUMENTASI SALES DAN PRODUKSI
+    ========================================== */
+
+    .dokumentasi-row {
+        display: flex !important;
+        align-items: flex-start !important;
+
+        /* Lebarkan ke area kolom label */
+        margin-left: -160px !important;
+        width: calc(100% + 160px) !important;
+
+        margin-top: 35px !important;
+
+        gap: 0 !important;
+        position: relative;
+        box-sizing: border-box;
+    }
+
+    /* Jarak antara dokumentasi Sales dan Produksi */
+    .dokumentasi-row + .dokumentasi-row {
+        margin-top: 15px !important;
+    }
+
+    /* LABEL */
+    .dokumentasi-row > label {
+        display: block !important;
+
+        flex: 0 0 160px !important;
+        width: 160px !important;
+        min-width: 160px !important;
+
+        margin: 0 !important;
+        padding: 7px 10px 0 0 !important;
+
+        font-size: 14px;
+        font-weight: normal;
+        line-height: 20px;
+        color: #333;
+    }
+
+    /* AREA INPUT */
+    .dokumentasi-field {
+        flex: 0 0 300px !important;
+        width: 300px !important;
+        min-width: 300px !important;
+        max-width: 300px !important;
+        overflow: visible !important;
+    }
+
+    /* INPUT FILE */
+    .dokumentasi-field input[type="file"] {
+        display: block !important;
+
+        width: 280px !important;
+        min-width: 280px !important;
+        max-width: 280px !important;
+
+        height: 35px !important;
+        margin: 0 !important;
+
+        box-sizing: border-box;
+    }
+
+    /* KETERANGAN UKURAN FILE */
+    .dokumentasi-field > small {
+        display: block;
+        width: 280px;
+        margin-top: 5px;
+        margin-bottom: 0;
+
+        font-size: 12px;
+        line-height: 16px;
+        color: #6c757d;
+    }
+
+    /* RESPONSIVE HP */
+    @media (max-width: 650px) {
+
+        .dokumentasi-row {
+            flex-direction: column !important;
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-top: 20px !important;
+            gap: 5px !important;
+        }
+
+        .dokumentasi-row > label {
+            flex: none !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            padding: 0 !important;
+        }
+
+        .dokumentasi-field {
+            flex: none !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+        }
+
+        .dokumentasi-field input[type="file"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
         }
     }
 </style>
@@ -675,7 +785,6 @@
                             <span class="permohonan-s-p-text04">Tgl. PO</span>
                             <span class="permohonan-s-p-text05">No. PI</span>
                             <span class="permohonan-s-p-text13">Keterangan SKBDN</span>
-                            <span class="permohonan-s-p-text13">Dokumentasi</span>
                         </div>
                         <div class="permohonan-s-p-container03">
                             <div class="permohonan-s-p-container04"> <input type="date" id="tgl_pesan"
@@ -724,13 +833,67 @@
                                 <textarea class="input" name="keteranganSKBDN" id="keteranganSKBDN" cols="60" rows="3"
                                     placeholder="Keterangan SKBDN"></textarea>
                             </div>
-                            <!-- DOKUMENTASI -->
+                            <!-- DOKUMENTASI SALES -->
                             <div class="permohonan-s-p-container16 dokumentasi-row">
-                                <input type="file" id="dokumentasi" name="dokumentasi[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="form-control">
-                                <small class="text-muted">
-                                    Maksimal total 10 MB.
-                                </small>
-                                <div id="dokumentasiList" class="dokumentasi-list"></div>
+
+                                <label for="dokumentasi">
+                                    Dokumentasi Sales
+                                </label>
+
+                                <div class="dokumentasi-field">
+
+                                    <input
+                                        type="file"
+                                        id="dokumentasi"
+                                        name="dokumentasi[]"
+                                        multiple
+                                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                                        class="form-control"
+                                    >
+
+                                    <small class="text-muted">
+                                        Maksimal total 10 MB.
+                                    </small>
+
+                                    <div
+                                        id="dokumentasiList"
+                                        class="dokumentasi-list">
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- DOKUMENTASI PRODUKSI -->
+                            <div class="permohonan-s-p-container16 dokumentasi-row">
+
+                                <label for="dokumentasiProduksi">
+                                    Dokumentasi Untuk Produksi
+                                </label>
+
+                                <div class="dokumentasi-field">
+
+                                    <input
+                                        type="file"
+                                        id="dokumentasiProduksi"
+                                        name="dokumentasiProduksi[]"
+                                        multiple
+                                        accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                                        class="form-control"
+                                    >
+
+                                    <small class="text-muted">
+                                        Maksimal total 10 MB.
+                                    </small>
+
+                                    <div
+                                        id="dokumentasiProduksiList"
+                                        class="dokumentasi-list">
+                                    </div>
+
+                                </div>
+
                             </div>
                         </div>
                         <div class="permohonan-s-p-container10"> <span class="permohonan-s-p-text06">Sales</span>

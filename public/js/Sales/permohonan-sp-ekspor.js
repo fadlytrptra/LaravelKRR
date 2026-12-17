@@ -61,6 +61,9 @@ let form_suratPesanan = document.getElementById("form_suratPesanan");
 let dokumentasiInput = document.getElementById("dokumentasi");
 let dokumentasiList = document.getElementById("dokumentasiList");
 
+let dokumentasiProduksiInput = document.getElementById("dokumentasiProduksi");
+let dokumentasiProduksiList = document.getElementById("dokumentasiProduksiList");
+
 let save_button = document.getElementById("save_button");
 let aksiSimpanInput = document.getElementById("aksi_simpan");
 //#endregion
@@ -93,7 +96,8 @@ nomor_urutCetak.value = 1;
 
 //#endregion
 
-//#region Dokumentasi
+//#region Dokumentasi Sales dan Produksi
+
 const MAX_DOKUMENTASI_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_DOKUMENTASI_TYPES = [
@@ -101,236 +105,242 @@ const ALLOWED_DOKUMENTASI_TYPES = [
     "image/png",
     "image/gif",
     "image/webp",
-    "application/pdf",
+    "application/pdf"
 ];
 
-let selectedDokumentasiFiles = [];
+function setupDokumentasi(input, list, namaDokumentasi) {
 
-function getTotalDokumentasiSize() {
-    return selectedDokumentasiFiles.reduce(
-        (total, file) => total + file.size,
-        0
-    );
-}
+    let selectedFiles = [];
 
-function formatDokumentasiSize(bytes) {
-    if (bytes < 1024) {
-        return bytes + " B";
-    }
+    function updateInput() {
 
-    if (bytes < 1024 * 1024) {
-        return (
-            (bytes / 1024).toFixed(2) +
-            " KB"
-        );
-    }
+        const dataTransfer = new DataTransfer();
 
-    return (
-        (bytes / 1024 / 1024).toFixed(2) +
-        " MB"
-    );
-}
-
-function updateDokumentasiInput() {
-    const dataTransfer = new DataTransfer();
-    selectedDokumentasiFiles.forEach(
-        function (file) {
+        selectedFiles.forEach(function (file) {
             dataTransfer.items.add(file);
+        });
+
+        input.files = dataTransfer.files;
+    }
+
+    function formatSize(bytes) {
+
+        if (bytes < 1024) return bytes + " B";
+
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(2) + " KB";
         }
-    );
 
-    dokumentasiInput.files = dataTransfer.files;
-}
+        return (bytes / 1024 / 1024).toFixed(2) + " MB";
+    }
 
-function renderDokumentasi() {
-    dokumentasiList.innerHTML = "";
-    selectedDokumentasiFiles.forEach(
-        function (file, index) {
+    function render() {
+
+        list.innerHTML = "";
+
+        selectedFiles.forEach(function (file, index) {
 
             const container = document.createElement("div");
             container.className = "dokumentasi-item";
-            const info = document.createElement("div");
 
+            const info = document.createElement("div");
             info.className = "dokumentasi-info";
 
-
-            // ====================================
-            // PREVIEW
-            // ====================================
             if (file.type.startsWith("image/")) {
+
                 const image = document.createElement("img");
+
                 image.src = URL.createObjectURL(file);
                 image.className = "dokumentasi-preview";
                 image.title = "Klik untuk melihat gambar";
 
-                image.addEventListener(
-                    "click",
-                    function () {
-                        Swal.fire({
-                            imageUrl: image.src,
-                            imageAlt: file.name,
-                            showCloseButton: true,
-                            showConfirmButton: false,
-                            width: "auto",
-                        });
-                    }
-                );
+                image.addEventListener("click", function () {
+
+                    Swal.fire({
+                        imageUrl: image.src,
+                        imageAlt: file.name,
+                        showCloseButton: true,
+                        showConfirmButton: false,
+                        width: "auto"
+                    });
+
+                });
+
                 info.appendChild(image);
 
             } else {
+
                 const pdfIcon = document.createElement("div");
+
                 pdfIcon.className = "dokumentasi-pdf";
                 pdfIcon.innerHTML = "📄";
-                pdfIcon.title = "Klik untuk membuka PDF";
-                pdfIcon.addEventListener(
-                    "click",
-                    function () {
-                        const url = URL.createObjectURL(file);
-                        window.open(url, "_blank");
-                    }
-                );
+
+                pdfIcon.addEventListener("click", function () {
+
+                    const url = URL.createObjectURL(file);
+                    window.open(url, "_blank");
+
+                });
 
                 info.appendChild(pdfIcon);
             }
 
-            let detail = document.createElement("div");
+            const detail = document.createElement("div");
             detail.className = "dokumentasi-detail";
-            let fileName = document.createElement("div");
+
+            const fileName = document.createElement("div");
             fileName.className = "dokumentasi-file-name";
             fileName.textContent = file.name;
-            let fileSize = document.createElement("small");
+
+            const fileSize = document.createElement("small");
             fileSize.className = "dokumentasi-file-size";
-            fileSize.textContent = formatDokumentasiSize(file.size);
+            fileSize.textContent = formatSize(file.size);
+
             detail.appendChild(fileName);
             detail.appendChild(fileSize);
+
             info.appendChild(detail);
 
-            let deleteButton = document.createElement("button");
+            const deleteButton = document.createElement("button");
+
             deleteButton.type = "button";
             deleteButton.className = "btn btn-sm btn-danger";
             deleteButton.textContent = "Hapus";
 
-            deleteButton.addEventListener(
-                "click",
-                function () {
-                    selectedDokumentasiFiles.splice(
-                        index,
-                        1
-                    );
+            deleteButton.addEventListener("click", function () {
 
-                    updateDokumentasiInput();
-                    renderDokumentasi();
-                }
-            );
+                selectedFiles.splice(index, 1);
 
+                updateInput();
+                render();
+
+            });
 
             container.appendChild(info);
             container.appendChild(deleteButton);
 
-            dokumentasiList.appendChild(
-                container
-            );
-        }
-    );
-}
+            list.appendChild(container);
 
+        });
+    }
 
-// ========================================
-// EVENT PILIH FILE
-// ========================================
-dokumentasiInput.addEventListener(
-    "change",
-    function () {
+    input.addEventListener("change", function () {
+
         const newFiles = Array.from(this.files);
 
         for (const file of newFiles) {
+
             if (!ALLOWED_DOKUMENTASI_TYPES.includes(file.type)) {
+
                 Swal.fire({
                     icon: "error",
                     title: "File tidak valid",
-                    text:
-                        file.name +
-                        " bukan tipe file yang diperbolehkan.",
+                    text: file.name +
+                        " bukan tipe file yang diperbolehkan."
                 });
 
-                updateDokumentasiInput();
+                updateInput();
                 return;
             }
+
         }
 
-        // cek duplikat
         for (const newFile of newFiles) {
-            const duplicate = selectedDokumentasiFiles.some(
-                function (oldFile) {
-                    return (
-                        oldFile.name.toLowerCase() ===
-                        newFile.name.toLowerCase()
-                    );
-                }
-            );
+
+            const duplicate = selectedFiles.some(function (oldFile) {
+
+                return oldFile.name.toLowerCase() ===
+                    newFile.name.toLowerCase();
+
+            });
 
             if (duplicate) {
+
                 Swal.fire({
                     icon: "warning",
                     title: "File sudah ada",
-                    text:
-                        `"${newFile.name}" sudah ada di dalam list dokumentasi.`,
-                    confirmButtonText: "OK",
+                    text: `"${newFile.name}" sudah ada di ${namaDokumentasi}.`
                 });
 
                 continue;
             }
 
-            selectedDokumentasiFiles.push(newFile);
+            selectedFiles.push(newFile);
         }
 
-        const totalSize = getTotalDokumentasiSize();
+        const totalSize = selectedFiles.reduce(
+            (total, file) => total + file.size,
+            0
+        );
 
         if (totalSize > MAX_DOKUMENTASI_SIZE) {
+
             for (const newFile of newFiles) {
-                const index = selectedDokumentasiFiles.findIndex(
-                    function (file) {
-                        return (
-                            file.name === newFile.name &&
-                            file.size === newFile.size &&
-                            file.lastModified ===
-                                newFile.lastModified
-                        );
-                    }
-                );
+
+                const index = selectedFiles.findIndex(function (file) {
+
+                    return file.name === newFile.name &&
+                        file.size === newFile.size &&
+                        file.lastModified === newFile.lastModified;
+
+                });
 
                 if (index !== -1) {
-                    selectedDokumentasiFiles.splice(index, 1);
+                    selectedFiles.splice(index, 1);
                 }
             }
 
-            updateDokumentasiInput();
-            renderDokumentasi();
+            updateInput();
+            render();
 
             Swal.fire({
                 icon: "error",
                 title: "Ukuran file terlalu besar",
-                text:
-                    "Total seluruh dokumentasi maksimal 10 MB.",
+                text: `Total ${namaDokumentasi} maksimal 10 MB.`
             });
 
             return;
         }
 
-        updateDokumentasiInput();
-        renderDokumentasi();
-    }
-);
+        updateInput();
+        render();
 
+    });
 
-function clearDokumentasi() {
-    selectedDokumentasiFiles = [];
-    dokumentasiInput.value = "";
-    dokumentasiList.innerHTML = "";
+    return {
+
+        clear: function () {
+
+            selectedFiles = [];
+            input.value = "";
+            list.innerHTML = "";
+
+        }
+
+    };
 }
 
+const dokumentasiSalesHandler = setupDokumentasi(
+    dokumentasiInput,
+    dokumentasiList,
+    "Dokumentasi Sales"
+);
+
+const dokumentasiProduksiHandler = setupDokumentasi(
+    dokumentasiProduksiInput,
+    dokumentasiProduksiList,
+    "Dokumentasi Produksi"
+);
+
+function clearDokumentasi() {
+
+    dokumentasiSalesHandler.clear();
+    dokumentasiProduksiHandler.clear();
+
+}
 
 //#endregion
+
 
 //#region Set Input Filter
 

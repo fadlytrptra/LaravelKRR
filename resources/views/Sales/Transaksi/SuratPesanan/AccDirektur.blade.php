@@ -1062,7 +1062,10 @@
 
 
                                     <td class="RDZPaddingTable RDZCenterTable">
-                                        @if (!empty($item->Dokumentasi))
+                                        @if (
+                                            !empty($item->Dokumentasi) ||
+                                            !empty($item->DokumentasiProduksi)
+                                        )
                                             <button type="button"
                                                 class="btn btn-sm btn-primary btn-download-sp-dokumentasi"
                                                 data-id="{{ $item->IDSuratPesanan }}"
@@ -1510,6 +1513,23 @@
                     Surat Pesanan Ekspor
                 </h5>
 
+                <div class="d-flex align-items-center ml-auto mr-3"
+                    style="gap:8px;">
+
+                    <label for="selectCounterRevDirekturEkspor"
+                        class="mb-0">
+                        Versi SP:
+                    </label>
+
+                    <select
+                        id="selectCounterRevDirekturEkspor"
+                        class="form-control form-control-sm"
+                        style="width:110px;"
+                        disabled>
+                    </select>
+
+                </div>
+
                 <button type="button"
                     class="close"
                     id="btnClosePrintSPEkspor"
@@ -1908,6 +1928,9 @@
     </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="{{ asset('vendor/pdfjs/pdf.min.js') }}?v=3.11.174"></script>
 <script src="{{ asset('js/Sales/AccDirekturSP.js') }}"></script>
 
 @endsection

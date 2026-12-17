@@ -83,19 +83,59 @@
                                                 @endforeach
                                             </select>
                                         </div>
+                                        <!-- DOKUMENTASI SALES -->
                                         <div class="permohonan-s-p-container-dokumentasi dokumentasi-row">
                                             <div class="dokumentasi-label">
-                                                <span>Dokumentasi</span>
+                                                <span>Dokumentasi Sales</span>
                                             </div>
+
                                             <div class="dokumentasi-content">
                                                 <div class="dokumentasi-upload-wrapper">
                                                     <div class="dokumentasi-input-wrapper">
-                                                        <input type="file" id="dokumentasi" name="dokumentasi[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" class="form-control">
+                                                        <input
+                                                            type="file"
+                                                            id="dokumentasi"
+                                                            name="dokumentasi[]"
+                                                            multiple
+                                                            accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                                                            class="form-control"
+                                                        >
                                                         <small class="text-muted">
                                                             Maksimal total 10 MB.
                                                         </small>
                                                     </div>
+
                                                     <div id="dokumentasiList" class="dokumentasi-list"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- DOKUMENTASI PRODUKSI -->
+                                        <div class="permohonan-s-p-container-dokumentasi dokumentasi-row">
+                                            <div class="dokumentasi-label">
+                                                <span>Dokumentasi Untuk Produksi</span>
+                                            </div>
+
+                                            <div class="dokumentasi-content">
+                                                <div class="dokumentasi-upload-wrapper">
+                                                    <div class="dokumentasi-input-wrapper">
+                                                        <input
+                                                            type="file"
+                                                            id="dokumentasiProduksi"
+                                                            name="dokumentasiProduksi[]"
+                                                            multiple
+                                                            accept=".jpg,.jpeg,.png,.gif,.webp,.pdf"
+                                                            class="form-control"
+                                                        >
+                                                        <small class="text-muted">
+                                                            Maksimal total 10 MB.
+                                                        </small>
+                                                    </div>
+
+                                                    <div
+                                                        id="dokumentasiProduksiList"
+                                                        class="dokumentasi-list">
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

@@ -1588,6 +1588,18 @@
                     Surat Pesanan
                 </h5>
 
+                <div class="form-inline ml-auto mr-3">
+                    <label for="selectCounterRevPrintSP" class="mr-2 mb-0">
+                        Versi SP:
+                    </label>
+
+                    <select
+                        id="selectCounterRevPrintSP"
+                        class="form-control form-control-sm"
+                        style="min-width:110px;">
+                    </select>
+                </div>
+
                 <button type="button"
                     class="close"
                     id="btnClosePrintSP"
@@ -1881,6 +1893,18 @@
                 <h5 class="modal-title" id="modalPrintSPEksporLabel">
                     Surat Pesanan Ekspor
                 </h5>
+
+                <div class="form-inline ml-auto mr-3">
+                    <label for="selectCounterRevPrintSPEkspor" class="mr-2 mb-0">
+                        Versi SP:
+                    </label>
+
+                    <select
+                        id="selectCounterRevPrintSPEkspor"
+                        class="form-control form-control-sm"
+                        style="min-width:110px;">
+                    </select>
+                </div>
 
                 <button type="button"
                     class="close"

@@ -1177,6 +1177,253 @@
         z-index: 20;
         display: none;
     }
+
+    
+    /* =====================================================
+    FINAL FIX - TABEL TANDA TANGAN SP
+    ===================================================== */
+
+    /* TABEL UTAMA TANDA TANGAN */
+    body.print-sp-active .cetak-sppdf-container10 > table,
+    .pdf-sp-render .cetak-sppdf-container10 > table {
+        width: 100% !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+    }
+
+    /* PAKSA SEMBILAN KOLOM MEMILIKI LEBAR TETAP */
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(1),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(1) {
+        width: 17% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(2),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(2) {
+        width: 3% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(3),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(3) {
+        width: 17% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(4),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(4) {
+        width: 3% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(5),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(5) {
+        width: 17% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(6),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(6) {
+        width: 3% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(7),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(7) {
+        width: 17% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(8),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(8) {
+        width: 7% !important;
+    }
+
+    body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(9),
+    .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(9) {
+        width: 16% !important;
+    }
+
+    /* SEMUA KOLOM TANDA TANGAN */
+    body.print-sp-active .cetak-sppdf-container10 th,
+    body.print-sp-active .cetak-sppdf-container10 td,
+    .pdf-sp-render .cetak-sppdf-container10 th,
+    .pdf-sp-render .cetak-sppdf-container10 td {
+        box-sizing: border-box !important;
+        padding: 0 !important;
+        border: none !important;
+        text-align: center !important;
+    }
+
+    /* WRAPPER SALES, MANAGER, DIREKTUR */
+    body.print-sp-active .cetak-sppdf-container10 .sales-ttd-wrapper,
+    body.print-sp-active .cetak-sppdf-container10 .manager-ttd-wrapper,
+    body.print-sp-active .cetak-sppdf-container10 .direktur-ttd-wrapper,
+    .pdf-sp-render .cetak-sppdf-container10 .sales-ttd-wrapper,
+    .pdf-sp-render .cetak-sppdf-container10 .manager-ttd-wrapper,
+    .pdf-sp-render .cetak-sppdf-container10 .direktur-ttd-wrapper {
+        position: relative !important;
+        width: 100% !important;
+        height: 85px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: flex-end !important;
+
+        box-sizing: border-box !important;
+    }
+
+    /* =====================================================
+    GAMBAR TANDA TANGAN
+    RESET POSISI ABSOLUTE LAMA
+    ===================================================== */
+
+    body.print-sp-active .cetak-sppdf-container10 #sales_ttdKolom,
+    body.print-sp-active .cetak-sppdf-container10 #manager_ttdKolom,
+    body.print-sp-active .cetak-sppdf-container10 #direktur_ttdKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #sales_ttdKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #manager_ttdKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #direktur_ttdKolom {
+        position: static !important;
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        top: auto !important;
+        transform: none !important;
+        display: block !important;
+        width: 145px !important;
+        height: 60px !important;
+        max-width: 95% !important;
+        max-height: 60px !important;
+        object-fit: contain !important;
+        object-position: center center !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* =====================================================
+    NAMA SALES, MANAGER, DIREKTUR
+    RESET POSISI ABSOLUTE LAMA
+    ===================================================== */
+
+    body.print-sp-active .cetak-sppdf-container10 #nama_salesKolom,
+    body.print-sp-active .cetak-sppdf-container10 #manager_namaKolom,
+    body.print-sp-active .cetak-sppdf-container10 #direktur_namaKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #nama_salesKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #manager_namaKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #direktur_namaKolom {
+        position: static !important;
+
+        left: auto !important;
+        right: auto !important;
+        bottom: auto !important;
+        top: auto !important;
+
+        transform: none !important;
+
+        display: block !important;
+
+        width: 100% !important;
+        height: 20px !important;
+
+        line-height: 17px !important;
+
+        text-align: center !important;
+        text-decoration: underline !important;
+
+        font-size: 11px !important;
+        font-weight: bold !important;
+
+        white-space: nowrap !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+
+        box-sizing: border-box !important;
+    }
+
+    /* =====================================================
+    GARIS DIREKTUR DAN PPIC
+    ===================================================== */
+
+    body.print-sp-active .cetak-sppdf-container10 #direktur_garisKolom,
+    .pdf-sp-render .cetak-sppdf-container10 #direktur_garisKolom {
+        position: absolute !important;
+        left: 50% !important;
+        bottom: 5px !important;
+        top: auto !important;
+        transform: translateX(-20%) !important;
+        width: 140px !important;
+        max-width: 90% !important;
+        border-bottom: 1px solid #000 !important;
+    }
+
+    /* PPIC */
+    body.print-sp-active .cetak-sppdf-container10 tr:nth-child(2) th:nth-child(7),
+    .pdf-sp-render .cetak-sppdf-container10 tr:nth-child(2) th:nth-child(7) {
+        text-align: center !important;
+        vertical-align: bottom !important;
+    }
+
+    /* LEMBAR KE */
+    body.print-sp-active .cetak-sppdf-container10 tr:nth-child(2) td:last-child,
+    .pdf-sp-render .cetak-sppdf-container10 tr:nth-child(2) td:last-child {
+        width: 16% !important;
+        min-width: 0 !important;
+        text-align: left !important;
+        vertical-align: top !important;
+        padding: 0 0 0 5px !important;
+        font-size: 10px !important;
+        line-height: 1.35 !important;
+    }
+
+    /* FOOTER */
+    body.print-sp-active .cetak-sppdf-container10 > div:last-child {
+        text-align: right !important;
+        width: 100% !important;
+        margin-top: 4px !important;
+    }
+
+    body.print-sp-active .ppic-signature-line,
+    .pdf-sp-render .ppic-signature-line {
+        position: relative !important;
+        left: 0 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        width: 140px !important;
+        transform: translateY(-3px) !important;
+        border-bottom: 1px solid #000 !important;
+    }
+
+    body.print-sp-active #direktur_ttdKolom.sp-lokal-hide-director-image,
+    .pdf-sp-render #direktur_ttdKolom.sp-lokal-hide-director-image {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    /* KHUSUS PRINT BROWSER */
+    body.print-sp-active .cetak-sppdf-container10 #direktur_garisKolom {
+        position: absolute !important;
+        left: calc(50% - 10px) !important;
+        bottom: 5px !important;
+        top: auto !important;
+        transform: translateX(-50%) !important;
+        width: 100px !important;
+        max-width: 90% !important;
+        border-bottom: 1px solid #000 !important;
+    }
+
+    /* KHUSUS PRINT BROWSER */
+    body.print-sp-active .ppic-signature-line {
+        position: relative !important;
+        left: 10px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        width: 100px !important;
+        transform: translateY(-3px) !important;
+        border-bottom: 1px solid #000 !important;
+    }
+
+
 </style>
 
 <div class="container-fluid">
@@ -1379,20 +1626,24 @@
                                         <div class="d-flex justify-content-center" style="gap: 5px;">
                                             {{-- DOWNLOAD DOKUMENTASI PRODUKSI --}}
                                             @if ($bolehDownloadDokumentasi)
-                                                @if (!empty($item->DokumentasiProduksi))
-                                                    <a href="{{ route('ListSPSudahAcc.dokumentasi', [
+
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-sm btn-primary btnDownloadSP"
+
+                                                    data-id="{{ $item->IDSuratPesanan }}"
+                                                    data-counter-rev="{{ $item->CounterRev }}"
+                                                    
+
+                                                    data-url="{{ route('ListSPSudahAcc.dokumentasi.zip', [
                                                         'id' => $item->IDSuratPesanan
-                                                    ]) }}"
-                                                        class="btn btn-sm btn-primary">
-                                                        Download
-                                                    </a>
-                                                @else
-                                                    <button type="button"
-                                                        class="btn btn-sm btn-secondary"
-                                                        disabled>
-                                                        Download
-                                                    </button>
-                                                @endif
+                                                    ]) }}">
+
+                                                    <i class="fas fa-download"></i>
+                                                    Download 
+
+                                                </button>
+
                                             @endif
 
                                             {{-- PRINT SP --}}
@@ -1626,186 +1877,153 @@
                             {{-- =================================================
                                 TANDA TANGAN
                             ================================================= --}}
+                                                        
                             <div class="cetak-sppdf-container10">
-                                <table>
-                                    <tr>
-                                        <td style="text-align:center; white-space:nowrap;">
-                                            WIRANIAGA LOKAL
-                                        </td>
 
-                                        <td></td>
+                                <table class="signature-table">
 
-                                        <td style="text-align:center; white-space:nowrap;">
-                                            MANAGER
-                                        </td>
+                                    <colgroup>
+                                        <col style="width:21%">
+                                        <col style="width:21%">
+                                        <col style="width:21%">
+                                        <col style="width:21%">
+                                        <col style="width:16%">
+                                    </colgroup>
 
-                                        <td></td>
+                                    <tbody>
 
-                                        <td style="text-align:center; white-space:nowrap;">
-                                            DIREKTUR
-                                        </td>
+                                        {{-- JUDUL TANDA TANGAN --}}
+                                        <tr class="signature-heading-row">
 
-                                        <td></td>
+                                            <td>WIRANIAGA LOKAL</td>
 
-                                        <td style="text-align:center; white-space:nowrap;">
-                                            PPIC
-                                        </td>
+                                            <td>MANAGER</td>
 
-                                        <td></td>
+                                            <td>DIREKTUR</td>
 
-                                        {{-- kosong karena Lembar Ke dipindahkan ke bawah --}}
-                                        <td></td>
-                                    </tr>
+                                            <td>PPIC</td>
+
+                                            <td></td>
+
+                                        </tr>
 
 
-                                    {{-- TANDA TANGAN --}}
-                                    <tr>
+                                        {{-- AREA TANDA TANGAN --}}
+                                        <tr class="signature-row">
 
-                                        {{-- SALES --}}
-                                        <th style="
-                                            border:none!important;
-                                            text-align:center;
-                                            vertical-align:bottom;
-                                            padding:0 !important;
-                                            white-space:nowrap;
-                                        ">
-                                            <div class="sales-ttd-wrapper">
-                                                <img
-                                                    id="sales_ttdKolom"
-                                                    src=""
-                                                    alt="Tanda Tangan Sales"
-                                                >
+                                            {{-- SALES --}}
+                                            <th class="signature-cell">
 
-                                                <span id="nama_salesKolom"></span>
-                                            </div>
-                                        </th>
+                                                <div class="sales-ttd-wrapper">
 
+                                                    <img
+                                                        id="sales_ttdKolom"
+                                                        class="signature-image"
+                                                        src=""
+                                                        alt="Tanda Tangan Sales"
+                                                    >
 
-                                        {{-- SPACER --}}
-                                        <th style="border:none!important;"></th>
+                                                    <span
+                                                        id="nama_salesKolom"
+                                                        class="signature-name">
+                                                    </span>
 
-
-                                        {{-- MANAGER --}}
-                                        <th style="
-                                            border:none!important;
-                                            text-align:center;
-                                            vertical-align:bottom;
-                                            padding:0 !important;
-                                            white-space:nowrap;
-                                        ">
-                                            <div class="manager-ttd-wrapper">
-
-                                                <img
-                                                    id="manager_ttdKolom"
-                                                    src=""
-                                                    alt="Tanda Tangan Manager"
-                                                >
-
-                                                <span id="manager_namaKolom">
-                                                    _______________________
-                                                </span>
-
-                                            </div>
-                                        </th>
-
-
-                                        {{-- SPACER --}}
-                                        <th style="border:none!important;"></th>
-
-
-                                        {{-- DIREKTUR --}}
-                                        <th style="
-                                            border:none!important;
-                                            text-align:center;
-                                            vertical-align:bottom;
-                                            padding:0 !important;
-                                            white-space:nowrap;
-                                        ">
-                                            <div class="direktur-ttd-wrapper">
-
-                                                <img
-                                                    id="direktur_ttdKolom"
-                                                    src=""
-                                                    alt=""
-                                                    class="ttd-element-hidden"
-                                                >
-
-                                                <span
-                                                    id="direktur_namaKolom"
-                                                    class="ttd-element-hidden">
-                                                </span>
-
-                                                {{-- Garis ketika belum ACC Direktur --}}
-                                                <div id="direktur_garisKolom"
-                                                    class="direktur-signature-line">
                                                 </div>
 
-                                            </div>
-                                        </th>
+                                            </th>
 
 
-                                        {{-- SPACER --}}
-                                        <th style="border:none!important;"></th>
+                                            {{-- MANAGER --}}
+                                            <th class="signature-cell">
+
+                                                <div class="manager-ttd-wrapper">
+
+                                                    <img
+                                                        id="manager_ttdKolom"
+                                                        class="signature-image"
+                                                        src=""
+                                                        alt="Tanda Tangan Manager"
+                                                    >
+
+                                                    <span
+                                                        id="manager_namaKolom"
+                                                        class="signature-name">
+                                                        _______________________
+                                                    </span>
+
+                                                </div>
+
+                                            </th>
 
 
-                                        {{-- PPIC --}}
-                                        <th style="
-                                            border:none!important;
-                                            text-align:center;
-                                            vertical-align:bottom;
-                                            padding:0 !important;
-                                            white-space:nowrap;
-                                        ">
-                                            _______________________
-                                        </th>
+                                            {{-- DIREKTUR --}}
+                                            <th class="signature-cell">
+
+                                                <div class="direktur-ttd-wrapper">
+
+                                                    <img
+                                                        id="direktur_ttdKolom"
+                                                        class="signature-image ttd-element-hidden"
+                                                        src=""
+                                                        alt="Tanda Tangan Direktur"
+                                                    >
+
+                                                    <span
+                                                        id="direktur_namaKolom"
+                                                        class="signature-name ttd-element-hidden">
+                                                    </span>
+
+                                                    <div
+                                                        id="direktur_garisKolom"
+                                                        class="direktur-signature-line">
+                                                    </div>
+
+                                                </div>
+
+                                            </th>
 
 
-                                        {{-- SPACER --}}
-                                        <th style="border:none!important;"></th>
+                                            {{-- PPIC --}}
+                                            <th class="signature-cell">
+
+                                                <div class="sales-ttd-wrapper">
+
+                                                    <div class="ppic-signature-line"></div>
+
+                                                </div>
+
+                                            </th>
 
 
-                                        {{-- LEMBAR KE --}}
-                                        <td style="
-                                            border:none!important;
-                                            vertical-align:top !important;
-                                            text-align:left !important;
-                                            width:145px !important;
-                                            min-width:145px !important;
-                                            padding:0 0 0 4px !important;
-                                            font-size:11px !important;
-                                            line-height:1.35 !important;
-                                            white-space:normal !important;
-                                        ">
-                                            <div style="
-                                                white-space:nowrap;
-                                                margin-bottom:3px;
-                                            ">
-                                                Lembar Ke:
-                                            </div>
+                                            {{-- LEMBAR KE --}}
+                                            <td class="copy-list-cell">
 
-                                            <div>
-                                                1. Putih - Produksi<br>
-                                                2. Merah - QC<br>
-                                                3. Kuning - Adm. Piutang<br>
-                                                4. Hijau - Arsip Pemasaran
-                                            </div>
-                                        </td>
+                                                <div style="white-space:nowrap;margin-bottom:3px;">
+                                                    Lembar Ke:
+                                                </div>
 
-                                    </tr>
+                                                <div>
+                                                    1. Putih - Produksi<br>
+                                                    2. Merah - QC<br>
+                                                    3. Kuning - Adm. Piutang<br>
+                                                    4. Hijau - Arsip Pemasaran
+                                                </div>
+
+                                            </td>
+
+                                        </tr>
+
+                                    </tbody>
+
                                 </table>
 
-                                <br>
 
-                                <div style="
-                                    width:100%;
-                                    text-align:right;
-                                    padding-right:25px;
-                                ">
-                                    <span>
-                                        FM-PL-03-01/01
-                                    </span>
+                                <div class="signature-footer">
+                                    FM-PL-03-01/01
                                 </div>
+
                             </div>
+
                         </div>
                     </div>
                 </div>
@@ -1829,6 +2047,11 @@
     </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+{{-- LIBRARY PDF --}}
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="{{ asset('js/Sales/ListSPSudahAcc.js') }}"></script>
 
 @endsection
