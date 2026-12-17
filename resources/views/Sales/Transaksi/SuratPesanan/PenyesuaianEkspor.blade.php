@@ -501,8 +501,12 @@
                                     </div>
                                 </div>
                                 <div class="acs-div-container5">
-                                    <button id="edit_button" class="btn-primary btn">
-                                        <span>Save</span></button>
+                                    <button
+                                        type="button"
+                                        id="edit_button"
+                                        class="btn-primary btn">
+                                        <span>Save</span>
+                                    </button>
                                         <button id="submit_button" class="btn-success btn" type="button">
                                             <span>Submit</span>
                                         </button>
