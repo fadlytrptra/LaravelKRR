@@ -50,7 +50,7 @@ class SuratPesananEksportController extends Controller
 
 
 
-                        
+
             // =====================================================
             // FILTER STATUS
             // =====================================================
@@ -271,7 +271,7 @@ class SuratPesananEksportController extends Controller
                 $nestedData['Actions'] = '
                     <button
                         class="btn btn-sm btn-info"
-                        onclick="openNewWindow(\'/penyesuaian/' . $no_spValue . '\')">
+                        onclick="openNewWindow(\'/penyesuaianEkspor/' . $no_spValue . '\')">
                         &#x270E; Penyesuaian
                     </button>
 
