@@ -335,7 +335,7 @@ class ListSPSudahAccController extends Controller
         }
 
         $bolehBatal = $userLogin !== null;
-        $bolehDownloadDokumentasi = $userLogin !== null;
+        $bolehDownloadDokumentasi = $userLogin !== true;
 
         return view(
             'Sales.Transaksi.SuratPesanan.ListSpSudahAcc',
@@ -1022,6 +1022,7 @@ class ListSPSudahAccController extends Controller
             ->select([
                 'H.IDSuratPesanan',
                 'H.CounterRev',
+                'H.JenisSP',
                 'H.Tgl_Pesan',
                 'H.IDCust',
                 'C.NamaCust',
@@ -1586,6 +1587,431 @@ class ListSPSudahAccController extends Controller
         ]);
 
         return $userLogin;
+    }
+
+    public function downloadDokumentasiDenganSP(Request $request, $id)
+    {
+        // =============================================
+        // CEK HAK AKSES DOWNLOAD
+        // =============================================
+
+        $allowedUsers = [
+            'RUDY',
+            'TJAHYO',
+            '2098',
+            '4199',
+            '4451',
+            '5409',
+            '4496',
+            '4397',
+            '1284',
+            '4188',
+            '4323'
+        ];
+
+        $currentUser = Auth::user();
+
+        $nomorUserLogin = $currentUser
+            ? trim((string) $currentUser->NomorUser)
+            : '';
+
+        if (!in_array($nomorUserLogin, $allowedUsers, true)) {
+            abort(403, 'Anda tidak memiliki hak akses download SP dan Dokumentasi.');
+        }
+
+        // =============================================
+        // CEK USER AKTIF DAN ONLINE
+        // =============================================
+
+        $userLogin = DB::connection('ConnEDP')
+            ->table('UserMaster')
+            ->whereRaw(
+                'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
+                [$nomorUserLogin]
+            )
+            ->where('IsActive', 1)
+            ->where('IsOnline', 1)
+            ->first();
+
+        if (!$userLogin) {
+            abort(403, 'User tidak aktif atau tidak sedang login.');
+        }
+
+        // =============================================
+        // VALIDASI REQUEST
+        // =============================================
+
+        $validated = $request->validate([
+
+            'counterRev' => [
+                'required',
+                'integer',
+                'min:0'
+            ],
+
+            'sp_pdf' => [
+                'required',
+                'file',
+                'mimes:pdf',
+                'max:51200'
+            ]
+
+        ]);
+
+        $id = trim((string) $id);
+
+        $counterRev = (int) $validated['counterRev'];
+
+        if ($id === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'ID Surat Pesanan tidak ditemukan.'
+            ], 422);
+        }
+
+        $zipPath = null;
+        $zip = null;
+
+        try {
+
+            // =============================================
+            // AMBIL HEADER SP SESUAI COUNTER REV
+            // =============================================
+
+            $header = DB::connection('ConnSales')
+                ->table('T_HeaderPesanan')
+                ->select(
+                    'IDSuratPesanan',
+                    'CounterRev',
+                    'DokumentasiProduksi',
+                    'AccManager',
+                    'TglAccManager'
+                )
+                ->where('IDSuratPesanan', $id)
+                ->where('CounterRev', $counterRev)
+                ->whereNull('Deleted')
+                ->whereNotNull('AccManager')
+                ->whereNotNull('TglAccManager')
+                ->first();
+
+            if (!$header) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data SP dengan CounterRev tersebut tidak ditemukan atau belum ACC Manager.'
+                ], 404);
+
+            }
+
+            // =============================================
+            // AMBIL PDF SP DARI REQUEST
+            // =============================================
+
+            $pdfFile = $request->file('sp_pdf');
+
+            if (!$pdfFile || !$pdfFile->isValid()) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'File PDF Surat Pesanan tidak valid.'
+                ], 422);
+
+            }
+
+            $pdfContent = file_get_contents(
+                $pdfFile->getRealPath()
+            );
+
+            if (
+                $pdfContent === false ||
+                substr(ltrim($pdfContent), 0, 5) !== '%PDF-'
+            ) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format PDF Surat Pesanan tidak valid.'
+                ], 422);
+
+            }
+
+            // =============================================
+            // AMBIL DOKUMENTASI PRODUKSI
+            // =============================================
+
+            $dataDokumentasi = trim(
+                (string) ($header->DokumentasiProduksi ?? '')
+            );
+
+            // =============================================
+            // FOLDER TEMPORARY
+            // =============================================
+
+            $tempDir = storage_path('app/temp-dokumentasi');
+
+            if (!is_dir($tempDir)) {
+
+                if (!mkdir($tempDir, 0755, true) && !is_dir($tempDir)) {
+
+                    throw new \RuntimeException(
+                        'Gagal membuat folder temporary.'
+                    );
+
+                }
+
+            }
+
+            // =============================================
+            // FORMAT NAMA FILE
+            // =============================================
+
+            $safeId = preg_replace(
+                '/[^A-Za-z0-9_-]/',
+                '_',
+                $id
+            );
+
+            $revisionLabel = str_pad(
+                (string) $counterRev,
+                2,
+                '0',
+                STR_PAD_LEFT
+            );
+
+            $zipFileName =
+                'SP_Dokumentasi_' .
+                $safeId .
+                '_REV-' .
+                $revisionLabel .
+                '.zip';
+
+            $zipPath =
+                $tempDir .
+                DIRECTORY_SEPARATOR .
+                'temp_' .
+                bin2hex(random_bytes(8)) .
+                '.zip';
+
+            // =============================================
+            // BUAT FILE ZIP
+            // =============================================
+
+            $zip = new \ZipArchive();
+
+            $result = $zip->open(
+                $zipPath,
+                \ZipArchive::CREATE |
+                \ZipArchive::OVERWRITE
+            );
+
+            if ($result !== true) {
+                throw new \RuntimeException(
+                    'Gagal membuat file ZIP.'
+                );
+            }
+
+            // =============================================
+            // MASUKKAN PDF SURAT PESANAN
+            // =============================================
+
+            $pdfName =
+                'SuratPesanan_' .
+                $safeId .
+                '_REV-' .
+                $revisionLabel .
+                '.pdf';
+
+            if (!$zip->addFromString(
+                $pdfName,
+                $pdfContent
+            )) {
+
+                throw new \RuntimeException(
+                    'Gagal memasukkan PDF Surat Pesanan ke ZIP.'
+                );
+
+            }
+
+            // =============================================
+            // MASUKKAN DOKUMENTASI PRODUKSI
+            // MENDUKUNG DATA URI DAN BASE64 MENTAH
+            // =============================================
+
+            if ($dataDokumentasi !== '') {
+
+                $encodedFiles = [];
+
+                // FORMAT 1: Data URI
+                if (preg_match('/data:[^;]+;base64,/i', $dataDokumentasi)) {
+
+                    preg_match_all(
+                        '/data:([^;]+);base64,([A-Za-z0-9+\/=\r\n]+)/i',
+                        $dataDokumentasi,
+                        $matches,
+                        PREG_SET_ORDER
+                    );
+
+                    foreach ($matches as $match) {
+                        $encodedFiles[] = $match[2];
+                    }
+
+                } else {
+
+                    // FORMAT 2: Base64 mentah dipisahkan koma
+                    $encodedFiles = array_values(
+                        array_filter(
+                            array_map(
+                                'trim',
+                                explode(',', $dataDokumentasi)
+                            )
+                        )
+                    );
+                }
+
+                if (empty($encodedFiles)) {
+                    throw new \RuntimeException(
+                        'Dokumentasi Produksi tidak memiliki format Base64 yang valid.'
+                    );
+                }
+
+                $finfo = new \finfo(FILEINFO_MIME_TYPE);
+                $fileIndex = 0;
+
+                foreach ($encodedFiles as $encoded) {
+
+                    $base64 = preg_replace(
+                        '/\s+/',
+                        '',
+                        trim($encoded)
+                    );
+
+                    $decoded = base64_decode($base64, true);
+
+                    if ($decoded === false) {
+                        \Log::warning('BASE64 DOKUMENTASI PRODUKSI TIDAK VALID', [
+                            'IDSuratPesanan' => $id,
+                            'CounterRev' => $counterRev,
+                            'IndexFile' => $fileIndex + 1
+                        ]);
+                        continue;
+                    }
+
+                    // DETEKSI MIME
+                    $mime = $finfo->buffer($decoded);
+
+                    // Fallback PDF
+                    if (
+                        $mime !== 'application/pdf' &&
+                        substr(ltrim($decoded), 0, 5) === '%PDF-'
+                    ) {
+                        $mime = 'application/pdf';
+                    }
+
+                    $extension = match ($mime) {
+                        'image/jpeg' => 'jpg',
+                        'image/png' => 'png',
+                        'image/gif' => 'gif',
+                        'image/webp' => 'webp',
+                        'application/pdf' => 'pdf',
+                        default => null
+                    };
+
+                    if ($extension === null) {
+                        continue;
+                    }
+
+                    $fileIndex++;
+
+                    $fileName =
+                        'DokumentasiProduksi_' .
+                        str_pad($fileIndex, 2, '0', STR_PAD_LEFT) .
+                        '.' .
+                        $extension;
+
+                    if (!$zip->addFromString($fileName, $decoded)) {
+                        throw new \RuntimeException(
+                            'Gagal memasukkan Dokumentasi Produksi ke ZIP.'
+                        );
+                    }
+                }
+
+                if ($fileIndex === 0) {
+                    throw new \RuntimeException(
+                        'Tidak ditemukan file Dokumentasi Produksi yang valid.'
+                    );
+                }
+
+                \Log::info('DOKUMENTASI PRODUKSI BERHASIL DIMASUKKAN ZIP', [
+                    'IDSuratPesanan' => $id,
+                    'CounterRev' => $counterRev,
+                    'JumlahFile' => $fileIndex
+                ]);
+            }
+
+            // =============================================
+            // SELESAIKAN ZIP
+            // =============================================
+
+            if (!$zip->close()) {
+
+                throw new \RuntimeException(
+                    'Gagal menyelesaikan file ZIP.'
+                );
+
+            }
+
+            $zip = null;
+
+            // =============================================
+            // DOWNLOAD ZIP
+            // =============================================
+
+            return response()
+                ->download(
+                    $zipPath,
+                    $zipFileName,
+                    [
+                        'Content-Type' => 'application/zip'
+                    ]
+                )
+                ->deleteFileAfterSend(true);
+
+        } catch (\Throwable $e) {
+
+            // =============================================
+            // CLEANUP
+            // =============================================
+
+            if ($zip instanceof \ZipArchive) {
+                @$zip->close();
+            }
+
+            if ($zipPath && file_exists($zipPath)) {
+                @unlink($zipPath);
+            }
+
+            // =============================================
+            // LOG ERROR
+            // =============================================
+
+            \Log::error(
+                'DOWNLOAD SP DAN DOKUMENTASI ERROR',
+                [
+                    'id' => $id,
+                    'counterRev' => $counterRev ?? null,
+                    'user' => $nomorUserLogin,
+                    'error' => $e->getMessage(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine()
+                ]
+            );
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal download SP dan Dokumentasi Produksi.',
+                'error' => $e->getMessage()
+            ], 500);
+
+        }
     }
 
 
