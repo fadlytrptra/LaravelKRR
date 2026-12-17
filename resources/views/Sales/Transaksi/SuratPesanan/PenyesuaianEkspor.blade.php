@@ -75,7 +75,11 @@
                                 action="{{ route('SuratPesananEkspor.koreksiPenyesuaianSP') }}"
                             >
                                 @csrf
-
+                                <input
+                                    type="hidden"
+                                    name="counterRev"
+                                    value="{{ $header_pesanan[0]->CounterRev ?? 0 }}"
+                                >
                                 <input type="hidden" name="statusSP" id="statusSP" value="1">
                                 <input type="hidden" name="_method" id="methodForm">
                                 <div class="acs-div-container toggle-group" id="div_headerSuratPesanan">

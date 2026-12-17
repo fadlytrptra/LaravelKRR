@@ -383,7 +383,7 @@ class SuratPesananManagerController extends Controller
         return view('Sales.Transaksi.SuratPesanan.Penyesuaian', compact('access', 'jenis_sp', 'list_customer', 'list_sales', 'jenis_bayar', 'jenis_brg', 'kategori_utama', 'list_satuan'));
     }
 
-    public function getPenyesuaianSP($suratPesanan)
+    public function getPenyesuaianSP(Request $request, $suratPesanan)
     {
         // dd($suratPesanan);
         if (strstr($suratPesanan, '.lama.')) {
@@ -496,7 +496,7 @@ class SuratPesananManagerController extends Controller
             $kelompok_utama = DB::connection('ConnInventory')->select('exec SP_1486_SLS_LIST_TYPEBARANG');
             $list_satuan = DB::connection('ConnSales')->select('exec SP_1486_SLS_LIST_SATUAN');
             $jenis_harga = DB::connection('ConnSales')->table('T_JenisHargaBarangEksport')->select('*')->get();
-           $header = DB::connection('ConnSales')
+            $header = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->join(
                     'T_JnsSuratPesanan',
@@ -529,11 +529,37 @@ class SuratPesananManagerController extends Controller
                     'T_Customer.IDCust'
                 )
                 ->where('T_HeaderPesanan.IDSuratPesanan', $no_spValue)
-                ->whereIn('T_HeaderPesanan.StatusSP', [1, 2, 3, 4])
+                ->where('T_HeaderPesanan.IDJnsSuratPesanan', 3)
+
+                ->where(function ($query) {
+                    $query->whereIn(
+                        'T_HeaderPesanan.StatusSP',
+                        [1, 2, 3, 4]
+                    )->orWhereNull(
+                        'T_HeaderPesanan.StatusSP'
+                    );
+                })
+
                 ->whereNull('T_HeaderPesanan.Deleted')
+
+                ->when(
+                    $request->query('counterRev') !== null,
+                    function ($query) use ($request) {
+                        $query->whereRaw(
+                            'ISNULL(T_HeaderPesanan.CounterRev, 0) = ?',
+                            [(int) $request->query('counterRev')]
+                        );
+                    },
+                    function ($query) {
+                        $query->orderByRaw(
+                            'ISNULL(T_HeaderPesanan.CounterRev, 0) DESC'
+                        );
+                    }
+                )
                 ->select([
                     'T_HeaderPesanan.IDSuratPesanan',
                     'T_HeaderPesanan.Tgl_Pesan',
+                    'T_HeaderPesanan.CounterRev',
                     'T_HeaderPesanan.IDCust',
                     'T_Customer.NamaCust',
                     'T_HeaderPesanan.NO_PO',
@@ -795,7 +821,11 @@ class SuratPesananManagerController extends Controller
 
         $conn = DB::connection('ConnSales');
 
-        $no_sp = trim((string) $request->no_spText);
+        $no_sp = str_replace(
+            '.',
+            '/',
+            trim((string) $request->input('no_spText', ''))
+        );
         $fromAccManager = $request->boolean('fromAccManager');
 
         // Jika penyesuaian berasal dari ACC Manager,
@@ -1017,15 +1047,15 @@ class SuratPesananManagerController extends Controller
 
             $header = $conn->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $no_sp)
-                ->where('JenisSP', 'E')
+                ->where('IDJnsSuratPesanan', 3)
                 ->whereNull('Deleted')
-                ->orderByDesc('CounterRev')
+                ->orderByRaw('ISNULL(CounterRev, 0) DESC')
                 ->lockForUpdate()
                 ->first();
 
             if (!$header) {
                 throw new \Exception(
-                    'Surat Pesanan Ekspor tidak ditemukan.'
+                    'Header SP Ekspor tidak ditemukan: ' . $no_sp
                 );
             }
 
@@ -1035,9 +1065,31 @@ class SuratPesananManagerController extends Controller
                 );
             }
 
-            if (!in_array((int) $header->StatusSP, [1, 2, 3, 4], true)) {
+            // ==========================================
+            // VALIDASI STATUS SP
+            // ==========================================
+
+            $statusSebelum = is_null($header->StatusSP)
+                ? null
+                : (int) $header->StatusSP;
+
+            // Status NULL juga diperbolehkan untuk data lama.
+            if (
+                $statusSebelum !== null &&
+                !in_array($statusSebelum, [1, 2, 3, 4], true)
+            ) {
                 throw new \Exception(
-                    'Status Surat Pesanan tidak dapat dilakukan penyesuaian.'
+                    'Status SP tidak valid untuk penyesuaian. Status saat ini: ' .
+                    $statusSebelum
+                );
+            }
+
+            if (
+                $fromAccManager &&
+                $statusSebelum !== 2
+            ) {
+                throw new \Exception(
+                    'Status SP sudah berubah. Proses penyesuaian dibatalkan.'
                 );
             }
 
@@ -1050,27 +1102,27 @@ class SuratPesananManagerController extends Controller
                 );
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | 6B. TENTUKAN COUNTER REV
-            |--------------------------------------------------------------------------
-            |
-            | Jika versi terakhir sudah ACC, buat revisi baru.
-            | Jika masih SAVED / SUBMITTED, gunakan versi yang sama.
-            |
-            */
+           // ==========================================
+            // TENTUKAN COUNTER REV
+            // ==========================================
 
             $counterRevLama = (int) ($header->CounterRev ?? 0);
 
-            $sudahAccManager = !empty($header->AccManager);
-            $sudahAccDirektur = !empty($header->AccDirektur);
+            // Status 3, 4, NULL = revisi baru.
+            // Status 1, 2 = update versi yang sama.
 
-            $buatRevisiBaru = $sudahAccManager || $sudahAccDirektur;
+            $buatRevisiBaru = (
+                is_null($statusSebelum) ||
+                in_array($statusSebelum, [3, 4], true)
+            );
+
+            $counterRevTerakhir = $conn->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->max(DB::raw('ISNULL(CounterRev, 0)'));
 
             $counterRev = $buatRevisiBaru
-                ? $counterRevLama + 1
+                ? ((int) $counterRevTerakhir + 1)
                 : $counterRevLama;
-
             /*
             |--------------------------------------------------------------------------
             | 6C. AMBIL DETAIL VERSI LAMA
@@ -1079,7 +1131,10 @@ class SuratPesananManagerController extends Controller
 
             $detailLama = $conn->table('T_DetailPesanan')
                 ->where('IDSuratPesanan', $no_sp)
-                ->where('CounterRev', $counterRevLama)
+                ->whereRaw(
+                    'ISNULL(CounterRev, 0) = ?',
+                    [$counterRevLama]
+                )
                 ->orderBy('IDPesanan')
                 ->get();
 
@@ -1192,7 +1247,10 @@ class SuratPesananManagerController extends Controller
                 // UPDATE HANYA HEADER PADA COUNTER YANG SAMA.
                 $conn->table('T_HeaderPesanan')
                     ->where('IDSuratPesanan', $no_sp)
-                    ->where('CounterRev', $counterRev)
+                    ->whereRaw(
+                        'ISNULL(CounterRev, 0) = ?',
+                        [$counterRev]
+                    )
                     ->update([
                         'Tgl_Pesan' => $tglPesan,
                         'IDCust' => $idCustomer,

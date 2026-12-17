@@ -220,6 +220,7 @@ class SuratPesananEksportController extends Controller
         $sp = $baseQuery
             ->select(
                 'T_HeaderPesanan.IDSuratPesanan',
+                'T_HeaderPesanan.CounterRev',
                 'T_HeaderPesanan.Tgl_Pesan',
                 'T_Customer.NamaCust',
                 'T_HeaderPesanan.StatusSP'
@@ -236,6 +237,7 @@ class SuratPesananEksportController extends Controller
             $nestedData['IDSuratPesanan'] = $datasp->IDSuratPesanan;
             $nestedData['NamaCust'] = $datasp->NamaCust;
             $nestedData['Tgl_Pesan'] = substr($datasp->Tgl_Pesan, 0, 10);
+            $nestedData['CounterRev'] = (int) ($datasp->CounterRev ?? 0);
 
             if (is_null($datasp->StatusSP)) {
                 $nestedData['Status'] = 'BELUM ADA STATUS';
@@ -271,7 +273,10 @@ class SuratPesananEksportController extends Controller
                 $nestedData['Actions'] = '
                     <button
                         class="btn btn-sm btn-info"
-                        onclick="openNewWindow(\'/penyesuaianEkspor/' . $no_spValue . '\')">
+                        onclick="openNewWindow(\'/penyesuaianEkspor/' .
+                        $no_spValue .
+                        '?counterRev=' . (int) ($datasp->CounterRev ?? 0) .
+                        '\')">
                         &#x270E; Penyesuaian
                     </button>
 
