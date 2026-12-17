@@ -586,6 +586,14 @@ class SuratPesananController extends Controller
             (string) $idSuratPesanan
         );
 
+        DB::connection('ConnSales')
+            ->table('T_HeaderPesanan')
+            ->where('IDSuratPesanan', $idSuratPesanan)
+            ->whereNull('CounterRev')
+            ->update([
+                'CounterRev' => 0
+            ]);
+
 
         if ($request->hasFile('dokumentasi')) {
             $base64Files = [];
@@ -719,6 +727,14 @@ class SuratPesananController extends Controller
                 @bs2 = ' . $BeratStandart[$i] . ',
                 @UserId = \'' . trim($user) . '\''
             );
+
+            DB::connection('ConnSales')
+                ->table('T_DetailPesanan')
+                ->where('IDSuratPesanan', $idSuratPesanan)
+                ->whereNull('CounterRev')
+                ->update([
+                    'CounterRev' => 0
+                ]);
         }
 
         // Set status SP menjadi SUBMITTED
