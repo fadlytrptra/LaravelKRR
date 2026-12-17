@@ -55,6 +55,17 @@
                 <div class="card">
                     <div class="card-header">Penyesuaian Surat Pesanan Ekspor</div>
                     <div class="card-body RDZOverflow RDZMobilePaddingLR0">
+                        @php
+                            // Pastikan Ket selalu memiliki 7 bagian
+                            $ketParts = explode(
+                                '|',
+                                (string) ($header_pesanan[0]->Ket ?? '')
+                            );
+
+                            $ketParts = array_pad($ketParts, 7, '');
+
+                            $ketParts = array_map('trim', $ketParts);
+                        @endphp
                         <div class="permohonan-s-p-container">
                             <form
                                 class="permohonan-s-p-form"
@@ -248,39 +259,48 @@
                                         </div>
                                         <div class="acs-div-filter">
                                             <label for="cargo_ready">Cargo Ready (Proforma Invoice)</label>
-                                            <textarea name="cargo_ready" id="cargo_ready" class="input" cols="30" rows="2">{{ explode(' | ', $header_pesanan[0]->Ket)[0] }}</textarea>
-                                            {{-- <input type="text" name="cargo_ready" id="cargo_ready" class="input"
-                                                onkeypress="enterToTab(event)"> --}}
+                                            <textarea name="cargo_ready" id="cargo_ready" class="input" cols="30" rows="2">{{ $ketParts[0] }}</textarea>
                                         </div>
+
                                         <div class="acs-div-filter">
                                             <label for="destination_port">Destination Port (Proforma Invoice)</label>
-                                            <input type="text" name="destination_port" id="destination_port"
-                                                class="input" onkeypress="enterToTab(event)"
-                                                value="{{ explode(' | ', $header_pesanan[0]->Ket)[5] }}">
+                                            <input
+                                                type="text"
+                                                name="destination_port"
+                                                id="destination_port"
+                                                class="input"
+                                                onkeypress="enterToTab(event)"
+                                                value="{{ $ketParts[5] }}">
                                         </div>
+
                                         <div class="acs-div-filter">
                                             <label for="payment_terms">Payment Terms (Proforma Invoice)</label>
-                                            <textarea name="payment_terms" id="payment_terms" cols="30" rows="4" class="input">{{ explode(' | ', $header_pesanan[0]->Ket)[1] }}</textarea>
+                                            <textarea name="payment_terms" id="payment_terms" cols="30" rows="4" class="input">{{ $ketParts[1] }}</textarea>
                                         </div>
-                                    </div>
-                                    <div class="acs-div-container2">
-                                        <div class="acs-div-filter">
-                                            <label for="remarks_quantity">Quantity</label>
-                                            <textarea name="remarks_quantity" id="remarks_quantity" cols="30" rows="3" class="input">{{ explode(' | ', $header_pesanan[0]->Ket)[2] }}</textarea>
+
                                         </div>
-                                        <div class="acs-div-filter">
-                                            <label for="remarks_packing">Packing</label>
-                                            <textarea name="remarks_packing" id="remarks_packing" cols="30" rows="3" class="input">{{ explode(' | ', $header_pesanan[0]->Ket)[3] }}</textarea>
+
+                                        <div class="acs-div-container2">
+                                            <div class="acs-div-filter">
+                                                <label for="remarks_quantity">Quantity</label>
+                                                <textarea name="remarks_quantity" id="remarks_quantity" cols="30" rows="3" class="input">{{ $ketParts[2] }}</textarea>
+                                            </div>
+
+                                            <div class="acs-div-filter">
+                                                <label for="remarks_packing">Packing</label>
+                                                <textarea name="remarks_packing" id="remarks_packing" cols="30" rows="3" class="input">{{ $ketParts[3] }}</textarea>
+                                            </div>
+
+                                            <div class="acs-div-filter">
+                                                <label for="remarks_price">Price</label>
+                                                <textarea name="remarks_price" id="remarks_price" cols="30" rows="3" class="input">{{ $ketParts[4] }}</textarea>
+                                            </div>
+
+                                            <div class="acs-div-filter">
+                                                <label for="remarks_note">Note</label>
+                                                <textarea name="remarks_note" id="remarks_note" cols="30" rows="3" class="input">{{ $ketParts[6] }}</textarea>
+                                            </div>
                                         </div>
-                                        <div class="acs-div-filter">
-                                            <label for="remarks_price">Price</label>
-                                            <textarea name="remarks_price" id="remarks_price" cols="30" rows="3" class="input">{{ explode(' | ', $header_pesanan[0]->Ket)[4] }}</textarea>
-                                        </div>
-                                        <div class="acs-div-filter">
-                                            <label for="remarks_note">Note</label>
-                                            <textarea name="remarks_note" id="remarks_note" cols="30" rows="3" class="input">{{ explode(' | ', $header_pesanan[0]->Ket)[6] ?? '' }}</textarea>
-                                        </div>
-                                    </div>
                                 </div>
                                 <div class="permohonan-s-p-container17 toggle-group" id="div_tabelSuratPesanan">
                                     <table class="permohonan-s-p-table" id="list_view" name="list_view">

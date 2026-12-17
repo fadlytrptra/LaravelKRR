@@ -696,12 +696,23 @@ class SuratPesananManagerController extends Controller
                 'JumlahDokumentasiProduksi' => count($dokumentasiProduksiArray),
             ]);
 
-            // Amankan keterangan
-            $ket = $header_pesanan[0]->Ket ?? '';
+            // ==========================================
+            // NORMALISASI KETERANGAN HEADER EKSPOR
+            // Selalu sediakan 7 bagian
+            // ==========================================
 
-            if (strpos((string) $ket, '|') === false) {
-                $header_pesanan[0]->Ket = ' |  |  |  |  | ';
-            }
+            $ket = (string) ($header_pesanan[0]->Ket ?? '');
+
+            $ketParts = explode('|', $ket);
+
+            // Pastikan tersedia indeks 0 sampai 6
+            $ketParts = array_pad($ketParts, 7, '');
+
+            // Rapikan spasi setiap bagian
+            $ketParts = array_map('trim', $ketParts);
+
+            // Gabungkan kembali
+            $header_pesanan[0]->Ket = implode(' | ', $ketParts);
             // dd($header_pesanan,$detail_pesanan, explode(' | ', $header_pesanan[0]->Ket)[5]);
             return view(
                 'Sales.Transaksi.SuratPesanan.PenyesuaianEkspor',
