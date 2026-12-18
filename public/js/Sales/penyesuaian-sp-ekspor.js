@@ -94,7 +94,8 @@ for (let i = 0; i < itemsArray.length; i++) {
 if (typeof dokumentasiLamaArray !== "undefined" && dokumentasiLamaArray.length > 0) {
     tampilkanDokumentasiLama(
         dokumentasiLamaArray,
-        dokumentasiLamaList
+        dokumentasiLamaList,
+        "sales"
     );
 }
 
@@ -105,7 +106,8 @@ if (
 ) {
     tampilkanDokumentasiLama(
         dokumentasiProduksiLamaArray,
-        dokumentasiProduksiLamaList
+        dokumentasiProduksiLamaList,
+        "produksi"
     );
 }
 nomor_urutCetak.value =
@@ -373,6 +375,10 @@ no_spText.addEventListener("keypress", function (event) {
                     destination_port.value = keteranganSplit[5] ?? "";
                     remarks_note.value = keteranganSplit[6] ?? "";
                     mata_uang.selectedIndex = 0;
+                    // Bersihkan penanda hapus dari SP sebelumnya.
+                    form_suratPesanan.querySelectorAll(
+                        'input[name="hapusDokumentasi[]"], input[name="hapusDokumentasiProduksi[]"]'
+                    ).forEach(input => input.remove());
                     // Bersihkan tampilan dokumentasi lama dan baru
                     dokumentasiLamaList.innerHTML = "";
                     dokumentasiList.innerHTML = "";
@@ -388,7 +394,8 @@ no_spText.addEventListener("keypress", function (event) {
                     if (data[2] && data[2].length > 0) {
                         tampilkanDokumentasiLama(
                             data[2],
-                            dokumentasiLamaList
+                            dokumentasiLamaList,
+                            "sales"
                         );
                     }
 
@@ -396,7 +403,8 @@ no_spText.addEventListener("keypress", function (event) {
                     if (data[3] && data[3].length > 0) {
                         tampilkanDokumentasiLama(
                             data[3],
-                            dokumentasiProduksiLamaList
+                            dokumentasiProduksiLamaList,
+                            "produksi"
                         );
                     }
                     for (let i = 0; i < mata_uang.length - 1; i++) {
@@ -1288,32 +1296,30 @@ function clearHeader() {
 }
 
 function funcDatatablesIntoInput() {
-    form_suratPesanan
-        .querySelectorAll('input[data-generated="barang"]')
-        .forEach(input => input.remove());
-
     let dataArray = [];
     let value = "";
+
     dataArray = list_view.data().toArray();
-    // console.log(dataArray);
-    // Create a hidden input element
+
     for (let i = 0; i < dataArray.length; i++) {
         let row = dataArray[i];
-        console.log(row);
+
         for (let j = 0; j < dataArray[i].length; j++) {
-            console.log(row[j]);
             value = "";
+
             if (j === 3 || j === 4) {
                 value = row[j].replace(/,/g, "").trim().replace(/\s+/g, " ");
             } else {
                 value = row[j].trim().replace(/[^\S\r\n]+/g, " ");
             }
+
             let hiddenInput = document.createElement("input");
+
             hiddenInput.type = "hidden";
-            hiddenInput.name = "barang" + j + "[]"; // Set the name attribute as desired
+            hiddenInput.name = "barang" + j + "[]";
             hiddenInput.multiple = true;
             hiddenInput.value = value;
-            // Append the hidden input to the document body or any other element
+
             form_suratPesanan.appendChild(hiddenInput);
         }
     }
@@ -1435,7 +1441,7 @@ function buatObjectUrlDokumentasi(base64, mime) {
 
 
 // Menampilkan dokumentasi lama dari database
-function tampilkanDokumentasiLama(dokumentasiArray, list) {
+function tampilkanDokumentasiLama(dokumentasiArray, list, jenis) {
     if (!list || !Array.isArray(dokumentasiArray)) {
         return;
     }
@@ -1537,6 +1543,46 @@ function tampilkanDokumentasiLama(dokumentasiArray, list) {
         item.appendChild(preview);
         item.appendChild(name);
 
+        // Tombol hapus dokumentasi lama
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.className = "dokumentasi-delete";
+        deleteButton.textContent = "Hapus";
+
+        deleteButton.addEventListener("click", async function () {
+
+            const result = await Swal.fire({
+                title: "Hapus Dokumentasi?",
+                text: "Dokumentasi ini akan dihapus ketika penyesuaian disimpan.",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Ya, Hapus",
+                cancelButtonText: "Batal"
+            });
+
+            if (!result.isConfirmed) {
+                return;
+            }
+
+            // Tandai dokumentasi lama yang akan dihapus
+            const hiddenInput = document.createElement("input");
+
+            hiddenInput.type = "hidden";
+
+            hiddenInput.name = jenis === "produksi"
+                ? "hapusDokumentasiProduksi[]"
+                : "hapusDokumentasi[]";
+
+            hiddenInput.value = index;
+
+            form_suratPesanan.appendChild(hiddenInput);
+
+            // Hilangkan dokumentasi dari tampilan
+            item.remove();
+        });
+
+        item.appendChild(deleteButton);
         list.appendChild(item);
     });
 }
@@ -1573,27 +1619,6 @@ if (dokumentasiProduksiInput) {
             dokumentasiProduksiList
         );
     });
-}
-
-//#endregion
-
-function formatUkuranFile(bytes) {
-    if (bytes < 1024) {
-        return bytes + " Bytes";
-    }
-
-    if (bytes < 1024 * 1024) {
-        return (bytes / 1024).toFixed(2) + " KB";
-    }
-
-    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-}
-
-if (dokumentasiInput) {
-    dokumentasiInput.addEventListener("change", function () {
-        tampilkanDokumentasi();
-    });
-
 }
 
 //#endregion

@@ -3954,7 +3954,7 @@ function renderDokumentasi(
         const rev = parseInt(counterRev, 10);
 
         if (rev === 0) {
-            return "Awal";
+            return "REV-00";
         }
 
         return "REV-" + String(rev).padStart(2, "0");

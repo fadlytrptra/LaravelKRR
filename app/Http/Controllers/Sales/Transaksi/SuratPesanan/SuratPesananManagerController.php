@@ -817,6 +817,11 @@ class SuratPesananManagerController extends Controller
             'barang16' => 'nullable|array',
             'barang17' => 'nullable|array',
             'barang20' => 'nullable|array',
+            'hapusDokumentasi' => 'nullable|array',
+            'hapusDokumentasi.*' => 'integer|min:0',
+
+            'hapusDokumentasiProduksi' => 'nullable|array',
+            'hapusDokumentasiProduksi.*' => 'integer|min:0',
         ]);
 
         $conn = DB::connection('ConnSales');
@@ -1381,105 +1386,157 @@ class SuratPesananManagerController extends Controller
                 $conn->table('T_DetailPesanan')->insert($detailBaru);
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | 6H. DOKUMENTASI SALES
-            |--------------------------------------------------------------------------
-            */
 
-            if ($request->hasFile('dokumentasi')) {
-
-                $totalSize = 0;
-                $dokumentasiBaru = [];
-
-                foreach ($request->file('dokumentasi') as $file) {
-
-                    if (!$file || !$file->isValid()) {
-                        continue;
-                    }
-
-                    $totalSize += $file->getSize();
-
-                    $dokumentasiBaru[] = base64_encode(
-                        file_get_contents($file->getRealPath())
-                    );
-                }
-
-                if ($totalSize > (10 * 1024 * 1024)) {
-                    throw new \Exception(
-                        'Total ukuran Dokumentasi Sales maksimal 10 MB.'
-                    );
-                }
-
-                $dokumentasiLama = $conn->table('T_HeaderPesanan')
-                    ->where('IDSuratPesanan', $no_sp)
-                    ->where('CounterRev', $counterRev)
-                    ->value('Dokumentasi');
-
-                $dokumentasiArray = !empty($dokumentasiLama)
-                    ? array_values(array_filter(explode(',', $dokumentasiLama)))
-                    : [];
-
-                $conn->table('T_HeaderPesanan')
-                    ->where('IDSuratPesanan', $no_sp)
-                    ->where('CounterRev', $counterRev)
-                    ->update([
-                        'Dokumentasi' => implode(
-                            ',',
-                            array_merge($dokumentasiArray, $dokumentasiBaru)
-                        )
-                    ]);
-            }
 
             /*
             |--------------------------------------------------------------------------
-            | 6I. DOKUMENTASI PRODUKSI
+            | 6H & 6I. PROSES DOKUMENTASI SALES DAN PRODUKSI
             |--------------------------------------------------------------------------
             */
 
-            if ($request->hasFile('dokumentasiProduksi')) {
+            // Ambil header revisi yang sedang diproses.
+            $headerDokumentasi = $conn->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->where('IDJnsSuratPesanan', 3)
+                ->whereRaw('ISNULL(CounterRev, 0) = ?', [$counterRev])
+                ->whereNull('Deleted')
+                ->lockForUpdate()
+                ->first(['Dokumentasi', 'DokumentasiProduksi']);
 
-                $totalSize = 0;
-                $dokumentasiBaru = [];
-
-                foreach ($request->file('dokumentasiProduksi') as $file) {
-
-                    if (!$file || !$file->isValid()) {
-                        continue;
-                    }
-
-                    $totalSize += $file->getSize();
-
-                    $dokumentasiBaru[] = base64_encode(
-                        file_get_contents($file->getRealPath())
-                    );
-                }
-
-                if ($totalSize > (10 * 1024 * 1024)) {
-                    throw new \Exception(
-                        'Total ukuran Dokumentasi Produksi maksimal 10 MB.'
-                    );
-                }
-
-                $dokumentasiLama = $conn->table('T_HeaderPesanan')
-                    ->where('IDSuratPesanan', $no_sp)
-                    ->where('CounterRev', $counterRev)
-                    ->value('DokumentasiProduksi');
-
-                $dokumentasiArray = !empty($dokumentasiLama)
-                    ? array_values(array_filter(explode(',', $dokumentasiLama)))
-                    : [];
-
-                $conn->table('T_HeaderPesanan')
-                    ->where('IDSuratPesanan', $no_sp)
-                    ->where('CounterRev', $counterRev)
-                    ->update([
-                        'DokumentasiProduksi' => implode(
-                            ',',
-                            array_merge($dokumentasiArray, $dokumentasiBaru)
-                        )
-                    ]);
+            if (!$headerDokumentasi) {
+                throw new \Exception('Header dokumentasi tidak ditemukan.');
             }
+
+            // ======================================================
+            // DOKUMENTASI SALES
+            // ======================================================
+
+            $dokumentasiArray = !empty($headerDokumentasi->Dokumentasi)
+                ? array_values(array_filter(
+                    explode(',', $headerDokumentasi->Dokumentasi),
+                    fn($file) => $file !== ''
+                ))
+                : [];
+
+            // Ambil indeks yang akan dihapus.
+            $hapusDokumentasi = array_unique(array_map(
+                'intval',
+                (array) $request->input('hapusDokumentasi', [])
+            ));
+
+            // Hapus berdasarkan indeks asli.
+            foreach ($hapusDokumentasi as $index) {
+                if (isset($dokumentasiArray[$index])) {
+                    unset($dokumentasiArray[$index]);
+                }
+            }
+
+            $dokumentasiArray = array_values($dokumentasiArray);
+
+            // Tambahkan dokumentasi Sales baru.
+            $dokumentasiBaru = [];
+            $totalSizeSales = 0;
+
+            foreach ((array) $request->file('dokumentasi', []) as $file) {
+
+                if (!$file || !$file->isValid()) {
+                    continue;
+                }
+
+                $totalSizeSales += $file->getSize();
+
+                $dokumentasiBaru[] = base64_encode(
+                    file_get_contents($file->getRealPath())
+                );
+            }
+
+            if ($totalSizeSales > 10 * 1024 * 1024) {
+                throw new \Exception(
+                    'Total ukuran Dokumentasi Sales maksimal 10 MB.'
+                );
+            }
+
+            // Gabungkan dokumentasi lama yang dipertahankan dan file baru.
+            $dokumentasiFinal = array_merge(
+                $dokumentasiArray,
+                $dokumentasiBaru
+            );
+
+
+            // ======================================================
+            // DOKUMENTASI PRODUKSI
+            // ======================================================
+
+            $dokumentasiProduksiArray = !empty($headerDokumentasi->DokumentasiProduksi)
+                ? array_values(array_filter(
+                    explode(',', $headerDokumentasi->DokumentasiProduksi),
+                    fn($file) => $file !== ''
+                ))
+                : [];
+
+            // Ambil indeks dokumentasi Produksi yang akan dihapus.
+            $hapusDokumentasiProduksi = array_unique(array_map(
+                'intval',
+                (array) $request->input('hapusDokumentasiProduksi', [])
+            ));
+
+            // Hapus berdasarkan indeks asli.
+            foreach ($hapusDokumentasiProduksi as $index) {
+                if (isset($dokumentasiProduksiArray[$index])) {
+                    unset($dokumentasiProduksiArray[$index]);
+                }
+            }
+
+            $dokumentasiProduksiArray = array_values(
+                $dokumentasiProduksiArray
+            );
+
+            // Tambahkan dokumentasi Produksi baru.
+            $dokumentasiProduksiBaru = [];
+            $totalSizeProduksi = 0;
+
+            foreach ((array) $request->file('dokumentasiProduksi', []) as $file) {
+
+                if (!$file || !$file->isValid()) {
+                    continue;
+                }
+
+                $totalSizeProduksi += $file->getSize();
+
+                $dokumentasiProduksiBaru[] = base64_encode(
+                    file_get_contents($file->getRealPath())
+                );
+            }
+
+            if ($totalSizeProduksi > 10 * 1024 * 1024) {
+                throw new \Exception(
+                    'Total ukuran Dokumentasi Produksi maksimal 10 MB.'
+                );
+            }
+
+            // Gabungkan dokumentasi Produksi lama dan baru.
+            $dokumentasiProduksiFinal = array_merge(
+                $dokumentasiProduksiArray,
+                $dokumentasiProduksiBaru
+            );
+
+
+            // ======================================================
+            // SIMPAN KEDUA DOKUMENTASI
+            // ======================================================
+
+            $updatedDokumentasi = $conn->table('T_HeaderPesanan')
+                ->where('IDSuratPesanan', $no_sp)
+                ->where('IDJnsSuratPesanan', 3)
+                ->whereRaw('ISNULL(CounterRev, 0) = ?', [$counterRev])
+                ->whereNull('Deleted')
+                ->update([
+                    'Dokumentasi' => implode(',', $dokumentasiFinal),
+                    'DokumentasiProduksi' => implode(',', $dokumentasiProduksiFinal),
+                ]);
+
+
+
 
             /*
             |--------------------------------------------------------------------------
