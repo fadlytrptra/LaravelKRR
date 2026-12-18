@@ -26,6 +26,35 @@ class SuratPesananDirekturController extends Controller
             ->whereNull('T_HeaderPesanan.TglAccDirektur')
             ->whereNull('T_HeaderPesanan.Batal')
             ->whereNull('T_HeaderPesanan.TglBatal')
+            ->whereNull('T_HeaderPesanan.Deleted')
+
+            // =====================================================
+            // KHUSUS SP EKSPOR: HANYA COUNTER REV TERBESAR
+            // =====================================================
+            ->where(function ($query) {
+
+                // SP Lokal tetap menggunakan mekanisme sebelumnya.
+                $query->where(
+                    'T_HeaderPesanan.IDJnsSuratPesanan',
+                    '<>',
+                    3
+                )
+
+                // SP Ekspor hanya mengambil revisi terbesar.
+                ->orWhereRaw("
+                    ISNULL(T_HeaderPesanan.CounterRev, 0) = (
+                        SELECT MAX(ISNULL(H2.CounterRev, 0))
+                        FROM T_HeaderPesanan AS H2
+                        WHERE H2.IDSuratPesanan =
+                            T_HeaderPesanan.IDSuratPesanan
+                        AND H2.IDJnsSuratPesanan = 3
+                        AND H2.Deleted IS NULL
+                        AND H2.Batal IS NULL
+                        AND H2.TglBatal IS NULL
+                    )
+                ");
+
+            })
             ->select([
                 'T_HeaderPesanan.IDSuratPesanan',
                 'T_HeaderPesanan.Tgl_Pesan',
@@ -197,23 +226,56 @@ class SuratPesananDirekturController extends Controller
 
             $idDirektur = Auth::user()->NomorUser;
 
-            DB::connection('ConnSales')
+            $updated = DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $id)
                 ->where('StatusSP', 3)
+                ->whereNull('AccDirektur')
+                ->whereNull('TglAccDirektur')
+                ->whereNull('Deleted')
+                ->whereNull('Batal')
+                ->whereNull('TglBatal')
+
+                // Khusus ekspor, hanya ACC CounterRev terbesar.
+                ->where(function ($query) {
+
+                    $query->where('IDJnsSuratPesanan', '<>', 3)
+
+                    ->orWhereRaw("
+                        ISNULL(CounterRev, 0) = (
+                            SELECT MAX(ISNULL(H2.CounterRev, 0))
+                            FROM T_HeaderPesanan AS H2
+                            WHERE H2.IDSuratPesanan =
+                                T_HeaderPesanan.IDSuratPesanan
+                            AND H2.IDJnsSuratPesanan = 3
+                            AND H2.Deleted IS NULL
+                            AND H2.Batal IS NULL
+                            AND H2.TglBatal IS NULL
+                        )
+                    ");
+
+                })
                 ->update([
                     'AccDirektur' => $idDirektur,
                     'TglAccDirektur' => DB::raw('GETDATE()'),
                     'StatusSP' => 4
                 ]);
 
+            if ($updated === 0) {
+                return redirect()
+                    ->back()
+                    ->with(
+                        'error',
+                        'SP tidak ditemukan atau sudah diproses Direktur.'
+                    );
+            }
+
             return redirect()
                 ->back()
                 ->with(
                     'success',
-                    'Surat Pesanan ' .
-                    $id .
-                    ' Sudah Disetujui Direktur!'
+                    'Surat Pesanan ' . $id .
+                    ' berhasil disetujui Direktur!'
                 );
 
         } catch (\Throwable $e) {
@@ -223,9 +285,7 @@ class SuratPesananDirekturController extends Controller
                 ->with(
                     'error',
                     'Gagal melakukan ACC Surat Pesanan ' .
-                    $id .
-                    ': ' .
-                    $e->getMessage()
+                    $id . ': ' . $e->getMessage()
                 );
         }
     }
@@ -260,6 +320,31 @@ class SuratPesananDirekturController extends Controller
                         ->table('T_HeaderPesanan')
                         ->where('IDSuratPesanan', $noSP)
                         ->where('StatusSP', 3)
+                        ->whereNull('AccDirektur')
+                        ->whereNull('TglAccDirektur')
+                        ->whereNull('Deleted')
+                        ->whereNull('Batal')
+                        ->whereNull('TglBatal')
+
+                        ->where(function ($query) {
+
+                            $query->where('IDJnsSuratPesanan', '<>', 3)
+
+                            ->orWhereRaw("
+                                ISNULL(CounterRev, 0) = (
+                                    SELECT MAX(ISNULL(H2.CounterRev, 0))
+                                    FROM T_HeaderPesanan AS H2
+                                    WHERE H2.IDSuratPesanan =
+                                        T_HeaderPesanan.IDSuratPesanan
+                                    AND H2.IDJnsSuratPesanan = 3
+                                    AND H2.Deleted IS NULL
+                                    AND H2.Batal IS NULL
+                                    AND H2.TglBatal IS NULL
+                                )
+                            ");
+
+                        })
+
                         ->update([
                             'AccDirektur' => $idDirektur,
                             'TglAccDirektur' => DB::raw('GETDATE()'),
