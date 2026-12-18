@@ -2046,12 +2046,7 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-{{-- LIBRARY PDF --}}
-{{-- <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script> --}}
-
-<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="{{ asset('js/Sales/ListSPSudahAcc.js') }}"></script>
 
 @endsection
