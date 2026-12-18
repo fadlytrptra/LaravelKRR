@@ -156,6 +156,12 @@
                         disabled>
                 </div>
 
+                <div class="col-auto ps-0">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn_bagi" style="display: none">
+                        Bagi 6
+                    </button>
+                </div>
+
                 <div class="col-md-1"></div>
 
                 <div class="col-md-2 d-flex justify-content-end">

@@ -70,6 +70,8 @@ jQuery(function ($) {
 
     btn_excel.addEventListener("click", function (event) {
         event.preventDefault();
+
+
         if (kodeExcel === 1) {
             let dt = table_atas;
 
@@ -79,251 +81,586 @@ jQuery(function ($) {
             let tahun = tgl.getFullYear();
             let tglFormat = `${bulan}/${hari}/${tahun}`;
 
-            let ws_data = [
-                ["LAPORAN KEGIATAN MESIN PER HARI"],
-                [`PERIODE ${tglFormat}`],
-                [],
-                [
-                    "NO", "NO MESIN", "RPM", "NAMA BARANG",
-                    "BENANG", "",
-                    "PAGI", "",
-                    "SORE", "",
-                    "MALAM", "",
-                    "RATA-RATA", "",
-                    "TTL METER", "", "", "", ""
-                ],
-                [
-                    "", "", "", "",
-                    "WARP", "WEFT",
-                    "Eff", "Mtr",
-                    "Eff", "Mtr",
-                    "Eff", "Mtr",
-                    "Eff", "Mtr",
-                    "", "", "", "", ""
-                ]
+            let headerTitle = ["LAPORAN KEGIATAN MESIN PER HARI"];
+            let headerPeriode = [`PERIODE ${tglFormat}`];
+
+            let header1 = [
+                "NO", "NO MESIN", "NAMA BARANG",
+                "BENANG", "",
+                "PAGI", "", "",
+                "SORE", "", "",
+                "MALAM", "", "",
+                "RATA-RATA", "", "",
+                "TTL METER"
             ];
 
-            let rows = dt.rows({ search: 'applied', order: 'applied' }).data().toArray();
+            let header2 = [
+                "", "", "",
+                "WARP", "WEFT",
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                "RPM", "Eff", "Mtr",
+                ""
+            ];
+
+            function toNumber(value) {
+                if (value === null || value === undefined || value === "") {
+                    return 0;
+                }
+
+                let number = Number(value);
+                return Number.isFinite(number) ? number : 0;
+            }
+
+            function round2(value) {
+                return Math.round(
+                    (toNumber(value) + Number.EPSILON) * 100
+                ) / 100;
+            }
 
             function avg(arr) {
-                return arr.length
-                    ? arr.reduce((a, b) => a + parseFloat(b || 0), 0) / arr.length
-                    : 0;
+                if (arr.length === 0) return 0;
+
+                return arr.reduce((a, b) => {
+                    return a + toNumber(b);
+                }, 0) / arr.length;
             }
 
-            function getMesinNumber(noMesin) {
-                return parseInt(noMesin.split("-")[1], 10);
+            // Pembulatan RPM: desimal >= 0.7 ikut atas
+            function roundRpm(value) {
+                let hasil = toNumber(value);
+                let desimal = hasil - Math.floor(hasil);
+
+                return desimal >= 0.7
+                    ? Math.ceil(hasil)
+                    : Math.floor(hasil);
             }
 
-            /* ================= SUMMARY PREFIX (KESELURUHAN) ================= */
-            let prefixStart = "";
-            let prefixEnd = "";
+            // Eff tertimbang berdasarkan meter per shift
+            function weightedAvgEff(arr) {
+                if (arr.length === 0) return 0;
 
-            let prefixEff_P = [];
-            let prefixEff_S = [];
-            let prefixEff_M = [];
-            let prefixRata_Eff = [];
+                let totalEffMtr = arr.reduce((total, item) => {
+                    return total + (
+                        toNumber(item.eff) * toNumber(item.mtr)
+                    );
+                }, 0);
 
+                let totalMtr = arr.reduce((total, item) => {
+                    return total + toNumber(item.mtr);
+                }, 0);
+
+                return totalMtr === 0 ? 0 : totalEffMtr / totalMtr;
+            }
+
+            // Rata-rata Eff tertimbang berdasarkan Rata_Mtr
+            function weightedAvgRataEff(effArr, mtrArr) {
+                if (effArr.length === 0 || mtrArr.length === 0) {
+                    return 0;
+                }
+
+                let totalEffMtr = 0;
+                let totalMtr = 0;
+
+                for (let i = 0; i < effArr.length; i++) {
+                    let eff = toNumber(effArr[i]);
+                    let mtr = toNumber(mtrArr[i]);
+
+                    totalEffMtr += eff * mtr;
+                    totalMtr += mtr;
+                }
+
+                return totalMtr === 0 ? 0 : totalEffMtr / totalMtr;
+            }
+
+            // Membuat penampung summary
+            function createSummary(label = "") {
+                return {
+                    label: label,
+
+                    start: "",
+                    end: "",
+
+                    Eff_P: [],
+                    Eff_S: [],
+                    Eff_M: [],
+
+                    Rata_Rpm: [],
+                    Rata_Eff: [],
+                    Rata_Mtr: [],
+
+                    SumMtr_P: 0,
+                    SumMtr_S: 0,
+                    SumMtr_M: 0,
+                    SumTot_Mtr: 0,
+
+                    EfektivitasMesin: ""
+                };
+            }
+
+            // Memasukkan data ke penampung summary
+            function addSummary(r, d) {
+                if (!r.start) {
+                    r.start = d.No_Mesin;
+                }
+
+                r.end = d.No_Mesin;
+
+                r.Eff_P.push({
+                    eff: toNumber(d.Eff_P),
+                    mtr: toNumber(d.Mtr_P)
+                });
+
+                r.Eff_S.push({
+                    eff: toNumber(d.Eff_S),
+                    mtr: toNumber(d.Mtr_S)
+                });
+
+                r.Eff_M.push({
+                    eff: toNumber(d.Eff_M),
+                    mtr: toNumber(d.Mtr_M)
+                });
+
+                r.Rata_Rpm.push(toNumber(d.Rata_Rpm));
+                r.Rata_Eff.push(toNumber(d.Rata_Eff));
+                r.Rata_Mtr.push(toNumber(d.Rata_Mtr));
+
+                r.SumMtr_P += toNumber(d.Mtr_P);
+                r.SumMtr_S += toNumber(d.Mtr_S);
+                r.SumMtr_M += toNumber(d.Mtr_M);
+                r.SumTot_Mtr += toNumber(d.Tot_Mtr);
+
+                r.EfektivitasMesin = d.EfektivitasMesin;
+            }
+
+            let ws_data = [];
+
+            ws_data.push(headerTitle);
+            ws_data.push(headerPeriode);
+            ws_data.push([]);
+            ws_data.push(header1);
+            ws_data.push(header2);
+
+            let rows = dt.rows({
+                search: 'applied',
+                order: 'applied'
+            }).data().toArray();
+
+            /* =====================================================
+               SUMMARY PREFIX
+            ===================================================== */
+
+            let prefixCount = {};
+            let currentPrefix = null;
+
+            let prefixSummary = createSummary();
+
+            // Total akhir hanya dihitung dari summary prefix
             let totalSumMtr_P = 0;
             let totalSumMtr_S = 0;
             let totalSumMtr_M = 0;
             let totalSumTot_Mtr = 0;
 
-            function pushSummaryRow(lastRow) {
+            function pushPrefixSummary(r) {
+                if (!r.start) return;
+
+                let label = `${r.start} sampai ${r.end}`;
+
                 ws_data.push([
                     "",
-                    `${prefixStart} - ${prefixEnd}`,
+                    label,
                     "",
                     "EFEKTIVITAS MESIN",
-                    lastRow.EfektivitasMesin,
+                    toNumber(r.EfektivitasMesin),
+
+                    // PAGI
                     "",
-                    avg(prefixEff_P).toFixed(2),
-                    Math.round(lastRow.SumMtr_P),
-                    avg(prefixEff_S).toFixed(2),
-                    Math.round(lastRow.SumMtr_S),
-                    avg(prefixEff_M).toFixed(2),
-                    Math.round(lastRow.SumMtr_M),
-                    avg(prefixRata_Eff).toFixed(2),
+                    round2(weightedAvgEff(r.Eff_P)),
+                    Math.round(r.SumMtr_P),
+
+                    // SORE
                     "",
-                    Math.round(lastRow.SumTot_Mtr),
-                    "", "", "", "", ""
+                    round2(weightedAvgEff(r.Eff_S)),
+                    Math.round(r.SumMtr_S),
+
+                    // MALAM
+                    "",
+                    round2(weightedAvgEff(r.Eff_M)),
+                    Math.round(r.SumMtr_M),
+
+                    // RATA-RATA RPM
+                    round2(avg(r.Rata_Rpm.map(roundRpm))),
+
+                    // RATA-RATA EFF TERTIMBANG
+                    round2(weightedAvgRataEff(
+                        r.Rata_Eff,
+                        r.Rata_Mtr
+                    )),
+
+                    // RATA-RATA METER
+                    round2(avg(r.Rata_Mtr)),
+
+                    // TOTAL METER
+                    Math.round(r.SumTot_Mtr)
                 ]);
 
-                totalSumMtr_P += Math.round(lastRow.SumMtr_P) || 0;
-                totalSumMtr_S += Math.round(lastRow.SumMtr_S) || 0;
-                totalSumMtr_M += Math.round(lastRow.SumMtr_M) || 0;
-                totalSumTot_Mtr += Math.round(lastRow.SumTot_Mtr) || 0;
+                totalSumMtr_P += r.SumMtr_P;
+                totalSumMtr_S += r.SumMtr_S;
+                totalSumMtr_M += r.SumMtr_M;
+                totalSumTot_Mtr += r.SumTot_Mtr;
             }
 
-            /* ================= SUMMARY RANGE ================= */
+            /* =====================================================
+               RANGE SUMMARY
+            ===================================================== */
+
             let rangeSummary = {
-                "60": { label: "SM-01 - SM-60", Eff_P: [], Eff_S: [], Eff_M: [], Rata_Eff: [], SumMtr_P: 0, SumMtr_S: 0, SumMtr_M: 0, SumTot_Mtr: 0, EfektivitasMesin: "" },
-                "68": { label: "SM-61 - SM-68", Eff_P: [], Eff_S: [], Eff_M: [], Rata_Eff: [], SumMtr_P: 0, SumMtr_S: 0, SumMtr_M: 0, SumTot_Mtr: 0, EfektivitasMesin: "" },
-                "71": { label: "SM-69 - SM-71", Eff_P: [], Eff_S: [], Eff_M: [], Rata_Eff: [], SumMtr_P: 0, SumMtr_S: 0, SumMtr_M: 0, SumTot_Mtr: 0, EfektivitasMesin: "" }
+                "60": createSummary("SM-01 - SM-60"),
+                "68": createSummary("SM-61 - SM-68"),
+                "71": createSummary("SM-69 - SM-71")
             };
 
-            let summaryDone = { "60": false, "68": false, "71": false };
+            let summaryDone = {
+                "60": false,
+                "68": false,
+                "71": false
+            };
 
             function pushRangeSummary(r) {
+                if (!r.start) return;
+
                 ws_data.push([
                     "",
                     r.label,
                     "",
                     "EFEKTIVITAS MESIN",
-                    r.EfektivitasMesin,
+                    toNumber(r.EfektivitasMesin),
+
+                    // PAGI
                     "",
-                    avg(r.Eff_P).toFixed(2),
+                    round2(weightedAvgEff(r.Eff_P)),
                     Math.round(r.SumMtr_P),
-                    avg(r.Eff_S).toFixed(2),
-                    Math.round(r.SumMtr_S),
-                    avg(r.Eff_M).toFixed(2),
-                    Math.round(r.SumMtr_M),
-                    avg(r.Rata_Eff).toFixed(2),
+
+                    // SORE
                     "",
-                    Math.round(r.SumTot_Mtr),
-                    "", "", "", "", ""
+                    round2(weightedAvgEff(r.Eff_S)),
+                    Math.round(r.SumMtr_S),
+
+                    // MALAM
+                    "",
+                    round2(weightedAvgEff(r.Eff_M)),
+                    Math.round(r.SumMtr_M),
+
+                    // RATA-RATA RPM
+                    round2(avg(r.Rata_Rpm.map(roundRpm))),
+
+                    // RATA-RATA EFF TERTIMBANG
+                    round2(weightedAvgRataEff(
+                        r.Rata_Eff,
+                        r.Rata_Mtr
+                    )),
+
+                    // RATA-RATA METER
+                    round2(avg(r.Rata_Mtr)),
+
+                    // TOTAL METER
+                    Math.round(r.SumTot_Mtr)
                 ]);
 
-                ws_data.push([]); // row kosong setelah summary
+                ws_data.push([]);
             }
 
-            function pushRange(r) {
-                ws_data.push([
-                    "",
-                    r.label,
-                    "",
-                    "",
-                    "",
-                    "",
-                    avg(r.Eff_P).toFixed(2),
-                    Math.round(r.SumMtr_P),
-                    avg(r.Eff_S).toFixed(2),
-                    Math.round(r.SumMtr_S),
-                    avg(r.Eff_M).toFixed(2),
-                    Math.round(r.SumMtr_M),
-                    avg(r.Rata_Eff).toFixed(2),
-                    "",
-                    Math.round(r.SumTot_Mtr),
-                    "", "", "", "", ""
-                ]);
-
-                ws_data.push([]); // row kosong setelah summary
-            }
-
-            /* ================= LOOP DATA ================= */
-            let no = 0;
+            /* =====================================================
+               LOOP DATA
+            ===================================================== */
 
             for (let i = 0; i < rows.length; i++) {
                 let d = rows[i];
-                let noMesin = getMesinNumber(d.No_Mesin);
-                no++;
 
-                if (i === 0) prefixStart = d.No_Mesin;
-                prefixEnd = d.No_Mesin;
+                let noMesin = parseInt(
+                    d.No_Mesin.split("-")[1],
+                    10
+                );
 
-                prefixEff_P.push(parseFloat(d.Eff_P) || 0);
-                prefixEff_S.push(parseFloat(d.Eff_S) || 0);
-                prefixEff_M.push(parseFloat(d.Eff_M) || 0);
-                prefixRata_Eff.push(parseFloat(d.Rata_Eff) || 0);
+                let prefix = d.No_Mesin.split("-")[0].trim();
+
+                // -----------------------------------------------
+                // 1. SUMMARY PREFIX BERUBAH
+                // -----------------------------------------------
+
+                if (currentPrefix !== prefix) {
+
+                    if (currentPrefix !== null) {
+                        pushPrefixSummary(prefixSummary);
+                    }
+
+                    currentPrefix = prefix;
+
+                    prefixCount[prefix] = 0;
+
+                    prefixSummary = createSummary();
+                }
+
+                prefixCount[prefix]++;
+
+                // -----------------------------------------------
+                // 2. MASUKKAN DATA KE SUMMARY PREFIX
+                // -----------------------------------------------
+
+                addSummary(prefixSummary, d);
+
+                // -----------------------------------------------
+                // 3. TENTUKAN RANGE SUMMARY
+                // -----------------------------------------------
 
                 let rangeKey =
                     noMesin <= 60 ? "60" :
                         noMesin <= 68 ? "68" :
                             "71";
 
-                let r = rangeSummary[rangeKey];
+                addSummary(rangeSummary[rangeKey], d);
 
-                r.Eff_P.push(parseFloat(d.Eff_P) || 0);
-                r.Eff_S.push(parseFloat(d.Eff_S) || 0);
-                r.Eff_M.push(parseFloat(d.Eff_M) || 0);
-                r.Rata_Eff.push(parseFloat(d.Rata_Eff) || 0);
+                // -----------------------------------------------
+                // 4. TAMPILKAN RANGE SUMMARY SEBELUM MESIN BERIKUTNYA
+                // -----------------------------------------------
 
-                r.SumMtr_P += Math.round(d.Mtr_P) || 0;
-                r.SumMtr_S += Math.round(d.Mtr_S) || 0;
-                r.SumMtr_M += Math.round(d.Mtr_M) || 0;
-                r.SumTot_Mtr += Math.round(d.Tot_Mtr) || 0;
-
-                r.EfektivitasMesin = d.EfektivitasMesin;
-
-                ws_data.push([
-                    no,
-                    d.No_Mesin,
-                    d.Rpm,
-                    d.NAMA_BRG,
-                    d.Bng_Warp,
-                    d.Bng_Weft,
-                    d.Eff_P,
-                    d.Mtr_P,
-                    d.Eff_S,
-                    d.Mtr_S,
-                    d.Eff_M,
-                    d.Mtr_M,
-                    d.Rata_Eff,
-                    d.Rata_Mtr,
-                    d.Tot_Mtr,
-                    "", "", "", "", ""
-                ]);
-
-                if (!summaryDone["60"] && noMesin > 59) {
-                    pushRange(rangeSummary["60"]);
+                // SM-01 - SM-60 ditampilkan sebelum SM-61
+                if (
+                    !summaryDone["60"] &&
+                    prefix === "SM" &&
+                    noMesin > 60
+                ) {
+                    pushRangeSummary(rangeSummary["60"]);
                     summaryDone["60"] = true;
                 }
 
-                if (!summaryDone["68"] && noMesin > 67) {
-                    pushRange(rangeSummary["68"]);
+                // SM-61 - SM-68 ditampilkan sebelum SM-69
+                if (
+                    !summaryDone["68"] &&
+                    prefix === "SM" &&
+                    noMesin > 68
+                ) {
+                    pushRangeSummary(rangeSummary["68"]);
                     summaryDone["68"] = true;
                 }
+
+                // -----------------------------------------------
+                // 5. DATA MESIN
+                // -----------------------------------------------
+
+                ws_data.push([
+                    prefixCount[prefix],
+                    d.No_Mesin,
+                    d.NAMA_BRG || "",
+                    d.Bng_Warp || "",
+                    d.Bng_Weft || "",
+
+                    // PAGI
+                    Math.round(toNumber(d.Rpm_P)),
+                    round2(d.Eff_P),
+                    Math.round(toNumber(d.Mtr_P)),
+
+                    // SORE
+                    Math.round(toNumber(d.Rpm_S)),
+                    round2(d.Eff_S),
+                    Math.round(toNumber(d.Mtr_S)),
+
+                    // MALAM
+                    Math.round(toNumber(d.Rpm_M)),
+                    round2(d.Eff_M),
+                    Math.round(toNumber(d.Mtr_M)),
+
+                    // RATA-RATA RPM
+                    roundRpm(d.Rata_Rpm),
+
+                    // RATA-RATA EFF
+                    round2(d.Rata_Eff),
+
+                    // RATA-RATA METER
+                    toNumber(d.Rata_Mtr),
+
+                    // TOTAL METER
+                    Math.round(toNumber(d.Tot_Mtr))
+                ]);
             }
 
-            /* ===== SUMMARY RANGE TERAKHIR ===== */
-            if (!summaryDone["71"]) {
-                pushRange(rangeSummary["71"]);
+            /* =====================================================
+               SUMMARY RANGE TERAKHIR
+            ===================================================== */
+
+            // SM-69 - SM-71 ditampilkan terlebih dahulu
+            if (
+                !summaryDone["71"] &&
+                rangeSummary["71"].start
+            ) {
+                pushRangeSummary(rangeSummary["71"]);
                 summaryDone["71"] = true;
             }
 
-            /* ===== SUMMARY KESELURUHAN SM-01 s/d SM-71 ===== */
-            if (rows.length) {
-                pushSummaryRow(rows[rows.length - 1]);
-                ws_data.push([]);
+            // Jika range 60 belum ditampilkan
+            if (
+                !summaryDone["60"] &&
+                rangeSummary["60"].start
+            ) {
+                pushRangeSummary(rangeSummary["60"]);
+                summaryDone["60"] = true;
             }
 
-            /* ===== TOTAL MTR ===== */
+            // Jika range 68 belum ditampilkan
+            if (
+                !summaryDone["68"] &&
+                rangeSummary["68"].start
+            ) {
+                pushRangeSummary(rangeSummary["68"]);
+                summaryDone["68"] = true;
+            }
+
+            /* =====================================================
+               SUMMARY PREFIX TERAKHIR
+            ===================================================== */
+
+            // SM-01 sampai SM-71 ditampilkan setelah summary range
+            if (rows.length > 0) {
+                pushPrefixSummary(prefixSummary);
+            }
+
+            /* =====================================================
+               TOTAL AKHIR
+            ===================================================== */
+
             ws_data.push([
-                "", "", "", "",
-                "", "",
-                "TOTAL MTR",
-                Math.round(totalSumMtr_P),
-                "",
-                Math.round(totalSumMtr_S),
-                "",
-                Math.round(totalSumMtr_M),
-                "",
-                Math.round(totalSumTot_Mtr),
-                "", "", "", "", ""
+                "",                         // A
+                "",                         // B
+                "",                         // C
+                "",                         // D
+                "",                         // E
+                "TOTAL MTR",                // F
+                "",                         // G
+                Math.round(totalSumMtr_P),  // H
+                "",                         // I
+                "",                         // J
+                Math.round(totalSumMtr_S),  // K
+                "",                         // L
+                "",                         // M
+                Math.round(totalSumMtr_M),  // N
+                "",                         // O
+                "",                         // P
+                "",                         // Q
+                Math.round(totalSumTot_Mtr) // R
             ]);
+
+            /* =====================================================
+               EXPORT EXCEL
+            ===================================================== */
 
             let ws = XLSX.utils.aoa_to_sheet(ws_data);
 
+            // FORMAT ANGKA EXCEL
+            let range = XLSX.utils.decode_range(ws['!ref']);
+
+            for (let R = range.s.r; R <= range.e.r; R++) {
+                for (let C = range.s.c; C <= range.e.c; C++) {
+
+                    let cellAddress = XLSX.utils.encode_cell({
+                        r: R,
+                        c: C
+                    });
+
+                    let cell = ws[cellAddress];
+
+                    if (!cell || cell.t !== 'n') continue;
+
+                    // RPM per shift: F, I, L
+                    if ([5, 8, 11].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // RPM rata-rata: O
+                    else if (C === 14) {
+                        cell.z = '#,##0';
+                    }
+                    // TTL METER: R
+                    else if (C === 17) {
+                        cell.z = '#,##0';
+                    }
+                    // METER per shift: H, K, N
+                    else if ([7, 10, 13].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // Kolom angka lainnya
+                    else {
+                        cell.z = '#,##0.00';
+                    }
+                }
+            }
+
             ws['!merges'] = [
-                { s: { r: 0, c: 0 }, e: { r: 0, c: 14 } },
-                { s: { r: 1, c: 0 }, e: { r: 1, c: 14 } },
+                // Judul dan periode
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 17 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 17 } },
+
+                // Header utama
                 { s: { r: 3, c: 0 }, e: { r: 4, c: 0 } },
                 { s: { r: 3, c: 1 }, e: { r: 4, c: 1 } },
                 { s: { r: 3, c: 2 }, e: { r: 4, c: 2 } },
-                { s: { r: 3, c: 3 }, e: { r: 4, c: 3 } },
-                { s: { r: 3, c: 4 }, e: { r: 3, c: 5 } },
-                { s: { r: 3, c: 6 }, e: { r: 3, c: 7 } },
-                { s: { r: 3, c: 8 }, e: { r: 3, c: 9 } },
-                { s: { r: 3, c: 10 }, e: { r: 3, c: 11 } },
-                { s: { r: 3, c: 12 }, e: { r: 3, c: 13 } },
-                { s: { r: 3, c: 14 }, e: { r: 4, c: 14 } }
+
+                // Benang
+                { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
+
+                // Pagi
+                { s: { r: 3, c: 5 }, e: { r: 3, c: 7 } },
+
+                // Sore
+                { s: { r: 3, c: 8 }, e: { r: 3, c: 10 } },
+
+                // Malam
+                { s: { r: 3, c: 11 }, e: { r: 3, c: 13 } },
+
+                // Rata-rata
+                { s: { r: 3, c: 14 }, e: { r: 3, c: 16 } },
+
+                // Total meter
+                { s: { r: 3, c: 17 }, e: { r: 4, c: 17 } }
+            ];
+
+            ws['!cols'] = [
+                { wch: 6 },
+                { wch: 15 },
+                { wch: 35 },
+                { wch: 20 },
+                { wch: 20 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 10 },
+                { wch: 10 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 12 },
+                { wch: 15 }
             ];
 
             let wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "LaporanEffisiensi");
-            XLSX.writeFile(wb, `LaporanEffisiensi_${bulan}-${hari}-${tahun}.xlsx`);
 
-        } else if (kodeExcel === 2) {
+            XLSX.utils.book_append_sheet(
+                wb,
+                ws,
+                "LaporanEffisiensi"
+            );
+
+            let fileDate = `${bulan}-${hari}-${tahun}`;
+
+            XLSX.writeFile(
+                wb,
+                `LaporanEffisiensi_${fileDate}.xlsx`
+            );
+        }
+
+        else if (kodeExcel === 2) {
             // Ambil data dari DataTable
             let dt = $("#table_bawah").DataTable();
             let data = dt.rows().data().toArray();
@@ -496,6 +833,7 @@ jQuery(function ($) {
 
     btn_proses.addEventListener("click", function (event) {
         event.preventDefault();
+
         $.ajax({
             url: "EffisiensiB/prosesLapEffisiensi",
             type: "GET",
@@ -507,27 +845,54 @@ jQuery(function ($) {
                 console.log(response);
 
                 if (response.success) {
+
                     Swal.fire({
                         icon: "success",
                         title: "Success!",
                         text: response.message,
                         showConfirmButton: true,
                     }).then((result) => {
-                        console.log(result);
+
                         kodeExcel = 1;
-                        // 🔹 Kelompokkan EfektivitasMesin dan Mtr per prefix No_Mesin
+
+                        // ==========================================
+                        // 1. FILTER DATA NO_MESIN NULL / KOSONG
+                        // ==========================================
+
+                        response.data = response.data.filter(item => {
+                            return item.No_Mesin &&
+                                item.No_Mesin.trim() !== "";
+                        });
+
+                        console.log(
+                            "Data No_Mesin NULL:",
+                            response.data.filter(item => !item.No_Mesin)
+                        );
+
+                        // ==========================================
+                        // 2. KELOMPOKKAN EFEKTIVITAS DAN METER
+                        // ==========================================
+
                         let groupedEff = {};
-                        let groupedSum = {}; // untuk sum per prefix No_Mesin
+                        let groupedSum = {};
 
                         response.data.forEach(item => {
-                            const prefix = item.No_Mesin.split("-")[0]; // ambil "SO" dari "SO-01"
-                            const effValue = parseFloat(item.EfektivitasMesin) || 0;
 
-                            // --- Kelompokkan EfektivitasMesin untuk rata-rata
-                            if (!groupedEff[prefix]) groupedEff[prefix] = [];
+                            const prefix = item.No_Mesin
+                                .split("-")[0]
+                                .trim();
+
+                            const effValue =
+                                parseFloat(item.EfektivitasMesin) || 0;
+
+                            // Kelompokkan EfektivitasMesin
+                            if (!groupedEff[prefix]) {
+                                groupedEff[prefix] = [];
+                            }
+
                             groupedEff[prefix].push(effValue);
 
-                            // --- Kelompokkan nilai Mtr_* untuk SUM per prefix
+                            // Kelompokkan meter
                             if (!groupedSum[prefix]) {
                                 groupedSum[prefix] = {
                                     Mtr_P: 0,
@@ -537,145 +902,356 @@ jQuery(function ($) {
                                 };
                             }
 
-                            groupedSum[prefix].Mtr_P += parseFloat(item.Mtr_P) || 0;
-                            groupedSum[prefix].Mtr_S += parseFloat(item.Mtr_S) || 0;
-                            groupedSum[prefix].Mtr_M += parseFloat(item.Mtr_M) || 0;
-                            groupedSum[prefix].Tot_Mtr += parseFloat(item.Tot_Mtr) || 0;
+                            groupedSum[prefix].Mtr_P +=
+                                parseFloat(item.Mtr_P) || 0;
+
+                            groupedSum[prefix].Mtr_S +=
+                                parseFloat(item.Mtr_S) || 0;
+
+                            groupedSum[prefix].Mtr_M +=
+                                parseFloat(item.Mtr_M) || 0;
+
+                            groupedSum[prefix].Tot_Mtr +=
+                                parseFloat(item.Tot_Mtr) || 0;
+
                         });
 
-                        // 🔹 Hitung rata-rata EfektivitasMesin per prefix
+                        // ==========================================
+                        // 3. HITUNG RATA-RATA EFEKTIVITAS PER PREFIX
+                        // ==========================================
+
                         let avgEff = {};
+
                         for (const key in groupedEff) {
-                            const total = groupedEff[key].reduce((a, b) => a + b, 0);
-                            avgEff[key] = total / groupedEff[key].length;
+
+                            const total = groupedEff[key].reduce(
+                                (a, b) => a + b,
+                                0
+                            );
+
+                            avgEff[key] =
+                                total / groupedEff[key].length;
                         }
 
-                        // 🔹 Tambahkan hasil rata-rata & total per prefix ke setiap item
+                        // ==========================================
+                        // 4. TAMBAHKAN SUMMARY DAN RATA-RATA RPM
+                        // ==========================================
+
                         response.data.forEach(item => {
-                            const prefix = item.No_Mesin.split("-")[0];
+
+                            const prefix = item.No_Mesin
+                                .split("-")[0]
+                                .trim();
+
                             const sum = groupedSum[prefix];
 
-                            item.AvgEfektivitas = avgEff[prefix]?.toFixed(2) || "0.00";
+                            item.AvgEfektivitas =
+                                avgEff[prefix]?.toFixed(2) || "0.00";
+
                             item.SumMtr_P = sum?.Mtr_P || 0;
                             item.SumMtr_S = sum?.Mtr_S || 0;
                             item.SumMtr_M = sum?.Mtr_M || 0;
                             item.SumTot_Mtr = sum?.Tot_Mtr || 0;
+
+                            // Ambil RPM per shift
+                            const rpmP = parseFloat(item.Rpm_P) || 0;
+                            const rpmS = parseFloat(item.Rpm_S) || 0;
+                            const rpmM = parseFloat(item.Rpm_M) || 0;
+
+                            // Ambil meter per shift
+                            const mtrP = parseFloat(item.Mtr_P) || 0;
+                            const mtrS = parseFloat(item.Mtr_S) || 0;
+                            const mtrM = parseFloat(item.Mtr_M) || 0;
+
+                            // Hitung total meter
+                            const totalMtr = mtrP + mtrS + mtrM;
+
+                            // Hitung rata-rata RPM tertimbang
+                            item.Rata_Rpm = totalMtr > 0
+                                ? (
+                                    (rpmP * mtrP) +
+                                    (rpmS * mtrS) +
+                                    (rpmM * mtrM)
+                                ) / totalMtr
+                                : 0;
+
                         });
 
-                        // 🔹 (opsional) variabel rata-rata & total global jika dibutuhkan
-                        console.log("Rata-rata Efektivitas per prefix:", avgEff);
-                        console.log("Total Mtr per prefix:", groupedSum);
+                        console.log(
+                            "Rata-rata Efektivitas per prefix:",
+                            avgEff
+                        );
 
-                        // 🔹 Inisialisasi DataTable
+                        console.log(
+                            "Total Mtr per prefix:",
+                            groupedSum
+                        );
+
+                        console.log(
+                            "Data dengan Rata_Rpm:",
+                            response.data
+                        );
+
+                        // ==========================================
+                        // 5. INISIALISASI DATATABLE
+                        // ==========================================
+
                         table_atas = $("#table_atas").DataTable({
+
                             destroy: true,
+
                             data: response.data,
+
                             columns: [
-                                { data: null }, // No urut (kosong dulu)
+
+                                { data: null },
+
                                 { data: "No_Mesin" },
-                                { data: "Rpm" },
+
+                                // NAMA BARANG
                                 { data: "NAMA_BRG" },
                                 { data: "Bng_Warp" },
                                 { data: "Bng_Weft" },
+
+                                // PAGI
+                                {
+                                    data: "Rpm_P",
+                                    render: data =>
+                                        numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_P",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data =>
+                                        numeral(data || 0).format("0.00")
                                 },
-                                { data: "Mtr_P" },
+                                {
+                                    data: "Mtr_P",
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
+                                },
+
+                                // SORE
+                                {
+                                    data: "Rpm_S",
+                                    render: data =>
+                                        numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_S",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data =>
+                                        numeral(data || 0).format("0.00")
                                 },
-                                { data: "Mtr_S" },
+                                {
+                                    data: "Mtr_S",
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
+                                },
+
+                                // MALAM
+                                {
+                                    data: "Rpm_M",
+                                    render: data =>
+                                        numeral(data || 0).format("0")
+                                },
                                 {
                                     data: "Eff_M",
-                                    render: data => numeral(data || 0).format('0.00')
-                                },
-                                { data: "Mtr_M" },
-                                {
-                                    data: "Rata_Eff",
-                                    render: data => numeral(data || 0).format('0.00')
+                                    render: data =>
+                                        numeral(data || 0).format("0.00")
                                 },
                                 {
-                                    data: "Rata_Mtr",
-                                    render: function (data) {
-                                        return Math.round(data);
+                                    data: "Mtr_M",
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
+                                },
+
+                                // RATA-RATA RPM
+                                {
+                                    data: "Rata_Rpm",
+                                    render: data => {
+
+                                        const hasil =
+                                            numeral(data || 0).value();
+
+                                        const desimal =
+                                            hasil - Math.floor(hasil);
+
+                                        return desimal >= 0.7
+                                            ? Math.ceil(hasil)
+                                            : Math.floor(hasil);
                                     }
                                 },
-                                { data: "Tot_Mtr" },
-                                { data: "EfektivitasMesin" },
+
+                                // RATA-RATA EFF
+                                {
+                                    data: "Rata_Eff",
+                                    render: data =>
+                                        numeral(data || 0).format("0.00")
+                                },
+
+                                // RATA-RATA METER
+                                {
+                                    data: "Rata_Mtr",
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
+                                },
+
+                                // TOTAL METER
+                                {
+                                    data: "Tot_Mtr",
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
+                                },
+
+                                // EFEKTIVITAS MESIN
+                                {
+                                    data: "EfektivitasMesin",
+                                    render: data =>
+                                        numeral(data || 0).format("0.00")
+                                },
+
+                                // SUM METER PER PREFIX
                                 {
                                     data: "SumMtr_P",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumMtr_S",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumMtr_M",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
                                 },
                                 {
                                     data: "SumTot_Mtr",
-                                    render: data => numeral(data || 0).format('0,0')
+                                    render: data =>
+                                        numeral(data || 0).format("0,0")
                                 },
+
                             ],
+
                             columnDefs: [
                                 {
                                     targets: 0,
-                                    render: function (data, type, row, meta) {
+                                    render: function (
+                                        data,
+                                        type,
+                                        row,
+                                        meta
+                                    ) {
                                         return meta.row + 1;
                                     }
                                 },
                                 {
-                                    targets: 3,
+                                    targets: 2,
                                     width: "400px",
                                 },
                             ],
+
                             paging: false,
                             scrollY: "500px",
                             scrollX: true,
                             scrollCollapse: true,
                             order: [[1, "asc"]],
+
                         });
 
-                        // ✅ Numbering reset per prefix mesin
-                        table_atas.on('order.dt search.dt', function () {
-                            let rows = table_atas.rows({ search: 'applied', order: 'applied' }).data();
-                            let prefixCount = {};
-                            let index = 0;
+                        // ==========================================
+                        // 6. NUMBERING RESET PER PREFIX MESIN
+                        // ==========================================
 
-                            table_atas.column(0, { search: 'applied', order: 'applied' }).nodes().each(function (cell) {
-                                let prefix = rows[index].No_Mesin.split("-")[0];
+                        table_atas.on(
+                            'order.dt search.dt',
+                            function () {
 
-                                if (!prefixCount[prefix]) prefixCount[prefix] = 1;
-                                else prefixCount[prefix]++;
+                                let rows = table_atas.rows({
+                                    search: 'applied',
+                                    order: 'applied'
+                                }).data();
 
-                                cell.innerHTML = prefixCount[prefix];
-                                index++;
-                            });
-                        }).draw();
+                                let prefixCount = {};
+                                let index = 0;
+
+                                table_atas.column(0, {
+                                    search: 'applied',
+                                    order: 'applied'
+                                }).nodes().each(function (cell) {
+
+                                    let noMesin =
+                                        rows[index]?.No_Mesin || "";
+
+                                    let prefix = noMesin
+                                        ? noMesin.split("-")[0].trim()
+                                        : "LAINNYA";
+
+                                    if (!prefixCount[prefix]) {
+                                        prefixCount[prefix] = 1;
+                                    } else {
+                                        prefixCount[prefix]++;
+                                    }
+
+                                    cell.innerHTML =
+                                        prefixCount[prefix];
+
+                                    index++;
+
+                                });
+
+                            }
+                        ).draw();
+
+                        // ==========================================
+                        // 7. SESUAIKAN LEBAR TABEL
+                        // ==========================================
 
                         $("#table_atas").css("width", "200%");
+
                         table_atas.columns.adjust().draw();
 
-                        $("#table_bawah").closest('.dataTables_wrapper').hide();
-                        $("#table_atas").closest('.dataTables_wrapper').show();
+                        // ==========================================
+                        // 8. SEMBUNYIKAN TABEL BAWAH
+                        // ==========================================
+
+                        $("#table_bawah")
+                            .closest('.dataTables_wrapper')
+                            .hide();
+
+                        // ==========================================
+                        // 9. TAMPILKAN TABEL ATAS
+                        // ==========================================
+
+                        $("#table_atas")
+                            .closest('.dataTables_wrapper')
+                            .show();
+
                     });
+
                 } else if (response.error) {
+
                     Swal.fire({
                         icon: "error",
                         title: "Error!",
                         text: response.error,
                         showConfirmButton: false,
                     });
+
                 }
             },
+
             error: function (xhr, status, error) {
-                var err = eval("(" + xhr.responseText + ")");
-                alert(err.Message);
-            },
+
+                console.error(xhr.responseText);
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Error!",
+                    text: "Terjadi kesalahan saat memproses laporan."
+                });
+
+            }
         });
     });
 });

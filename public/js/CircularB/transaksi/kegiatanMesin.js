@@ -39,6 +39,7 @@ const btnHapus = document.getElementById("btn_hapus");
 const btnProses = document.getElementById("btn_proses");
 const btnKeluar = document.getElementById("btn_keluar");
 const labelPLC = document.getElementById("label_plc");
+const btn_bagi = document.getElementById("btn_bagi");
 
 tgl_awal.valueAsDate = new Date();
 // tgl_awal.valueAsDate = new Date(2025, 11, 25);
@@ -168,7 +169,7 @@ btn_redisplay.addEventListener("click", async function (event) {
 
             // tampilkan ke input totalKg dengan format 0.00
             document.getElementById("totalKg").value = numeral(total).format("0.00");
-            
+
             let totalMeter = api
                 .column(9, { page: "current" }) // index kolom Hasil_Meter
                 .data()
@@ -193,7 +194,33 @@ dtTanggal1.addEventListener("keypress", function (event) {
 });
 
 $("#" + slcStatusLog.id).on("select2:select", function () {
-    slcTypeMesin.focus();
+    if (slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 319 ||
+            hidIdMesin.value == 322 ||
+            hidIdMesin.value == 324 ||
+            hidIdMesin.value == 325 ||
+            hidIdMesin.value == 326 ||
+            hidIdMesin.value == 364
+        ) {
+            slcTypeMesin.focus();
+        } else {
+            if (txtRpm.disabled) {
+                slcTypeMesin.focus();
+            } else {
+                getDetailMesinFetch(hidIdMesin.value);
+                txtRpm.disabled = false;
+                btn_bagi.disabled = true;
+            }
+        }
+    } else {
+        if (txtRpm.disabled) {
+            slcTypeMesin.focus();
+        } else {
+            getDetailMesinFetch(hidIdMesin.value);
+            slcTypeMesin.focus();
+        }
+    }
 });
 
 $("#" + slcTypeMesin.id).on("select2:select", function () {
@@ -280,7 +307,30 @@ $("#" + slcShift.id).on("select2:select", function () {
     getCounterFetch(hidIdMesin.value, slcShift.value);
     getPegawaiFetch(slcShift.value, hidIdMesin.value, txtIdOrder.value);
 
-    txtRpm.disabled = false;
+    if (slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 319 ||
+            hidIdMesin.value == 322 ||
+            hidIdMesin.value == 324 ||
+            hidIdMesin.value == 325 ||
+            hidIdMesin.value == 326 ||
+            hidIdMesin.value == 364
+        ) {
+            getDetailMesinFetch(hidIdMesin.value);
+            txtRpm.disabled = false;
+            btn_bagi.disabled = true;
+        } else {
+            txtRpm.disabled = false;
+            txtRpm.value = "";
+            txtRpm.focus();
+            btn_bagi.disabled = false;
+        }
+    } else {
+        getDetailMesinFetch(hidIdMesin.value);
+        txtRpm.disabled = false;
+        btn_bagi.disabled = true;
+    }
+
     txtShuttle.disabled = false;
     txtCounterAkhir.disabled = false;
     btnProses.disabled = false;
@@ -349,6 +399,55 @@ $("#" + slcIdLog.id).on("select2:select", function () {
     getDetailLog(slcIdLog.value);
 });
 
+let isBagiProcessing = false;
+let isRpmEntered = false;
+
+txtRpm.addEventListener("keypress", function (e) {
+    if (e.key == "Enter") {
+        e.preventDefault();
+
+        // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+        if (slcStatusLog.value.trim() == "01") {
+            if (
+                hidIdMesin.value == 319 ||
+                hidIdMesin.value == 322 ||
+                hidIdMesin.value == 324 ||
+                hidIdMesin.value == 325 ||
+                hidIdMesin.value == 326 ||
+                hidIdMesin.value == 364
+            ) {
+                // Tidak perlu pembagian 6
+            } else {
+                if (isBagiProcessing) return;
+
+                isBagiProcessing = true;
+
+                try {
+                    const hasil = numeral(txtRpm.value).divide(6).value();
+                    const desimal = hasil - Math.floor(hasil);
+
+                    txtRpm.value = desimal >= 0.7
+                        ? Math.ceil(hasil)
+                        : Math.floor(hasil);
+
+                    txtCounterAkhir.select();
+                } finally {
+                    setTimeout(() => {
+                        isBagiProcessing = false;
+                    }, 500);
+                }
+            }
+        }
+
+        // Menandakan RPM sudah dikonfirmasi dengan Enter
+        isRpmEntered = true;
+    }
+});
+
+txtRpm.addEventListener("input", function () {
+    isRpmEntered = false;
+});
+
 btnIsi.addEventListener("click", function () {
     modeProses = 1;
     toggleButtons(2);
@@ -397,6 +496,25 @@ btnHapus.addEventListener("click", function () {
 
 btnProses.addEventListener("click", function () {
     btnProses.disabled = true;
+    if (modeProses == 1 && !isRpmEntered && slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 319 ||
+            hidIdMesin.value == 322 ||
+            hidIdMesin.value == 324 ||
+            hidIdMesin.value == 325 ||
+            hidIdMesin.value == 326 ||
+            hidIdMesin.value == 364
+        ) {
+            // Tidak perlu pembagian 6
+        } else {
+            showToast("Silakan tekan Enter pada RPM terlebih dahulu!");
+
+            btnProses.disabled = false;
+            txtRpm.focus();
+            return;
+        }
+
+    }
     // Dipanggil setelah lolos semua pengecekan
     const prosesKegiatanMesin = () => {
         let jam_kerja = hitungJamKerja();
@@ -614,7 +732,26 @@ function getDetailMesinFetch(s_id_mesin) {
     fetchSelect(
         "/sp-orderB/SP_1273_CIR_List_Mesin~4/" + s_id_mesin,
         (data) => {
-            txtRpm.value = data[0]["Rpm"];
+            if (slcStatusLog.value.trim() == "01") {
+                if (
+                    s_id_mesin == 319 ||
+                    s_id_mesin == 322 ||
+                    s_id_mesin == 324 ||
+                    s_id_mesin == 325 ||
+                    s_id_mesin == 326 ||
+                    s_id_mesin == 364
+                ) {
+                    txtRpm.value = data[0]["Rpm"];
+                    btn_bagi.disabled = true;
+                } else {
+                    txtRpm.value = "";
+                    btn_bagi.disabled = false;
+                }
+            } else {
+                txtRpm.value = data[0]["Rpm"];
+            }
+
+            // txtRpm.value = data[0]["Rpm"];
             txtShuttle.value = data[0]["Number_of_shutle"];
             txtIdOrder.value = data[0]["Id_Order"];
             txtNamaOrder.value = data[0]["nama_order"];
@@ -667,7 +804,23 @@ function getDetailMesinFetch(s_id_mesin) {
                             txtShuttle.disabled = false;
                             txtCounterAkhir.disabled = false;
                             btnProses.disabled = false;
-                            txtCounterAkhir.focus();
+
+                            if (slcStatusLog.value.trim() == "01") {
+                                if (
+                                    s_id_mesin == 319 ||
+                                    s_id_mesin == 322 ||
+                                    s_id_mesin == 324 ||
+                                    s_id_mesin == 325 ||
+                                    s_id_mesin == 326 ||
+                                    s_id_mesin == 364
+                                ) {
+                                    txtCounterAkhir.focus();
+                                } else {
+                                    txtRpm.focus();
+                                }
+                            } else {
+                                txtCounterAkhir.focus();
+                            }
                         }
                     }
                 }
@@ -728,6 +881,36 @@ function getDetailLog(s_id_log) {
 
 function prosesIsi(x_meter) {
     // Mengambil rencana jumlah order & jumlah order yang sudah dikerjakan
+    if (slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 319 ||
+            hidIdMesin.value == 322 ||
+            hidIdMesin.value == 324 ||
+            hidIdMesin.value == 325 ||
+            hidIdMesin.value == 326 ||
+            hidIdMesin.value == 364
+        ) {
+            // txtCounterAkhir.focus();
+        } else {
+            $.ajax({
+                url: "/orderB/show/DataRPMPagi",
+                type: "GET",
+                data: {
+                    _token: csrfToken,
+                    hidIdMesin: hidIdMesin.value,
+                    txtRpm: txtRpm.value,
+                    dtTanggal1: dtTanggal1.value,
+                },
+                success: function (data) {
+                    console.log("data rpm berhasil update");
+                },
+                error: function (xhr, status, error) {
+                    var err = eval("(" + xhr.responseText + ")");
+                    alert(err.Message);
+                },
+            });
+        }
+    }
     fetchSelect("/sp-orderB/SP_1273_CIR_List_Order~2/" + txtIdOrder.value, (data) => {
         let sJmlOrder = data[0]["A_jumlah_Order"] ?? 0;
         let sROrder = data[0]["R_jumlah_Order"] ?? 0;
@@ -835,6 +1018,37 @@ function prosesIsi(x_meter) {
 }
 
 function prosesKoreksi() {
+    if (slcStatusLog.value.trim() == "01") {
+        if (
+            hidIdMesin.value == 319 ||
+            hidIdMesin.value == 322 ||
+            hidIdMesin.value == 324 ||
+            hidIdMesin.value == 325 ||
+            hidIdMesin.value == 326 ||
+            hidIdMesin.value == 364
+        ) {
+            // txtCounterAkhir.focus();
+        } else {
+            $.ajax({
+                url: "/orderB/show/DataRPMPagi",
+                type: "GET",
+                data: {
+                    _token: csrfToken,
+                    hidIdMesin: hidIdMesin.value,
+                    txtRpm: txtRpm.value,
+                    dtTanggal1: dtTanggal1.value,
+                    slcShift: slcShift.value.trim()
+                },
+                success: function (data) {
+                    console.log("data rpm berhasil update");
+                },
+                error: function (xhr, status, error) {
+                    var err = eval("(" + xhr.responseText + ")");
+                    alert(err.Message);
+                },
+            });
+        }
+    }
     fetchStatement(
         "/sp-orderB/SP_1273_CIR_Update_Log_Mesin/" +
         slcIdLog.value.trim() +
