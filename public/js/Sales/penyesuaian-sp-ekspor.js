@@ -87,7 +87,7 @@ cargo_readySuratPesanan.value = formatDate(rencana_kirim.valueAsDate);
 tgl_pesan.focus();
 lihat_spButton.style.display = "none";
 for (let i = 0; i < itemsArray.length; i++) {
-    funcInsertRow(itemsArray[i]);
+    funcInsertRow(itemsArray[i], false);
 }
 
 // Tampilkan dokumentasi lama Sales
@@ -220,7 +220,6 @@ edit_button.addEventListener("click", async function (event) {
     event.preventDefault();
 
     if (checkInputs()) return;
-
     statusSPInput.value = "1";
 
     const result = await Swal.fire({
@@ -966,97 +965,227 @@ function IsiSatuanInv(idtype) {
         });
 }
 
-function funcInsertRow(array) {
-    console.log(array);
-    let isDataInTable = false;
-    const table = $("#list_view").DataTable();
-    // console.log(table.rows.length);
-    if (table.data().length > 0) {
-        table.rows().every(function () {
-            const rowData = this.data();
-            const columnValue = rowData[11]; // Assuming you want to compare the second column
-            // Compare the column value with your desired value
-            if (columnValue === kode_barang.value) {
-                // Perform your desired action here
-                isDataInTable = true;
-            }
-        });
-    }
-    // table.clear();
-    if (isDataInTable) {
-        alert("Data barang sudah ada");
-        table_listView.focus();
-    } else {
-        table.row.add(array);
-        table.draw();
-        $("#list_view tbody").off("click", "tr");
-        $("#list_view tbody").on("click", "tr", function () {
-            let checkSelectedRows = $("#list_view tbody tr.selected");
 
-            if (checkSelectedRows.length > 0) {
-                // Remove "selected" class from previously selected rows
-                checkSelectedRows.removeClass("selected");
-            }
-            $(this).toggleClass("selected");
-            let selectedRows = table.rows(".selected").data().toArray();
-            console.log(selectedRows);
-            nomor_urutCetak.value = selectedRows[0][0];
-            harga_satuan.value = parseFloat(
-                selectedRows[0][3].replace(/,/g, ""),
-            );
-            qty_pesan.value = parseInt(selectedRows[0][4].replace(/,/g, ""));
-            satuan_jual.selectedIndex = 0;
-            for (let i = 0; i < satuan_jual.length - 1; i++) {
-                // console.log(satuanJual.selectedIndex);
-                satuan_jual.selectedIndex += 1;
-                if (
-                    satuan_jual.options[satuan_jual.selectedIndex].text ===
-                    selectedRows[0][5].trim()
-                ) {
-                    break;
-                }
-            }
-            // satuan_jualPI.selectedIndex = 0;
-            // console.log(satuan_jualPI.value);
-            // for (let i = 0; i < satuan_jualPI.length - 1; i++) {
-            //     satuan_jualPI.selectedIndex += 1;
-            //     if (
-            //         satuan_jualPI.options[satuan_jualPI.selectedIndex].text ===
-            //         selectedRows[0][6].trim()
-            //     ) {
-            //         break;
-            //     }
-            // }
-            general_specificationProformaInvoice.value = selectedRows[0][6];
-            general_specificationSuratPesanan.value = selectedRows[0][7];
-            keterangan_barang.value = selectedRows[0][8];
-            size_code.value = selectedRows[0][9];
-            rencana_kirim.value = selectedRows[0][10];
-            ppn.selectedIndex = 0;
-            for (let i = 0; i < ppn.length; i++) {
-                ppn.selectedIndex += 1;
-                if (
-                    ppn.options[ppn.selectedIndex].text ===
-                    selectedRows[0][11].trim()
-                ) {
-                    break;
-                }
-            }
-            jenis_barang.value = selectedRows[0][12];
-            let optionNamaBarang = document.createElement("option");
-            optionNamaBarang.value = selectedRows[0][14];
-            optionNamaBarang.text = selectedRows[0][1];
-            nama_barang.appendChild(optionNamaBarang);
-            kode_barang.value = selectedRows[0][13];
-            funcDisplayDataBrg(selectedRows[0][14]);
-            cargo_readySuratPesanan.value = selectedRows[0][16];
-            lunas.value = selectedRows[0][17];
-            kode_hs.value = selectedRows[0][18];
-            terkirim.value = selectedRows[0][19];
-            ket_qty.value = selectedRows[0][20];
-            // funcTampilInv(selectedRows[0][1]);
-        });
+function funcInsertRow(array, showDuplicateAlert = true) {
+    console.log("INSERT ROW:", array);
+
+    const table = $("#list_view").DataTable();
+    const tbody = $("#list_view tbody");
+
+    // =====================================================
+    // VALIDASI FORMAT DATA
+    // =====================================================
+
+    if (!Array.isArray(array) || array.length < 21) {
+        console.error("Format data barang tidak sesuai:", array);
+        return false;
     }
+
+    // Susunan kolom:
+    // 0  = Nomor Urut
+    // 1  = Nama Barang
+    // 2  = Jenis Barang
+    // 3  = Harga Satuan
+    // 4  = Qty
+    // 5  = Satuan
+    // 6  = General Specification PI
+    // 7  = General Specification SP
+    // 8  = Keterangan Barang
+    // 9  = Size Code
+    // 10 = Rencana Kirim
+    // 11 = PPN
+    // 12 = ID Jenis Barang
+    // 13 = Kode Barang
+    // 14 = ID Type
+    // 15 = ID Pesanan
+    // 16 = Cargo Ready
+    // 17 = Lunas
+    // 18 = Kode HS
+    // 19 = TerKirim
+    // 20 = Keterangan Quantity
+
+    const kodeBarangBaru = String(array[13] ?? "").trim();
+
+    if (kodeBarangBaru === "") {
+        console.error("Kode Barang kosong:", array);
+        return false;
+    }
+
+    // =====================================================
+    // CEK DUPLIKAT KODE BARANG
+    // =====================================================
+
+    const dataTable = table.rows().data().toArray();
+
+    const isDataInTable = dataTable.some(function (row) {
+        const kodeBarangLama = String(row[13] ?? "").trim();
+
+        return kodeBarangLama === kodeBarangBaru;
+    });
+
+    if (isDataInTable) {
+        console.warn("Barang sudah ada di tabel:", kodeBarangBaru);
+
+        if (showDuplicateAlert) {
+            alert("Data barang sudah ada!");
+            table_listView.focus();
+        }
+
+        return false;
+    }
+
+    // =====================================================
+    // TAMBAHKAN DATA KE DATATABLE
+    // =====================================================
+
+    table.row.add(array).draw(false);
+
+    // =====================================================
+    // EVENT KLIK BARIS
+    // Daftarkan satu handler saja agar tidak bertumpuk
+    // =====================================================
+
+    tbody
+        .off("click.funcInsertRow", "tr")
+        .on("click.funcInsertRow", "tr", function () {
+
+            const selectedRow = table.row(this);
+            const selectedData = selectedRow.data();
+
+            if (!selectedData) {
+                return;
+            }
+
+            // Hapus selected dari baris sebelumnya
+            tbody.find("tr.selected").removeClass("selected");
+
+            // Pilih baris yang diklik
+            $(this).addClass("selected");
+
+            const row = selectedData;
+
+            console.log("DATA BARIS DIPILIH:", row);
+
+            // =================================================
+            // ISI DATA FORM
+            // =================================================
+
+            nomor_urutCetak.value = row[0] ?? "";
+
+            nama_barang.value = row[14] ?? "";
+
+            harga_satuan.value = parseFloat(
+                String(row[3] ?? "0").replace(/,/g, "")
+            ) || 0;
+
+            qty_pesan.value = parseFloat(
+                String(row[4] ?? "0").replace(/,/g, "")
+            ) || 0;
+
+            // =================================================
+            // SATUAN
+            // =================================================
+
+            const satuanText = String(row[5] ?? "").trim();
+
+            const satuanIndex = Array.from(satuan_jual.options)
+                .findIndex(function (option) {
+                    return option.text.trim() === satuanText;
+                });
+
+            satuan_jual.selectedIndex =
+                satuanIndex >= 0 ? satuanIndex : 0;
+
+            // =================================================
+            // GENERAL SPECIFICATION
+            // =================================================
+
+            general_specificationProformaInvoice.value = row[6] ?? "";
+
+            general_specificationSuratPesanan.value = row[7] ?? "";
+
+            keterangan_barang.value = row[8] ?? "";
+
+            size_code.value = row[9] ?? "";
+
+            rencana_kirim.value = row[10] ?? "";
+
+            // =================================================
+            // PPN
+            // =================================================
+
+            const ppnValue = String(row[11] ?? "").trim();
+
+            const ppnIndex = Array.from(ppn.options)
+                .findIndex(function (option) {
+                    return (
+                        option.text.trim() === ppnValue ||
+                        option.value.trim() === ppnValue
+                    );
+                });
+
+            ppn.selectedIndex = ppnIndex >= 0 ? ppnIndex : 0;
+
+            // =================================================
+            // JENIS BARANG
+            // =================================================
+
+            jenis_barang.value = row[12] ?? "";
+
+            // =================================================
+            // NAMA BARANG
+            // Hindari option yang sama ditambahkan berulang
+            // =================================================
+
+            const idBarang = String(row[14] ?? "");
+
+            const namaBarangText = String(row[1] ?? "");
+
+            let optionNamaBarang = Array.from(nama_barang.options)
+                .find(function (option) {
+                    return String(option.value) === idBarang;
+                });
+
+            if (!optionNamaBarang) {
+                optionNamaBarang = document.createElement("option");
+
+                optionNamaBarang.value = idBarang;
+                optionNamaBarang.text = namaBarangText;
+
+                nama_barang.appendChild(optionNamaBarang);
+            }
+
+            nama_barang.value = idBarang;
+
+            // =================================================
+            // KODE BARANG
+            // =================================================
+
+            kode_barang.value = row[13] ?? "";
+
+            // =================================================
+            // TAMPILKAN DATA BARANG
+            // =================================================
+
+            funcDisplayDataBrg(row[14]);
+
+            // =================================================
+            // DATA TAMBAHAN
+            // =================================================
+
+            cargo_readySuratPesanan.value = row[16] ?? "";
+
+            lunas.value = row[17] ?? "";
+
+            kode_hs.value = row[18] ?? "";
+
+            terkirim.value = row[19] ?? "";
+
+            ket_qty.value = row[20] ?? "";
+
+        });
+
+    return true;
 }
 
 function funcDisplayDataBrg(idtype) {
