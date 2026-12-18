@@ -335,7 +335,8 @@ class ListSPSudahAccController extends Controller
         }
 
         $bolehBatal = $userLogin !== null;
-        $bolehDownloadDokumentasi = $userLogin !== true;
+        // Download dokumentasi dapat dilakukan oleh semua user yang dapat mengakses halaman ini.
+        $bolehDownloadDokumentasi = true;
 
         return view(
             'Sales.Transaksi.SuratPesanan.ListSpSudahAcc',
@@ -347,40 +348,6 @@ class ListSPSudahAccController extends Controller
     public function downloadDokumentasi($id)
     {
        try {
-
-        // =============================================
-        // CEK HAK AKSES DOWNLOAD DOKUMENTASI
-        // =============================================
-
-        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
-
-        $currentUser = Auth::user();
-
-        $nomorUserLogin = $currentUser
-            ? trim((string) $currentUser->NomorUser)
-            : '';
-
-        if (!in_array($nomorUserLogin, $allowedUsers, true)) {
-            abort(403, 'Anda tidak memiliki hak akses untuk download Dokumentasi Produksi.');
-        }
-
-        // =============================================
-        // CEK USER AKTIF DAN ONLINE
-        // =============================================
-
-        $userLogin = DB::connection('ConnEDP')
-            ->table('UserMaster')
-            ->whereRaw(
-                'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
-                [$nomorUserLogin]
-            )
-            ->where('IsActive', 1)
-            ->where('IsOnline', 1)
-            ->first();
-
-        if (!$userLogin) {
-            abort(403, 'User tidak aktif atau tidak sedang login.');
-        }
 
             $id = trim($id);
 
@@ -1591,51 +1558,12 @@ class ListSPSudahAccController extends Controller
 
     public function downloadDokumentasiDenganSP(Request $request, $id)
     {
-        // =============================================
-        // CEK HAK AKSES DOWNLOAD
-        // =============================================
-
-        $allowedUsers = [
-            'RUDY',
-            'TJAHYO',
-            '2098',
-            '4199',
-            '4451',
-            '5409',
-            '4496',
-            '4397',
-            '1284',
-            '4188',
-            '4323'
-        ];
-
+        // Tidak ada allowlist khusus untuk download.
+        // Nomor user hanya dicatat pada log jika tersedia.
         $currentUser = Auth::user();
-
         $nomorUserLogin = $currentUser
             ? trim((string) $currentUser->NomorUser)
-            : '';
-
-        if (!in_array($nomorUserLogin, $allowedUsers, true)) {
-            abort(403, 'Anda tidak memiliki hak akses download SP dan Dokumentasi.');
-        }
-
-        // =============================================
-        // CEK USER AKTIF DAN ONLINE
-        // =============================================
-
-        $userLogin = DB::connection('ConnEDP')
-            ->table('UserMaster')
-            ->whereRaw(
-                'LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?',
-                [$nomorUserLogin]
-            )
-            ->where('IsActive', 1)
-            ->where('IsOnline', 1)
-            ->first();
-
-        if (!$userLogin) {
-            abort(403, 'User tidak aktif atau tidak sedang login.');
-        }
+            : null;
 
         // =============================================
         // VALIDASI REQUEST
