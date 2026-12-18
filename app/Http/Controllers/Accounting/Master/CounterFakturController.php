@@ -59,25 +59,32 @@ class CounterFakturController extends Controller
 
     //Display the specified resource.
     public function show($id)
-    {
-        try {
-            $counter = DB::connection('ConnAccounting')
-                ->select('EXEC SP_5409_ACC_SLC_COUNTERFAKTUR @periode = ?', [$id]);
-            $faktur = DB::connection('ConnAccounting')
-                ->select("EXEC SP_5409_ACC_SLC_FAKTURPAJAK");
+{
+    try {
+        $counter = DB::connection('ConnAccounting')
+            ->select("
+                EXEC SP_5409_ACC_SLC_COUNTERFAKTUR @periode = ?
+            ", [$id]);
 
-            return response()->json([
-                'success' => true,
-                'counter' => $counter[0]->Nomer ?? '',
-                'faktur' => $faktur[0]->Id_Faktur_Pajak ?? ''
-            ]);
-        } catch (Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage()
-            ], 500);
-        }
+        $faktur = DB::connection('ConnAccounting')
+            ->select("
+                SET NOCOUNT ON;
+                EXEC SP_4451_ACC_SLC_FAKTURPAJAK;
+            ");
+
+        return response()->json([
+            'success' => true,
+            'counter' => $counter[0]->Nomer ?? '',
+            'faktur' => $faktur[0]->Id_Faktur_Pajak ?? ''
+        ]);
+
+    } catch (Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage()
+        ], 500);
     }
+}
 
 
     // Show the form for editing the specified resource.
