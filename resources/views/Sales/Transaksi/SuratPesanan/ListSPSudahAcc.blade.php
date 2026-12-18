@@ -1178,7 +1178,7 @@
         display: none;
     }
 
-    
+
     /* =====================================================
     FINAL FIX - TABEL TANDA TANGAN SP
     ===================================================== */
@@ -1633,14 +1633,14 @@
 
                                                     data-id="{{ $item->IDSuratPesanan }}"
                                                     data-counter-rev="{{ $item->CounterRev }}"
-                                                    
+
 
                                                     data-url="{{ route('ListSPSudahAcc.dokumentasi.zip', [
                                                         'id' => $item->IDSuratPesanan
                                                     ]) }}">
 
                                                     <i class="fas fa-download"></i>
-                                                    Download 
+                                                    Download
 
                                                 </button>
 
@@ -1877,7 +1877,7 @@
                             {{-- =================================================
                                 TANDA TANGAN
                             ================================================= --}}
-                                                        
+
                             <div class="cetak-sppdf-container10">
 
                                 <table class="signature-table">
@@ -2049,7 +2049,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 {{-- LIBRARY PDF --}}
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+{{-- <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script> --}}
 
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="{{ asset('js/Sales/ListSPSudahAcc.js') }}"></script>

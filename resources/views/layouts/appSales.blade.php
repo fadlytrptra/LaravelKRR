@@ -32,6 +32,7 @@
     <script src="{{ asset('js/moment.min.js') }}"></script>
     <script src="{{ asset('js/User.js') }}"></script>
     <script src="{{ asset('js/RDZ.js') }}"></script>
+    <script src="{{ asset('js/html2canvas.min.js') }}"></script>
 
     <!-- Fonts -->
     <link href="{{ asset('css/FontsGoogleapisIconFamilyMaterialIcons.css') }}" rel="stylesheet">
