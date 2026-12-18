@@ -965,8 +965,8 @@ class ListSPSudahAccController extends Controller
 
                 }
                 // Dokumentasi
-                $item->Dokumentasi =
-                    !empty(trim((string) $item->Dokumentasi))
+                $item->DokumentasiProduksi =
+                    !empty(trim((string) $item->DokumentasiProduksi))
                         ? 'Ada'
                         : 'Tidak Ada';
             }

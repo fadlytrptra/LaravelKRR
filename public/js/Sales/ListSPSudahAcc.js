@@ -359,7 +359,7 @@ $(document).ready(function () {
                                         .format("DD-MM-YYYY HH:mm:ss")
                                     : "-",
 
-                        "Dokumentasi": row.Dokumentasi ?? "Tidak Ada"
+                        "Dokumentasi Produksi": row.DokumentasiProduksi ?? "Tidak Ada"
 
                     };
 
