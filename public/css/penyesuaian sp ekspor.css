@@ -1253,6 +1253,47 @@
     box-sizing: border-box;
 }
 
+.dokumentasi-row .dokumentasi-upload-wrapper {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 12px;
+    width: 100%;
+}
+
+.dokumentasi-row .dokumentasi-input-wrapper {
+    order: 0;
+    flex: 0 0 265px;
+    max-width: 100%;
+}
+
+.dokumentasi-row .dokumentasi-baru-list {
+    order: 1;
+}
+
+.dokumentasi-row .dokumentasi-lama-list {
+    order: 2;
+}
+
+.dokumentasi-row .dokumentasi-list {
+    display: flex !important;
+    flex: 0 1 auto !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+    gap: 10px;
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+}
+
+.dokumentasi-row .dokumentasi-item {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+}
+
 .dokumentasi-label {
     margin-bottom: 5px;
 }
