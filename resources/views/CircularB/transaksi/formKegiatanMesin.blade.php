@@ -153,7 +153,7 @@
 
                 <div class="col-md-2">
                     <input type="text" id="rpm" class="form-control form-control-sm" placeholder="0" min="0"
-                        disabled>
+                        enterkeyhint="enter" disabled>
                 </div>
 
                 <div class="col-auto ps-0">
