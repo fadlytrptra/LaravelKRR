@@ -360,7 +360,7 @@ class EffisiensiBController extends Controller
                             //         ) AS Rpm
                             //     ')
                             //     ->first();
-                            $dataEff = DB::connection('ConnCircular')
+                            $dataEff = DB::connection('ConnCircularMojosari')
                                 ->table('VW_PRG_1273_CIR_Effisiensi')
                                 ->whereDate('Tgl_Log', $tanggal)
                                 ->where('Shift', $shift)
@@ -397,7 +397,7 @@ class EffisiensiBController extends Controller
 
                             // Jika Status_log 01 tidak ada, coba Status_log 03
                             if (!$dataEff || $dataEff->Effisiensi === null) {
-                                $dataEff = DB::connection('ConnCircular')
+                                $dataEff = DB::connection('ConnCircularMojosari')
                                     ->table('VW_PRG_1273_CIR_Effisiensi')
                                     ->whereDate('Tgl_Log', $tanggal)
                                     ->where('Shift', $shift)
