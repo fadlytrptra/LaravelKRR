@@ -453,6 +453,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('Expeditor', App\Http\Controllers\Sales\Master\ExpeditorController::class);
     Route::resource('CariBarcode', App\Http\Controllers\Sales\ToolPenjualan\CariBarcodeController::class);
     Route::resource('SuratPesananEkspor', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class);
+    Route::post('SuratPesanan/prosesLunasSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'show'])->defaults('id', 'prosesLunasSP')->name('SuratPesanan.prosesLunasSP');
     Route::resource('SuratPesanan', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class);
     Route::get('/SuratPesananManager/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class,'printSP'])->name('SuratPesananManager.PrintSP');
     Route::get('/SuratPesananManager/PrintSPEkspor', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@printSPEkspor')->name('SuratPesananManager.PrintSPEkspor');

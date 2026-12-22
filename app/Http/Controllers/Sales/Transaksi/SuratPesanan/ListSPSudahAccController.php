@@ -42,21 +42,16 @@ class ListSPSudahAccController extends Controller
 
             // KHUSUS EKSPOR WAJIB SUDAH ACC DIREKTUR
             ->where(function ($query) {
-
                 $query->where('HP.JenisSP', 'L')
-
                     ->orWhere(function ($ekspor) {
-
                         $ekspor->where('HP.JenisSP', 'E')
                             ->whereNotNull('HP.AccDirektur')
                             ->whereNotNull('HP.TglAccDirektur');
-
                     })
 
                     // DATA LAMA tetap dapat ditampilkan
                     // selama sudah mempunyai AccManager.
                     ->orWhereNull('HP.StatusSP');
-
             })
 
             // AMBIL COUNTER REV TERAKHIR YANG SUDAH ACC MANAGER
@@ -145,6 +140,40 @@ class ListSPSudahAccController extends Controller
             ->toArray();
 
         $namaBarang = collect();
+        $subKategoriBarang = collect();
+
+        foreach (array_chunk($kodeBarang, 1000) as $chunk) {
+
+            $hasil = DB::connection('ConnPurchase')
+                ->table('Y_BARANG')
+                ->select(
+                    'KD_BRG',
+                    'NAMA_BRG',
+                    'NO_SUB_KATEGORI'
+                )
+                ->whereIn(
+                    DB::raw("LTRIM(RTRIM(KD_BRG))"),
+                    $chunk
+                )
+                ->get();
+
+            foreach ($hasil as $item) {
+
+                $kode = trim((string) $item->KD_BRG);
+
+                // Nama barang
+                $namaBarang->put(
+                    $kode,
+                    $item->NAMA_BRG
+                );
+
+                // Kode subkategori barang
+                $subKategoriBarang->put(
+                    $kode,
+                    trim((string) ($item->NO_SUB_KATEGORI ?? ''))
+                );
+            }
+        }
 
         foreach (array_chunk($kodeBarang, 1000) as $chunk) {
 
@@ -165,30 +194,57 @@ class ListSPSudahAccController extends Controller
             }
         }
 
+        // =====================================================
+        // GROUP DETAIL PER SP + COUNTER REV
+        // =====================================================
+
         $detailPerSP = collect();
 
         foreach ($detailBarang as $detail) {
-            // Gunakan kombinasi IDSuratPesanan + CounterRev
+
             $idSP = $detail->IDSuratPesanan . '|' . $detail->CounterRev;
 
             $kode = trim((string) $detail->KodeBarang);
+
             $nama = $namaBarang[$kode] ?? '-';
 
+            $noSubKategori = trim(
+                (string) ($subKategoriBarang[$kode] ?? '')
+            );
+
             if (!$detailPerSP->has($idSP)) {
+
                 $detailPerSP->put($idSP, [
                     'kode' => [],
                     'nama' => [],
+                    'sub_kategori' => [],
                 ]);
             }
 
             $current = $detailPerSP->get($idSP);
 
-            if ($kode !== '' && !in_array($kode, $current['kode'])) {
+            // KODE BARANG
+            if (
+                $kode !== '' &&
+                !in_array($kode, $current['kode'])
+            ) {
                 $current['kode'][] = $kode;
             }
 
-            if ($nama !== '-' && !in_array($nama, $current['nama'])) {
+            // NAMA BARANG
+            if (
+                $nama !== '-' &&
+                !in_array($nama, $current['nama'])
+            ) {
                 $current['nama'][] = $nama;
+            }
+
+            // SUB KATEGORI
+            if (
+                $noSubKategori !== '' &&
+                !in_array($noSubKategori, $current['sub_kategori'])
+            ) {
+                $current['sub_kategori'][] = $noSubKategori;
             }
 
             $detailPerSP->put($idSP, $current);
@@ -254,16 +310,28 @@ class ListSPSudahAccController extends Controller
         }
 
         foreach ($data as $item) {
+
             $detail = $detailPerSP->get(
                 $item->IDSuratPesanan . '|' . $item->CounterRev,
                 [
                     'kode' => [],
                     'nama' => [],
+                    'sub_kategori' => [],
                 ]
             );
 
             $item->KodeBarang = implode('<br>', $detail['kode']);
+
             $item->NamaBarang = implode('<br>', $detail['nama']);
+
+            // DATA SUBKATEGORI UNTUK FILTER DATATABLE
+            $item->FilterDivisiBarang = implode(
+                ',',
+                $detail['sub_kategori']
+            );
+
+            // LANJUTKAN KODE LAMA UNTUK ACC MANAGER
+            // DAN ACC DIREKTUR DI BAWAHNYA
 
             // =================================================
             // USER ACC MANAGER
@@ -338,9 +406,19 @@ class ListSPSudahAccController extends Controller
         // Download dokumentasi dapat dilakukan oleh semua user yang dapat mengakses halaman ini.
         $bolehDownloadDokumentasi = true;
 
+        $divisiBarang = DB::connection('ConnPurchase')
+            ->table('Y_KATEGORI_SUB')
+            ->select(
+                'no_sub_kategori',
+                'nama_sub_kategori'
+            )
+            ->whereNotNull('no_sub_kategori')
+            ->orderBy('nama_sub_kategori')
+            ->get();
+
         return view(
             'Sales.Transaksi.SuratPesanan.ListSpSudahAcc',
-            compact('data', 'access', 'bolehBatal', 'bolehDownloadDokumentasi')
+            compact('data', 'access', 'bolehBatal', 'bolehDownloadDokumentasi', 'divisiBarang')
         );
     }
 
@@ -1941,7 +2019,6 @@ class ListSPSudahAccController extends Controller
 
         }
     }
-
 
     public function create()
     {

@@ -101,6 +101,7 @@ $(document).ready(function () {
     let dokumentasiProduksiLama = [];
     let dokumentasiLamaDihapus = [];
     let dokumentasiProduksiLamaDihapus = [];
+    let counterRevSumberAktif = null;
 
     function formatFileSize(bytes) {
         if (bytes < 1024) {
@@ -172,10 +173,7 @@ $(document).ready(function () {
             }
 
             // Buat Blob PDF
-            const pdfBlob = new Blob(
-                [bytes],
-                { type: "application/pdf" }
-            );
+            const pdfBlob = new Blob([bytes], { type: "application/pdf" });
 
             // Buat URL sementara
             const pdfUrl = URL.createObjectURL(pdfBlob);
@@ -942,20 +940,10 @@ $(document).ready(function () {
         );
     }
 
-    setInputFilter(
-        document.getElementById("qty_pesan"),
-        function (value) {
-            return /^-?\d*[.]?\d*$/.test(value);
-        },
-        "Must be a floating (real) number",
-    );
-    setInputFilter(
-        document.getElementById("harga_satuan"),
-        function (value) {
-            return /^-?\d*[.]?\d*$/.test(value);
-        },
-        "Must be a floating (real) number",
-    );
+    // FORMAT QTY PESAN
+    pasangFormatAngkaIndonesia(qty_pesan, 5);
+    pasangFormatAngkaIndonesia(harga_satuan, 5);
+
     setInputFilter(
         document.getElementById("syarat_bayar"),
         function (value) {
@@ -1454,15 +1442,10 @@ $(document).ready(function () {
         funcClearHeaderPesanan();
         funcClearInputBarang();
         list_view.clear().draw();
-
-        // RESET DOKUMENTASI
         dokumentasiLama = [];
         selectedFiles = [];
-
         updateInputFiles();
         renderDokumentasi();
-
-        // RESET DOKUMENTASI PRODUKSI
         dokumentasiProduksiLama = [];
         dokumentasiProduksiLamaDihapus = [];
         selectedFilesProduksi = [];
@@ -1500,11 +1483,7 @@ $(document).ready(function () {
 
             tgl_pesan.value = formatDate(headerCopy.Tgl_Pesan);
             jenis_sp.value = headerCopy.IDJnsSuratPesanan;
-
-            // COPY HARUS MEMBUAT SP BARU
-            // Jangan menggunakan nomor SP lama sebagai nomor SP tujuan.
             no_spText.value = "";
-
             list_customer.value = headerCopy.IDCust;
             no_po.value = headerCopy.NO_PO;
             tgl_po.value = formatDate(headerCopy.Tgl_PO);
@@ -1515,8 +1494,7 @@ $(document).ready(function () {
             syarat_bayar.value = headerCopy.SyaratBayar;
             keterangan.value = headerCopy.Ket;
             keteranganSKBDN.value = headerCopy.KetSKBDN;
-            syaratPenyerahanSKBDN.value =
-                headerCopy.SyaratPenyerahanSKBDN;
+            syaratPenyerahanSKBDN.value = headerCopy.SyaratPenyerahanSKBDN;
 
             if (headerCopy.JnsFakturPjk == "0") {
                 faktur_pjkBiasa.value = headerCopy.JnsFakturPjk;
@@ -1629,8 +1607,18 @@ $(document).ready(function () {
 
         let no_spValue = $(this).data("nosp");
 
+        const counterRevAttr = $(this).attr("data-counter-rev");
+
+        counterRevSumberAktif =
+            counterRevAttr !== undefined && counterRevAttr !== ""
+                ? Number(counterRevAttr)
+                : null;
+
+        console.log("COUNTER REV SUMBER:", counterRevSumberAktif);
+
         $.ajax({
-            url: "SuratPesanan/Copy?no_sp=" + encodeURIComponent(no_spValue),
+            url: "SuratPesanan/Copy?no_sp=" + encodeURIComponent(no_spValue) + "&counter_rev=" +
+            encodeURIComponent(counterRevSumberAktif),
             type: "GET",
             success: function (response) {
                 console.log("DATA COPY HEADER:", response);
@@ -1649,18 +1637,19 @@ $(document).ready(function () {
 
                 const headerTerbaru = response[0];
 
-                if (!headerTerbaru) {
+                const counterRev = Number(
+                    headerTerbaru.CounterRev ?? 0
+                );
+
+                if (counterRev !== counterRevSumberAktif) {
                     Swal.fire({
                         icon: "error",
-                        title: "Kesalahan!",
-                        text: "Data Surat Pesanan tidak ditemukan.",
+                        title: "CounterRev Tidak Sesuai",
+                        text: "Versi SP yang diambil tidak sesuai dengan versi yang dipilih."
                     });
+
                     return;
                 }
-                console.log("HEADER TERPILIH:", headerTerbaru);
-
-                const counterRev = Number(headerTerbaru.CounterRev || 0);
-
                 // ==========================================
                 // ISI HEADER
                 // ==========================================
@@ -2753,39 +2742,56 @@ $(document).ready(function () {
 
     add_button.addEventListener("click", function (event) {
         event.preventDefault();
+
+        const qtyValue = parseAngkaInputID(qty_pesan.value);
+        const hargaValue = parseAngkaInputID(harga_satuan.value);
+
         if (kode_barang.value === "") {
             alert("Tidak ada barang yang dimasukan");
             return;
-        } else if (
+        }
+
+        if (
             jenis_brg.selectedIndex === -1 ||
             jenis_brg.selectedIndex === 0
         ) {
             alert("Pilih jenis barang!");
             jenis_brg.focus();
             return;
-        } else if (total_cost.value <= 0) {
+        }
+
+        if (total_cost.value <= 0) {
             alert("Berat standard harap diisi!");
             berat_karung.focus();
             return;
-        } else if (qty_pesan.value <= 0) {
-            alert("Quantity pesan harap diisi!");
+        }
+
+        if (!Number.isFinite(qtyValue) || qtyValue <= 0) {
+            alert("Quantity pesan harap diisi dengan angka yang valid!");
             qty_pesan.focus();
             return;
-        } else if (harga_satuan.value < 0 || harga_satuan.value == "") {
-            alert("Harga satuan harap diisi");
+        }
+
+        if (!Number.isFinite(hargaValue) || hargaValue < 0) {
+            alert("Harga satuan harap diisi dengan angka yang valid!");
             harga_satuan.focus();
             return;
         }
+
         const arraydata = [
             nama_barang.options[nama_barang.selectedIndex].text,
             kode_barang.value,
-            formatangka(parseFloat(harga_satuan.value)),
-            formatangka(parseFloat(qty_pesan.value)),
+
+            // Konversi angka Indonesia ke angka tabel
+            formatangka(hargaValue),
+            formatangka(qtyValue),
+
             formatangka(parseFloat(0)),
             satuan_jual.options[satuan_jual.selectedIndex].text,
             rencana_kirim.value,
             String(lunas.value || "").trim().toUpperCase(),
             ppn.value,
+
             formatangka(parseFloat(berat_karung.value)),
             formatangka(parseFloat(index_karung.value)),
             formatangka(parseFloat(berat_indexKarung.value)),
@@ -2814,21 +2820,25 @@ $(document).ready(function () {
             "",
             "",
         ];
-        // Insert array into a new row
-        funcInsertRow(arraydata);
+
+        // Jangan kosongkan input jika barang duplikat
+        const berhasilTambah = funcInsertRow(arraydata);
+
+        if (!berhasilTambah) {
+            return;
+        }
+
         funcClearInputBarang();
+
         jenis_brg.selectedIndex = 0;
         kategori_utama.selectedIndex = 0;
         kategori.innerHTML = "";
-        kategori.disabled = false;
         sub_kategori.innerHTML = "";
-        sub_kategori.disabled = false;
         nama_barang.innerHTML = "";
-        nama_barang.disabled = false;
-        enter_kodeBarang.style.display = "none";
+
         qty_pesan.value = "";
         harga_satuan.value = "";
-        // jenisBarang.focus();
+
         let confirmation = confirm("Apakah ingin menambah barang?");
 
         if (confirmation) {
@@ -2846,11 +2856,19 @@ $(document).ready(function () {
             let table = $("#list_view").DataTable();
             let rowData = table.row(selectedRow).data();
 
+            const qtyValue = parseAngkaInputID(qty_pesan.value);
+            const hargaValue = parseAngkaInputID(harga_satuan.value);
+
+            if (!Number.isFinite(qtyValue) || !Number.isFinite(hargaValue)) {
+                alert("Qty Pesan atau Harga Satuan tidak valid!");
+                return;
+            }
+
             // Update the values in the rowData array
             rowData[0] = nama_barang.options[nama_barang.selectedIndex].text;
             rowData[1] = kode_barang.value;
-            rowData[2] = numeral(parseFloat(harga_satuan.value)).format("0.00000"); //prettier-ignore
-            rowData[3] = numeral(parseFloat(qty_pesan.value)).format("0.00"); // Adjust format as needed
+            rowData[2] = numeral(hargaValue).format("0.00000");
+            rowData[3] = numeral(qtyValue).format("0.00");
             rowData[4] = numeral(terkirim.value).format("0.00");
             rowData[5] = satuan_jual.options[satuan_jual.selectedIndex].text;
             rowData[6] = rencana_kirim.value;
@@ -3154,11 +3172,14 @@ $(document).ready(function () {
                     $(this).toggleClass("selected");
                     let selectedRows = table.rows(".selected").data().toArray();
                     // console.log(selectedRows);
-                    qty_pesan.value = parseFloat(
-                        selectedRows[0][3].replace(/,/g, ""),
+                    qty_pesan.value = formatAngkaID(
+                        parseAngkaTabel(selectedRows[0][3]),
+                        5
                     );
-                    harga_satuan.value = parseFloat(
-                        selectedRows[0][2].replace(/,/g, ""),
+
+                    harga_satuan.value = formatAngkaID(
+                        parseAngkaTabel(selectedRows[0][2]),
+                        5
                     );
                     ppn.value = selectedRows[0][8];
                     satuan_jual.selectedIndex = 0;
@@ -3279,11 +3300,14 @@ $(document).ready(function () {
                     $(this).toggleClass("selected");
                     let selectedRows = table.rows(".selected").data().toArray();
                     // console.log(selectedRows);
-                    qty_pesan.value = parseFloat(
-                        selectedRows[0][3].replace(/,/g, ""),
+                    qty_pesan.value = formatAngkaID(
+                        parseAngkaTabel(selectedRows[0][3]),
+                        5
                     );
-                    harga_satuan.value = parseFloat(
-                        selectedRows[0][2].replace(/,/g, ""),
+
+                    harga_satuan.value = formatAngkaID(
+                        parseAngkaTabel(selectedRows[0][2]),
+                        5
                     );
                     ppn.value = selectedRows[0][8];
                     satuan_jual.selectedIndex = 0;
@@ -3855,6 +3879,30 @@ $(document).ready(function () {
 
         formData.set("statusSP", String(statusSP));
 
+        // ==========================================
+        // KIRIM COUNTER REV SUMBER PENYESUAIAN
+        // ==========================================
+
+        if (isPenyesuaian) {
+
+            if (
+                counterRevSumberAktif === null ||
+                !Number.isInteger(counterRevSumberAktif)
+            ) {
+                Swal.fire({
+                    icon: "error",
+                    title: "CounterRev Tidak Ditemukan",
+                    text: "Silakan tutup dan buka kembali Penyesuaian Surat Pesanan."
+                });
+
+                return;
+            }
+
+            formData.set(
+                "counter_rev_source",
+                String(counterRevSumberAktif)
+            );
+        }
         // =====================================
         // TENTUKAN URL DAN PROSES
         // =====================================
@@ -4014,6 +4062,81 @@ $(document).ready(function () {
         });
 
     }
+
+    function parseAngkaInputID(value) {
+        const cleaned = String(value ?? "").trim().replace(/\./g, "").replace(",", ".");
+
+        if (cleaned === "") {
+            return NaN;
+        }
+
+        const number = Number(cleaned);
+        return Number.isFinite(number) ? number : NaN;
+    }
+
+    function parseAngkaTabel(value) {
+        const cleaned = String(value ?? "").trim().replace(/,/g, "");
+        const number = Number(cleaned);
+
+        return Number.isFinite(number) ? number : NaN;
+    }
+
+    function formatAngkaID(value, maxFractionDigits = 5) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return "";
+        }
+
+        return new Intl.NumberFormat("id-ID", {
+            useGrouping: true,
+            maximumFractionDigits: maxFractionDigits
+        }).format(number);
+    }
+
+    function pasangFormatAngkaIndonesia(input, maxFractionDigits = 5) {
+        if (!input) return;
+
+        input.setAttribute("inputmode", "decimal");
+        input.addEventListener("input", function () {
+            const original = this.value;
+            const cursor = this.selectionStart ?? original.length;
+
+            const digitBeforeCursor = original.slice(0, cursor).replace(/\D/g, "").length;
+            const cleaned = original.replace(/\./g, "").replace(/[^\d,]/g, "");
+            const hasDecimal = cleaned.includes(",");
+            const parts = cleaned.split(",");
+
+            let integerPart = (parts[0] || "").replace(/\D/g, "");
+            let decimalPart = parts.slice(1).join("").replace(/\D/g, "").slice(0, maxFractionDigits);
+
+            integerPart = integerPart.replace(/^0+(?=\d)/, "");
+
+            const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            this.value = formattedInteger + (hasDecimal ? "," + decimalPart : "");
+
+            let newPosition = 0;
+            let digitCount = 0;
+
+            while (newPosition < this.value.length && digitCount < digitBeforeCursor) {
+                if (/\d/.test(this.value[newPosition])) {
+                    digitCount++;
+                }
+                newPosition++;
+            }
+
+            this.setSelectionRange(newPosition, newPosition);
+        });
+
+        input.addEventListener("blur", function () {
+            const number = parseAngkaInputID(this.value);
+
+            this.value = Number.isFinite(number)
+                ? formatAngkaID(number, maxFractionDigits)
+                : "";
+        });
+    }
+
 
 
 

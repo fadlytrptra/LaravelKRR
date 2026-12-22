@@ -170,6 +170,7 @@ class SuratPesananController extends Controller
                     'T_HeaderPesanan.IDSuratPesanan',
                     'T_HeaderPesanan.Tgl_Pesan',
                     'T_HeaderPesanan.StatusSP',
+                    'T_HeaderPesanan.CounterRev',
                     'T_Customer.NamaCust',
                     'T_Status_SP.Status'
                 )
@@ -185,6 +186,7 @@ class SuratPesananController extends Controller
                     'T_HeaderPesanan.IDSuratPesanan',
                     'T_HeaderPesanan.Tgl_Pesan',
                     'T_HeaderPesanan.StatusSP',
+                    'T_HeaderPesanan.CounterRev',
                     'T_Customer.NamaCust',
                     'T_Status_SP.Status'
                 )
@@ -205,6 +207,7 @@ class SuratPesananController extends Controller
 
             $nestedData['Status'] = $datasp->Status ?? 'BELUM ADA STATUS';
             $statusSP = (int) $datasp->StatusSP;
+            $counterRevValue = (int) ($datasp->CounterRev ?? 0);
 
             if (strstr($datasp->IDSuratPesanan, '/')) {
                 $no_spValue = str_replace(
@@ -249,20 +252,24 @@ class SuratPesananController extends Controller
                 ";
             }
 
-            if ($statusSP === 1 || $statusSP === 2 || $statusSP === 4 || is_null($datasp->StatusSP)) {
+            if (
+                $statusSP === 1 ||
+                $statusSP === 2 ||
+                $statusSP === 4 ||
+                is_null($datasp->StatusSP)
+            ) {
                 $penyesuaianButton = "
                     <button
                         type=\"button\"
                         class=\"btn btn-sm btn-info\"
                         id=\"btn_penyesuaian\"
                         style=\"width: 110px\"
-                        data-nosp=\"" . $no_spValue . "\">
+                        data-nosp=\"" . $no_spValue . "\"
+                        data-counter-rev=\"" . $counterRevValue . "\">
 
                         &#x270E; Penyesuaian
-
                     </button>
                 ";
-
             } else {
                 $penyesuaianButton = "
                     <button
@@ -764,12 +771,17 @@ class SuratPesananController extends Controller
         if ($id == 'Copy') {
             $no_sp = $request->query('no_sp');
 
-            // Ambil CounterRev terbaru yang tidak dihapus
-            $counterRev = DB::connection('ConnSales')
-                ->table('T_HeaderPesanan')
-                ->where('IDSuratPesanan', $no_sp)
-                ->whereNull('Deleted')
-                ->max(DB::raw('ISNULL(CounterRev, 0)'));
+            // Ambil CounterRev yang dikirim dari tombol Penyesuaian.
+            $counterRev = $request->query('counter_rev');
+
+            // Fallback untuk proses Copy SP biasa.
+            if ($counterRev === null) {
+                $counterRev = DB::connection('ConnSales')
+                    ->table('T_HeaderPesanan')
+                    ->where('IDSuratPesanan', $no_sp)
+                    ->whereNull('Deleted')
+                    ->max(DB::raw('ISNULL(CounterRev, 0)'));
+            }
 
             $counterRev = (int) ($counterRev ?? 0);
 
@@ -982,27 +994,66 @@ class SuratPesananController extends Controller
         } else if ($id == 'getDataPelunasanSP') {
             $data = DB::connection('ConnSales')->select('exec SP_4384_SLS_PELUNASANSP @XKode = 1');
             return datatables($data)->make(true);
+
         } else if ($id == 'prosesLunasSP') {
             try {
                 $idPesananString = $request->input('idPesananString');
-                $user = Auth::user()->NomorUser;
-                // dd($idPesananString);
+                $keteranganLunas = trim($request->input('keteranganLunas', ''));
+                $user = trim(Auth::user()->NomorUser);
+
                 if (empty($idPesananString)) {
                     return response()->json([
                         'error' => 'Tidak ada item yang dipilih untuk diproses.',
                     ]);
                 }
 
-                // Eksekusi sekali dengan semua ID dalam satu string
-                DB::connection('ConnSales')->statement('exec SP_4384_SLS_PELUNASANSP @XKode = ?, @XIdPesananList = ?, @XNomorUser = ?', [3, $idPesananString, trim($user)]);
+                $idPesananArray = array_unique(
+                    array_filter(
+                        array_map('intval', explode(',', $idPesananString)),
+                        function ($idPesanan) {
+                            return $idPesanan > 0;
+                        }
+                    )
+                );
+
+                if (empty($idPesananArray)) {
+                    return response()->json([
+                        'error' => 'ID Pesanan tidak valid.',
+                    ]);
+                }
+
+                // Format tanggal pelunasan
+                $tanggalLunas = now()->format('Y-m-d H:i');
+
+                // Format KeteranganLunas
+                $keteranganFinal = $user . ', ' . $tanggalLunas;
+
+                if (!empty($keteranganLunas)) {
+                    $keteranganFinal .= ' ' . $keteranganLunas;
+                }
+
+                // Kolom KeteranganLunas pada SP sebelumnya dibatasi 50 karakter
+                $keteranganFinal = mb_substr($keteranganFinal, 0, 50);
+
+                DB::connection('ConnSales')
+                    ->table('T_DetailPesanan')
+                    ->whereIn('IDPesanan', $idPesananArray)
+                    ->update([
+                        'Lunas' => 'Y',
+                        'KeteranganLunas' => $keteranganFinal,
+                    ]);
 
                 return response()->json([
                     'message' => 'Proses Lunas SP Selesai!!',
                 ]);
+
             } catch (\Exception $e) {
-                return response()->json(['error' => $e->getMessage()], 500);
+                return response()->json([
+                    'error' => $e->getMessage(),
+                ], 500);
             }
         }
+
 
     }
 
@@ -1758,6 +1809,7 @@ class SuratPesananController extends Controller
         $request->validate([
             'no_spText' => 'required|string|max:15',
             'statusSP'  => 'required|integer|in:1,2',
+            'counter_rev_source' => 'required|integer|min:0',
             'barang1'  => 'required|array|min:1',
             'barang2'  => 'required|array',
             'barang3'  => 'required|array',
@@ -1786,21 +1838,33 @@ class SuratPesananController extends Controller
             $user = Auth::user()->NomorUser;
 
             // ==========================================
-            // CEK HEADER SP YANG SEDANG DIBUKA
+            // AMBIL COUNTER REV SUMBER DARI REQUEST
+            // ==========================================
+
+            $counterRevSourceRequest = (int) $request->input(
+                'counter_rev_source'
+            );
+
+            // ==========================================
+            // AMBIL HEADER BERDASARKAN COUNTER REV SUMBER
             // ==========================================
 
             $sp = $conn->table('T_HeaderPesanan')
                 ->where('IDSuratPesanan', $noSP)
                 ->whereNull('Deleted')
-                ->orderByRaw('ISNULL(CounterRev, 0) DESC')
+                ->whereRaw(
+                    'ISNULL(CounterRev, 0) = ?',
+                    [$counterRevSourceRequest]
+                )
                 ->lockForUpdate()
                 ->first();
 
             if (!$sp) {
                 $conn->rollBack();
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Surat Pesanan tidak ditemukan.'
+                    'message' => 'Header SP pada CounterRev sumber tidak ditemukan.'
                 ], 404);
             }
 

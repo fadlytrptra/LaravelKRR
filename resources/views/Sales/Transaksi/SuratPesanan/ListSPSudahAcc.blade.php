@@ -555,131 +555,72 @@
             transform: none !important;
         }
 
-
-        /* =====================================================
-        MODAL DIALOG
-        ===================================================== */
-
         body.print-sp-active #modalPrintSP .modal-dialog {
             display: block !important;
-
             width: 100% !important;
             max-width: none !important;
-
             height: auto !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             border: none !important;
             box-shadow: none !important;
-
             transform: none !important;
         }
 
-
-        /* =====================================================
-        MODAL CONTENT
-        ===================================================== */
-
         body.print-sp-active #modalPrintSP .modal-content {
             display: block !important;
-
             width: 100% !important;
             max-width: none !important;
-
             height: auto !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             border: none !important;
             border-radius: 0 !important;
-
             box-shadow: none !important;
-
             background: white !important;
         }
-
-
-        /* =====================================================
-        HILANGKAN HEADER & FOOTER MODAL
-        ===================================================== */
 
         body.print-sp-active #modalPrintSP .modal-header,
         body.print-sp-active #modalPrintSP .modal-footer {
             display: none !important;
         }
 
-
-        /* =====================================================
-        MODAL BODY
-        ===================================================== */
-
         body.print-sp-active #modalPrintSP .modal-body {
             display: block !important;
-
             width: 100% !important;
             max-width: none !important;
-
             height: auto !important;
             max-height: none !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             overflow: visible !important;
-
             border: none !important;
-
             background: white !important;
         }
-
-
-        /* =====================================================
-        PRINT DIV
-        ===================================================== */
 
         body.print-sp-active #contoh_printDiv {
             display: block !important;
-
             position: absolute !important;
-
             left: 0 !important;
             top: 0 !important;
-
             width: 100% !important;
             max-width: none !important;
-
             height: auto !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             background: white !important;
         }
 
-
-        /* =====================================================
-        CONTAINER UTAMA
-        ===================================================== */
-
         body.print-sp-active .acs-div-container {
             position: absolute !important;
-
             left: 0 !important;
             top: 0 !important;
-
             width: 100% !important;
-
             height: auto !important;
             min-height: 0 !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             border: none !important;
-
             background: white !important;
         }
 
@@ -745,23 +686,19 @@
         body.print-sp-active .cetak-sppdf-container04 h2 {
             font-size: 19px !important;
             line-height: 1.05 !important;
-
             margin: 0 !important;
         }
 
         body.print-sp-active .cetak-sppdf-container04 h3 {
             font-size: 16px !important;
             line-height: 1.05 !important;
-
             margin: 0 !important;
         }
 
         body.print-sp-active .cetak-sppdf-container04 h1 {
             font-size: 15px !important;
             line-height: 1.05 !important;
-
             letter-spacing: 4px !important;
-
             margin: 0 !important;
         }
 
@@ -772,30 +709,21 @@
 
         body.print-sp-active .cetak-sppdf-container04 hr {
             border-top: 2px solid #000 !important;
-
             margin: 2px 0 1px 0 !important;
         }
 
 
-        /* =====================================================
-        PO / NOMOR SP
-        ===================================================== */
-
         body.print-sp-active .cetak-sppdf-container05 {
             position: absolute !important;
-
             left: 0 !important;
             top: 118px !important;
-
             width: 38% !important;
-
             padding: 0 4px !important;
         }
 
         body.print-sp-active .cetak-sppdf-container05,
         body.print-sp-active .cetak-sppdf-container05 td {
             font-size: 12px !important;
-
             line-height: 1.2 !important;
         }
 
@@ -803,20 +731,13 @@
             padding: 1px 2px !important;
         }
 
-
-        /* =====================================================
-        CUSTOMER
-        ===================================================== */
-
         body.print-sp-active .cetak-sppdf-container07 {
             width: 100% !important;
         }
 
         body.print-sp-active .cetak-sppdf-container07 td {
             padding: 2px 3px !important;
-
             font-size: 12px !important;
-
             line-height: 1.2 !important;
         }
 
@@ -828,14 +749,8 @@
             width: 10px !important;
         }
 
-
-        /* =====================================================
-        DETAIL BARANG
-        ===================================================== */
-
         body.print-sp-active .cetak-sppdf-container08 {
             width: 100% !important;
-
             margin: 0 !important;
             padding: 0 !important;
         }
@@ -843,41 +758,30 @@
         body.print-sp-active #table_sp_print {
             width: 100% !important;
             max-width: 100% !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             border-collapse: collapse !important;
-
             table-layout: fixed !important;
-
             page-break-inside: auto !important;
         }
 
         body.print-sp-active #table_sp_print th,
         body.print-sp-active #table_sp_print td {
             border: 1px solid black !important;
-
             padding: 5px 6px !important;
-
             line-height: 1.2 !important;
         }
 
         body.print-sp-active #table_sp_print th {
             font-size: 12px !important;
-
             text-align: center !important;
-
             white-space: nowrap !important;
-
             vertical-align: middle !important;
-
             font-weight: bold !important;
         }
 
         body.print-sp-active #table_sp_print td {
             font-size: 12px !important;
-
             vertical-align: middle !important;
         }
 
@@ -901,79 +805,50 @@
             display: table-header-group !important;
         }
 
-
-        /* =====================================================
-        PAYMENT / PENGIRIMAN
-        ===================================================== */
-
         body.print-sp-active .cetak-sppdf-container09 {
             width: 100% !important;
-
             margin: 0 !important;
             padding: 0 !important;
-
             border: 1px solid black !important;
         }
 
         body.print-sp-active .cetak-sppdf-container09 table {
             width: 100% !important;
-
             border-collapse: collapse !important;
         }
 
         body.print-sp-active .cetak-sppdf-container09 td {
             padding: 4px 4px !important;
-
             font-size: 12px !important;
-
             line-height: 1.2 !important;
         }
 
-
-        /* =====================================================
-        APPROVAL
-        ===================================================== */
-
         body.print-sp-active .cetak-sppdf-container10 {
             width: 100% !important;
-
             margin-top: 5px !important;
-
             padding: 0 !important;
-
             border: none !important;
-
             overflow: visible !important;
         }
 
         body.print-sp-active .cetak-sppdf-container10 > table {
             width: 100% !important;
-
             table-layout: fixed !important;
-
             border-collapse: collapse !important;
         }
 
         body.print-sp-active .cetak-sppdf-container10 td,
         body.print-sp-active .cetak-sppdf-container10 th {
             padding: 3px !important;
-
             font-size: 12px !important;
-
             border: none !important;
         }
 
         body.print-sp-active .cetak-sppdf-container10 tr:first-child td {
             text-align: center !important;
-
             white-space: nowrap !important;
-
             font-size: 12px !important;
         }
-
-        /* =====================================================
-        APPROVAL
-        ===================================================== */
 
         body.print-sp-active .cetak-sppdf-container10 {
             width: 100% !important;
@@ -995,11 +870,6 @@
             border: none !important;
             font-size: 12px !important;
         }
-
-
-        /* =========================
-        JUDUL APPROVAL
-        ========================= */
 
         body.print-sp-active .cetak-sppdf-container10 tr:first-child {
             height: auto !important;
@@ -1012,11 +882,6 @@
             padding: 2px 3px !important;
         }
 
-
-        /* =========================
-        AREA TANDA TANGAN
-        ========================= */
-
         body.print-sp-active .cetak-sppdf-container10 tr:nth-child(2) {
             height: 70px !important;
         }
@@ -1027,10 +892,6 @@
             padding: 0 !important;
         }
 
-
-        /* =========================
-        WRAPPER TANDA TANGAN
-        ========================= */
         body.print-sp-active .sales-ttd-wrapper,
         body.print-sp-active .manager-ttd-wrapper,
         body.print-sp-active .direktur-ttd-wrapper {
@@ -1040,10 +901,6 @@
             position: relative !important;
         }
 
-
-        /* =========================
-        GAMBAR TANDA TANGAN
-        ========================= */
         body.print-sp-active #sales_ttdKolom,
         body.print-sp-active #manager_ttdKolom,
         body.print-sp-active #direktur_ttdKolom {
@@ -1060,10 +917,6 @@
             margin: 0 !important;
         }
 
-
-        /* =========================
-        NAMA
-        ========================= */
         body.print-sp-active #nama_salesKolom,
         body.print-sp-active #manager_namaKolom,
         body.print-sp-active #direktur_namaKolom {
@@ -1082,10 +935,6 @@
             padding: 0 !important;
         }
 
-
-        /* =========================
-        LEMBAR KE
-        ========================= */
         body.print-sp-active
         .cetak-sppdf-container10
         tr:nth-child(2)
@@ -1100,11 +949,6 @@
             white-space: normal !important;
         }
 
-
-        /* =========================
-        FOOTER
-        ========================= */
-
         body.print-sp-active .cetak-sppdf-container10 > div:last-child {
             width: 100% !important;
             margin-top: 3px !important;
@@ -1113,24 +957,17 @@
             font-size: 10px !important;
         }
 
-
-        /* =====================================================
-        BACKDROP
-        ===================================================== */
-
         body.print-sp-active .modal-backdrop {
             display: none !important;
         }
         body.print-sp-active .cetak-sppdf-container {
             width: 87% !important;
-
             transform: scale(1.15) !important;
             transform-origin: top left !important;
         }
 
         body.print-sp-active .cetak-sppdf-container01 {
             width: 100% !important;
-
             overflow: visible !important;
         }
     }
@@ -1147,7 +984,6 @@
         display: none !important;
     }
 
-    /* DIREKTUR - KONTROL TAMPILAN TANDA TANGAN */
     body.print-sp-active #direktur_ttdKolom.ttd-element-hidden,
     body.print-sp-active #direktur_namaKolom.ttd-element-hidden {
         display: none !important;
@@ -1178,12 +1014,6 @@
         display: none;
     }
 
-
-    /* =====================================================
-    FINAL FIX - TABEL TANDA TANGAN SP
-    ===================================================== */
-
-    /* TABEL UTAMA TANDA TANGAN */
     body.print-sp-active .cetak-sppdf-container10 > table,
     .pdf-sp-render .cetak-sppdf-container10 > table {
         width: 100% !important;
@@ -1193,7 +1023,6 @@
         border-spacing: 0 !important;
     }
 
-    /* PAKSA SEMBILAN KOLOM MEMILIKI LEBAR TETAP */
     body.print-sp-active .cetak-sppdf-container10 > table tr > :nth-child(1),
     .pdf-sp-render .cetak-sppdf-container10 > table tr > :nth-child(1) {
         width: 17% !important;
@@ -1239,7 +1068,6 @@
         width: 16% !important;
     }
 
-    /* SEMUA KOLOM TANDA TANGAN */
     body.print-sp-active .cetak-sppdf-container10 th,
     body.print-sp-active .cetak-sppdf-container10 td,
     .pdf-sp-render .cetak-sppdf-container10 th,
@@ -1250,7 +1078,6 @@
         text-align: center !important;
     }
 
-    /* WRAPPER SALES, MANAGER, DIREKTUR */
     body.print-sp-active .cetak-sppdf-container10 .sales-ttd-wrapper,
     body.print-sp-active .cetak-sppdf-container10 .manager-ttd-wrapper,
     body.print-sp-active .cetak-sppdf-container10 .direktur-ttd-wrapper,
@@ -1262,7 +1089,6 @@
         height: 85px !important;
         margin: 0 !important;
         padding: 0 !important;
-
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
@@ -1270,11 +1096,6 @@
 
         box-sizing: border-box !important;
     }
-
-    /* =====================================================
-    GAMBAR TANDA TANGAN
-    RESET POSISI ABSOLUTE LAMA
-    ===================================================== */
 
     body.print-sp-active .cetak-sppdf-container10 #sales_ttdKolom,
     body.print-sp-active .cetak-sppdf-container10 #manager_ttdKolom,
@@ -1300,11 +1121,6 @@
         flex-shrink: 0 !important;
     }
 
-    /* =====================================================
-    NAMA SALES, MANAGER, DIREKTUR
-    RESET POSISI ABSOLUTE LAMA
-    ===================================================== */
-
     body.print-sp-active .cetak-sppdf-container10 #nama_salesKolom,
     body.print-sp-active .cetak-sppdf-container10 #manager_namaKolom,
     body.print-sp-active .cetak-sppdf-container10 #direktur_namaKolom,
@@ -1312,38 +1128,24 @@
     .pdf-sp-render .cetak-sppdf-container10 #manager_namaKolom,
     .pdf-sp-render .cetak-sppdf-container10 #direktur_namaKolom {
         position: static !important;
-
         left: auto !important;
         right: auto !important;
         bottom: auto !important;
         top: auto !important;
-
         transform: none !important;
-
         display: block !important;
-
         width: 100% !important;
         height: 20px !important;
-
         line-height: 17px !important;
-
         text-align: center !important;
         text-decoration: underline !important;
-
         font-size: 11px !important;
         font-weight: bold !important;
-
         white-space: nowrap !important;
-
         margin: 0 !important;
         padding: 0 !important;
-
         box-sizing: border-box !important;
     }
-
-    /* =====================================================
-    GARIS DIREKTUR DAN PPIC
-    ===================================================== */
 
     body.print-sp-active .cetak-sppdf-container10 #direktur_garisKolom,
     .pdf-sp-render .cetak-sppdf-container10 #direktur_garisKolom {
@@ -1357,14 +1159,12 @@
         border-bottom: 1px solid #000 !important;
     }
 
-    /* PPIC */
     body.print-sp-active .cetak-sppdf-container10 tr:nth-child(2) th:nth-child(7),
     .pdf-sp-render .cetak-sppdf-container10 tr:nth-child(2) th:nth-child(7) {
         text-align: center !important;
         vertical-align: bottom !important;
     }
 
-    /* LEMBAR KE */
     body.print-sp-active .cetak-sppdf-container10 tr:nth-child(2) td:last-child,
     .pdf-sp-render .cetak-sppdf-container10 tr:nth-child(2) td:last-child {
         width: 16% !important;
@@ -1376,7 +1176,6 @@
         line-height: 1.35 !important;
     }
 
-    /* FOOTER */
     body.print-sp-active .cetak-sppdf-container10 > div:last-child {
         text-align: right !important;
         width: 100% !important;
@@ -1400,7 +1199,6 @@
         visibility: hidden !important;
     }
 
-    /* KHUSUS PRINT BROWSER */
     body.print-sp-active .cetak-sppdf-container10 #direktur_garisKolom {
         position: absolute !important;
         left: calc(50% - 10px) !important;
@@ -1412,7 +1210,6 @@
         border-bottom: 1px solid #000 !important;
     }
 
-    /* KHUSUS PRINT BROWSER */
     body.print-sp-active .ppic-signature-line {
         position: relative !important;
         left: 10px !important;
@@ -1421,6 +1218,50 @@
         width: 100px !important;
         transform: translateY(-3px) !important;
         border-bottom: 1px solid #000 !important;
+    }
+
+    /* ==========================================
+    ADVANCED SEARCH CLEAR BUTTON
+    ========================================== */
+
+    .advanced-select-clear-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .advanced-select-clear-wrapper select {
+        width: 100%;
+        padding-right: 48px !important;
+    }
+
+    .advanced-select-clear {
+        position: absolute;
+        top: 50%;
+        right: 25px;
+        transform: translateY(-50%);
+
+        display: none;
+
+        border: none;
+        background: transparent;
+
+        color: #555;
+        font-size: 17px;
+        font-weight: bold;
+
+        width: 20px;
+        height: 24px;
+
+        line-height: 20px;
+        text-align: center;
+
+        cursor: pointer;
+        z-index: 5;
+        padding: 0;
+    }
+
+    .advanced-select-clear:hover {
+        color: #dc3545;
     }
 
 
@@ -1451,13 +1292,9 @@
                 </div>
 
                 <div class="card-body RDZOverflow RDZMobilePaddingLR0">
-
-                    {{-- FILTER TANGGAL ACC DIREKTUR --}}
-                    <div class="row mt-2">
+                    <div class="row mt-2 align-items-end">
                         <div class="col-md-5">
-                            <label for="tgl_awal">
-                                Tanggal Approve
-                            </label>
+                            <label for="tgl_awal">Tanggal Approve</label>
 
                             <div class="row">
                                 <div class="col">
@@ -1469,9 +1306,7 @@
                                 </div>
 
                                 <div class="col-auto">
-                                    <label class="mt-2">
-                                        s/d
-                                    </label>
+                                    <label class="mt-2">s/d</label>
                                 </div>
 
                                 <div class="col">
@@ -1484,24 +1319,7 @@
                             </div>
                         </div>
 
-
-                        <div class="col-md-2">
-                            <label for="filter_jenis_sp">
-                                Jenis Surat Pesanan
-                            </label>
-
-                            <select
-                                id="filter_jenis_sp"
-                                class="form-control font-weight-bold">
-
-                                <option value="">Semua</option>
-                                <option value="L">Lokal</option>
-                                <option value="E">Ekspor</option>
-
-                            </select>
-                        </div>
-
-
+                        {{-- REDISPLAY --}}
                         <div class="col-md-2">
                             <button
                                 type="button"
@@ -1511,188 +1329,431 @@
                             </button>
                         </div>
 
-                        <div class="d-flex gap-2 mb-2">
+                        {{-- ADVANCED SEARCH --}}
+                        <div class="col-md-2">
                             <button
                                 type="button"
-                                class="btn btn-success mt-4"
+                                class="btn btn-warning mt-4 w-100"
+                                id="btnAdvancedSearch">
+                                <i class="fas fa-search"></i>
+                                <span id="advancedSearchButtonLabel">
+                                    Advanced Search
+                                </span>
+                            </button>
+                        </div>
+
+                        {{-- EXPORT EXCEL --}}
+                        <div class="col-md-3">
+                            <button
+                                type="button"
+                                class="btn btn-success mt-4 w-70"
                                 id="btnExportExcel"
                                 data-url="{{ route('ListSPSudahAcc.exportExcel') }}">
+                                <i class="fas fa-file-excel"></i>
                                 Export to Excel
                             </button>
                         </div>
+
                     </div>
 
                     <br>
 
-                    <table id="table_SP" class="table table-bordered table-striped" style="width:100%">
-                        <thead class="thead-light">
-                            <tr>
-                                <th class="center-column">No SP</th>
-                                <th class="center-column">Nama Customer</th>
-                                <th class="center-column">Kode Barang</th>
-                                <th class="center-column">Nama Barang</th>
-                                <th class="center-column">User Acc Manager</th>
-                                <th class="center-column">Tgl & Jam Approve Manager</th>
-                                <th class="center-column">User Acc Direktur</th>
-                                <th class="center-column">Tgl & Jam Approve Direktur</th>
-                                <th class="center-column">Action</th>
-                                <th class="center-column">JenisSP</th>
-                                <th>StatusSP</th>
-                                <th>TglPesanFilter</th>
-                            </tr>
-                        </thead>
+                    <div id="tableSPLoading" class="text-center p-3">
+                        Memuat data...
+                    </div>
 
-                        <tbody>
-                            @foreach ($data as $item)
-                            @php
-                                $jenisSP = strtoupper(trim((string) ($item->JenisSP ?? '')));
-
-                                $isDataLama = is_null($item->StatusSP);
-
-                                $accDirekturKosong =
-                                    trim((string) ($item->AccDirektur ?? '')) === '' &&
-                                    trim((string) ($item->TglAccDirektur ?? '')) === '';
-
-                                $tidakPerluAccDirektur =
-                                    $jenisSP === 'L' || $accDirekturKosong;
-                            @endphp
+                    <div id="tableSPWrapper" style="visibility: hidden;">
+                        <table id="table_SP"
+                                class="table table-bordered table-striped"
+                                style="width:100%">
+                            <thead class="thead-light">
                                 <tr>
-                                    {{-- NO SP --}}
-                                    <td class="RDZPaddingTable RDZCenterTable">
-                                        {{ $item->IDSuratPesanan }}
-                                    </td>
-                                    {{-- CUSTOMER --}}
-                                    <td class="RDZPaddingTable">
-                                        {{ $item->NamaCust ?? '-' }}
-                                    </td>
-                                    {{-- KODE BARANG --}}
-                                    <td class="RDZPaddingTable">
-                                        {!! $item->KodeBarang ?: '-' !!}
-                                    </td>
-                                    {{-- NAMA BARANG --}}
-                                    <td class="RDZPaddingTable">
-                                        {!! $item->NamaBarang ?: '-' !!}
-                                    </td>
-                                    {{-- USER ACC MANAGER --}}
-                                    <td class="RDZPaddingTable RDZCenterTable">
-                                        {{ $item->NamaAccManager ?? '-' }}
-                                    </td>
-                                    {{-- WAKTU ACC MANAGER --}}
-                                    <td class="RDZPaddingTable RDZCenterTable">
-                                        @if (!empty($item->TglAccManager))
-                                            <strong>
-                                                {{ date(
-                                                    'm/d/Y H:i:s',
-                                                    strtotime($item->TglAccManager)
-                                                ) }}
-                                            </strong>
-                                        @else
-                                            -
-                                        @endif
-                                    </td>
-                                    {{-- ACC DIREKTUR --}}
-                                   <td class="RDZPaddingTable RDZCenterTable">
-                                        @if ($tidakPerluAccDirektur)
-                                            <span class="status-tidak-perlu-acc">
-                                                Tidak Perlu Acc
-                                            </span>
-                                        @elseif ($isDataLama)
-                                            By Sistem
-                                        @else
-                                            {{ $item->NamaAccDirektur ?? '-' }}
-                                        @endif
-                                    </td>
-                                    {{-- WAKTU ACC DIREKTUR --}}
-                                    <td class="RDZPaddingTable RDZCenterTable center-column">
-                                        @if ($tidakPerluAccDirektur)
-                                            <span class="status-tidak-perlu-acc">
-                                                Tidak Perlu Acc
-                                            </span>
-
-                                        @elseif (!empty($item->TglAccDirektur))
-                                            <strong>
-                                                {{ date(
-                                                    'm/d/Y H:i:s',
-                                                    strtotime($item->TglAccDirektur)
-                                                ) }}
-                                            </strong>
-                                        @else
-                                            -
-                                        @endif
-
-                                    </td>
-                                    {{-- ACTION --}}
-                                    <td class="RDZPaddingTable RDZCenterTable">
-                                        <div class="d-flex justify-content-center" style="gap: 5px;">
-                                            {{-- DOWNLOAD DOKUMENTASI PRODUKSI --}}
-                                            @if ($bolehDownloadDokumentasi)
-
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-sm btn-primary btnDownloadSP"
-
-                                                    data-id="{{ $item->IDSuratPesanan }}"
-                                                    data-counter-rev="{{ $item->CounterRev }}"
-
-
-                                                    data-url="{{ route('ListSPSudahAcc.dokumentasi.zip', [
-                                                        'id' => $item->IDSuratPesanan
-                                                    ]) }}">
-
-                                                    <i class="fas fa-download"></i>
-                                                    Download
-
-                                                </button>
-
-                                            @endif
-
-                                            {{-- PRINT SP --}}
-                                            <a
-                                                href="#"
-                                                class="btn btn-sm btn-success DetailSP"
-                                                data-id="{{ $item->IDSuratPesanan }}"
-                                                data-counter-rev="{{ $item->CounterRev }}">
-                                                Print
-                                            </a>
-
-                                            {{-- TOMBOL BATAL --}}
-                                            @if ($bolehBatal)
-                                                <button
-                                                    type="button"
-                                                    class="btn btn-sm btn-danger btnBatalSP"
-                                                    data-id="{{ $item->IDSuratPesanan }}">
-                                                    Batal
-                                                </button>
-                                            @endif
-                                        </div>
-                                    </td>
-                                    {{-- JENIS SP UNTUK FILTER DATATABLE --}}
-                                    <td>
-                                        {{ strtoupper(trim((string) ($item->JenisSP ?? ''))) }}
-                                    </td>
-                                    {{-- STATUS SP UNTUK FILTER --}}
-                                    <td>
-                                        {{ is_null($item->StatusSP) ? '__NULL__' : $item->StatusSP }}
-                                    </td>
-                                    {{-- TANGGAL PESAN UNTUK FILTER --}}
-                                    <td>
-                                        {{ !empty($item->Tgl_Pesan)
-                                            ? date('m/d/Y', strtotime($item->Tgl_Pesan))
-                                            : '' }}
-                                    </td>
+                                    <th class="center-column">No SP</th>
+                                    <th class="center-column">Nama Customer</th>
+                                    <th class="center-column">Kode Barang</th>
+                                    <th class="center-column">Nama Barang</th>
+                                    <th class="center-column">User Acc Manager</th>
+                                    <th class="center-column">Tgl & Jam Approve Manager</th>
+                                    <th class="center-column">User Acc Direktur</th>
+                                    <th class="center-column">Tgl & Jam Approve Direktur</th>
+                                    <th class="center-column">Action</th>
+                                    <th class="center-column">JenisSP</th>
+                                    <th>StatusSP</th>
+                                    <th>TglPesanFilter</th>
+                                    <th>DivisiBarangFilter</th>
+                                    <th>NamaSubKategoriFilter</th>
                                 </tr>
+                            </thead>
+
+                            <tbody>
+                                @php
+                                    $mapNamaSubKategori = $divisiBarang->mapWithKeys(function ($item) {
+                                        return [
+                                            trim((string) $item->no_sub_kategori)
+                                                => trim((string) $item->nama_sub_kategori)
+                                        ];
+                                    });
+                                @endphp
+
+                                @foreach ($data as $item)
                                 @php
                                     $jenisSP = strtoupper(trim((string) ($item->JenisSP ?? '')));
                                     $isDataLama = is_null($item->StatusSP);
+
+                                    $accDirekturKosong =
+                                        trim((string) ($item->AccDirektur ?? '')) === '' &&
+                                        trim((string) ($item->TglAccDirektur ?? '')) === '';
+
+                                    $tidakPerluAccDirektur =
+                                        $jenisSP === 'L' || $accDirekturKosong;
+
+
+                                    // ==========================================
+                                    // NAMA SUB KATEGORI UNTUK ADVANCED SEARCH
+                                    // ==========================================
+
+                                    $namaSubKategoriFilter = collect(
+                                        explode(',', (string) ($item->FilterDivisiBarang ?? ''))
+                                    )
+                                    ->map(function ($kode) use ($mapNamaSubKategori) {
+
+                                        return $mapNamaSubKategori->get(
+                                            trim($kode),
+                                            ''
+                                        );
+
+                                    })
+                                    ->filter()
+                                    ->unique()
+                                    ->implode(', ');
+
                                 @endphp
-                            @endforeach
-                        </tbody>
-                    </table>
+                                    <tr>
+                                        {{-- NO SP --}}
+                                        <td class="RDZPaddingTable RDZCenterTable">
+                                            {{ $item->IDSuratPesanan }}
+                                        </td>
+                                        {{-- CUSTOMER --}}
+                                        <td class="RDZPaddingTable">
+                                            {{ $item->NamaCust ?? '-' }}
+                                        </td>
+                                        {{-- KODE BARANG --}}
+                                        <td class="RDZPaddingTable">
+                                            {!! $item->KodeBarang ?: '-' !!}
+                                        </td>
+                                        {{-- NAMA BARANG --}}
+                                        <td class="RDZPaddingTable">
+                                            {!! $item->NamaBarang ?: '-' !!}
+                                        </td>
+                                        {{-- USER ACC MANAGER --}}
+                                        <td class="RDZPaddingTable RDZCenterTable">
+                                            {{ $item->NamaAccManager ?? '-' }}
+                                        </td>
+                                        {{-- WAKTU ACC MANAGER --}}
+                                        <td class="RDZPaddingTable RDZCenterTable">
+                                            @if (!empty($item->TglAccManager))
+                                                <strong>
+                                                    {{ date(
+                                                        'm/d/Y H:i:s',
+                                                        strtotime($item->TglAccManager)
+                                                    ) }}
+                                                </strong>
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
+                                        {{-- ACC DIREKTUR --}}
+                                    <td class="RDZPaddingTable RDZCenterTable">
+                                            @if ($tidakPerluAccDirektur)
+                                                <span class="status-tidak-perlu-acc">
+                                                    Tidak Perlu Acc
+                                                </span>
+                                            @elseif ($isDataLama)
+                                                By Sistem
+                                            @else
+                                                {{ $item->NamaAccDirektur ?? '-' }}
+                                            @endif
+                                        </td>
+                                        {{-- WAKTU ACC DIREKTUR --}}
+                                        <td class="RDZPaddingTable RDZCenterTable center-column">
+                                            @if ($tidakPerluAccDirektur)
+                                                <span class="status-tidak-perlu-acc">
+                                                    Tidak Perlu Acc
+                                                </span>
+
+                                            @elseif (!empty($item->TglAccDirektur))
+                                                <strong>
+                                                    {{ date(
+                                                        'm/d/Y H:i:s',
+                                                        strtotime($item->TglAccDirektur)
+                                                    ) }}
+                                                </strong>
+                                            @else
+                                                -
+                                            @endif
+
+                                        </td>
+
+                                        {{-- ACTION --}}
+                                        <td class="RDZPaddingTable RDZCenterTable">
+                                            <div class="d-flex justify-content-center" style="gap: 5px;">
+                                                {{-- DOWNLOAD DOKUMENTASI PRODUKSI --}}
+                                                @if ($bolehDownloadDokumentasi)
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-primary btnDownloadSP"
+                                                        data-id="{{ $item->IDSuratPesanan }}"
+                                                        data-counter-rev="{{ $item->CounterRev }}"
+
+                                                        data-url="{{ route('ListSPSudahAcc.dokumentasi.zip', [
+                                                            'id' => $item->IDSuratPesanan
+                                                        ]) }}">
+
+                                                        <i class="fas fa-download"></i>
+                                                        Download
+
+                                                    </button>
+
+                                                @endif
+
+                                                {{-- PRINT SP --}}
+                                                <a
+                                                    href="#"
+                                                    class="btn btn-sm btn-success DetailSP"
+                                                    data-id="{{ $item->IDSuratPesanan }}"
+                                                    data-counter-rev="{{ $item->CounterRev }}">
+                                                    Print
+                                                </a>
+
+                                                {{-- TOMBOL BATAL --}}
+                                                @if ($bolehBatal)
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-danger btnBatalSP"
+                                                        data-id="{{ $item->IDSuratPesanan }}">
+                                                        Batal
+                                                    </button>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        {{-- JENIS SP UNTUK FILTER DATATABLE --}}
+                                        <td>
+                                            {{ strtoupper(trim((string) ($item->JenisSP ?? ''))) }}
+                                        </td>
+                                        {{-- STATUS SP UNTUK FILTER --}}
+                                        <td>
+                                            {{ is_null($item->StatusSP) ? '__NULL__' : $item->StatusSP }}
+                                        </td>
+                                        {{-- TANGGAL PESAN UNTUK FILTER --}}
+                                        <td>
+                                            {{ !empty($item->Tgl_Pesan) ? date('m/d/Y', strtotime($item->Tgl_Pesan)) : '' }}
+                                        </td>
+                                        <td>
+                                            {{ $item->FilterDivisiBarang ?? '' }}
+                                        </td>
+                                        <td>
+                                            {{ $namaSubKategoriFilter }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+
+
+
+{{-- =========================
+    MODAL ADVANCED SEARCH
+========================== --}}
+
+<div class="modal fade" id="modalAdvancedSearch" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl" role="document" style="max-width:90%;">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    Advanced Search
+                </h5>
+
+                <button type="button" class="close" id="closeAdvancedSearch">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                @for ($i = 1; $i <= 3; $i++)
+                    <div class="border border-dark rounded p-3 mb-3 advanced-filter-group" data-index="{{ $i }}">
+                        <div class="font-weight-bold mb-3">
+                            Search Definition {{ $i }}
+                        </div>
+
+                        <div class="row align-items-end">
+
+                            {{-- COLUMN --}}
+                            <div class="col-md-4">
+                                <label>Kolom</label>
+                                <select class="form-control column-select">
+                                    <option value="" selected>Select column name</option>
+                                    <option value="NoSP">No SP</option>
+                                    <option value="NamaCust">Nama Customer</option>
+                                    <option value="KodeBarang">Kode Barang</option>
+                                    <option value="NamaBarang">Nama Barang</option>
+                                    <option value="NamaAccManager">User Acc Manager</option>
+                                    <option value="TglAccManager">Tgl & Jam Approve Manager</option>
+                                    <option value="NamaAccDirektur">User Acc Direktur</option>
+                                    <option value="TglAccDirektur">Tgl & Jam Approve Direktur</option>
+                                    <option value="JenisSP">Jenis SP</option>
+                                    <option value="FilterDivisiBarang">Sub Kategori</option>
+                                </select>
+                            </div>
+
+                            {{-- FILTER TYPE --}}
+                            <div class="col-md-3">
+                                <label>Filter Type</label>
+                                <select class="form-control filter-type"disabled>
+                                    <option value="">No Filter</option>
+                                    <option value="=">Equal</option>
+                                    <option value="!=">Not Equal</option>
+                                    <option value="like">Contains</option>
+                                    {{-- <option value="isbetween">Is Between</option>
+                                    <option value="notbetween">Is Not Between</option> --}}
+                                    <option value="in">In</option>
+                                    <option value="notin">Not In</option>
+                                    <option value="isnull">Is Null</option>
+                                    <option value="isnotnull">Is Not Null</option>
+                                </select>
+
+                            </div>
+
+                            {{-- SORT TYPE --}}
+                            <div class="col-md-2">
+                                <label>Sort Type</label>
+                                <select class="form-control sort-order">
+                                    <option value="">Select Sort Type</option>
+                                    <option value="asc">Ascending</option>
+                                    <option value="desc">Descending</option>
+                                </select>
+                            </div>
+
+
+                            {{-- SEARCH VALUE --}}
+                            <div class="col-md-3">
+                                <label>Search Value</label>
+
+                                {{-- TEXT --}}
+                                <input
+                                    type="text"
+                                    class="form-control search-text-value"
+                                    placeholder="Enter value..."
+                                    style="display:none;">
+
+
+                                {{-- DATE TIME --}}
+                                <input
+                                    type="date"
+                                    class="form-control search-date-single"
+                                    style="display:none;">
+
+
+                                {{-- JENIS SP --}}
+                                <select
+                                    class="form-control search-jenis-sp"
+                                    style="display:none;">
+
+                                    <option value="">
+                                        Pilih Jenis SP
+                                    </option>
+
+                                    <option value="L">Lokal</option>
+
+                                    <option value="E">Ekspor</option>
+
+                                </select>
+
+
+                                {{-- SUB KATEGORI --}}
+                                <select
+                                    class="form-control search-subcategory"
+                                    style="display:none;">
+
+                                    <option value="">
+                                        Pilih Sub Kategori
+                                    </option>
+
+                                    @foreach ($divisiBarang as $divisi)
+
+                                        <option value="{{ trim((string) $divisi->no_sub_kategori) }}">
+                                            {{ $divisi->nama_sub_kategori }}
+                                        </option>
+
+                                    @endforeach
+
+                                </select>
+
+
+                                {{-- BETWEEN TEXT --}}
+                                <div class="search-between-text"
+                                     style="display:none; gap:5px;">
+
+                                    <input
+                                        type="text"
+                                        class="form-control search-text-from"
+                                        placeholder="From">
+
+                                    <input
+                                        type="text"
+                                        class="form-control search-text-to"
+                                        placeholder="To">
+
+                                </div>
+
+
+                                {{-- BETWEEN DATE --}}
+                                <div class="search-between-date"
+                                    style="display:none; gap:5px;">
+
+                                    <input
+                                        type="date"
+                                        class="form-control search-date-from">
+
+                                    <input
+                                        type="date"
+                                        class="form-control search-date-to">
+
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                @endfor
+            </div>
+
+
+            {{-- FOOTER --}}
+            <div class="modal-footer">
+                <button
+                    type="button"
+                    class="btn btn-success"
+                    id="applySearch">
+                    Apply Search
+                </button>
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="cancelAdvancedSearch">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 
 {{-- =========================================================
     MODAL PRINT SP
@@ -1746,7 +1807,6 @@
                                         </h3>
                                     </div>
 
-
                                     <div class="cetak-sppdf-container05">
                                         <table>
                                             <tbody>
@@ -1764,7 +1824,6 @@
                                         </table>
                                     </div>
                                 </div>
-
 
                                 <div class="cetak-sppdf-container06">
                                     <div class="cetak-sppdf-container07">
@@ -1804,7 +1863,6 @@
                                 </div>
                             </div>
 
-
                             {{-- DETAIL BARANG --}}
                             <div class="cetak-sppdf-container08">
                                 <table style="width:100%;" id="table_sp_print">
@@ -1821,7 +1879,6 @@
                                     </tbody>
                                 </table>
                             </div>
-
 
                             {{-- PEMBAYARAN --}}
                             <div class="cetak-sppdf-container09">
@@ -1894,17 +1951,11 @@
 
                                         {{-- JUDUL TANDA TANGAN --}}
                                         <tr class="signature-heading-row">
-
                                             <td>WIRANIAGA LOKAL</td>
-
                                             <td>MANAGER</td>
-
                                             <td>DIREKTUR</td>
-
                                             <td>PPIC</td>
-
                                             <td></td>
-
                                         </tr>
 
 

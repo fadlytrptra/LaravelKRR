@@ -53,8 +53,13 @@
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
+<script>
+    window.urlProsesLunasSP = @json(url('SuratPesanan/prosesLunasSP'));
+</script>
+
 <script src="{{ asset('js/Sales/PelunasanSP.js') }}"></script>
 @endsection

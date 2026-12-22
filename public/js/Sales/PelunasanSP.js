@@ -175,80 +175,97 @@ $(document).ready(function () {
     //     });
     // });
 
+
     btn_submitSelected.addEventListener("click", async function (event) {
         event.preventDefault();
-        console.log(rowDataArray);
-        let idPesananString = rowDataArray
-            .map((item) => item.IDPesanan)
-            .join(",");
-        console.log(idPesananString);
-        // let adaSisaOrder = rowDataArray.some(
-        //     (item) => item.SisaOrder !== ".00"
-        // );
-        // if (adaSisaOrder) {
-        //     Swal.fire({
-        //         icon: "info",
-        //         title: "Info!",
-        //         text: "Semua Sisa Order harus 0 (nol).",
-        //         showConfirmButton: false,
-        //     });
-        //     return;
-        // }
+
         if (rowDataArray.length === 0) {
             Swal.fire({
                 icon: "info",
                 title: "Info!",
                 text: "Pilih minimal satu Surat Pesanan untuk dilunasi.",
-                showConfirmButton: false,
+                showConfirmButton: true,
             });
             return;
-        } else {
-            Swal.fire({
-                title: `Apakah Anda yakin melunasi ${rowDataArray.length} Surat Pesanan?`,
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "Ya",
-                cancelButtonText: "Tidak",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: "prosesLunasSP",
-                        type: "GET",
-                        data: {
-                            _token: csrfToken,
-                            idPesananString: idPesananString,
-                        },
-                        success: function (response) {
-                            console.log(response);
-
-                            if (response.message) {
-                                Swal.fire({
-                                    icon: "success",
-                                    title: "Success!",
-                                    text: response.message,
-                                    showConfirmButton: true,
-                                }).then(() => {
-                                    location.reload();
-                                    // document
-                                    //     .querySelectorAll("input")
-                                    //     .forEach((input) => (input.value = ""));
-                                    // $("#table_atas").DataTable().ajax.reload();
-                                });
-                            } else if (response.error) {
-                                Swal.fire({
-                                    icon: "info",
-                                    title: "Info!",
-                                    text: response.error,
-                                    showConfirmButton: false,
-                                });
-                            }
-                        },
-                        error: function (xhr) {
-                            alert(xhr.responseJSON.message);
-                        },
-                    });
-                }
-            });
         }
+
+        let idPesananString = rowDataArray
+            .map((item) => item.IDPesanan)
+            .join(",");
+
+        Swal.fire({
+            title: `Apakah Anda yakin melunasi ${rowDataArray.length} Surat Pesanan?`,
+            icon: "warning",
+            input: "textarea",
+            inputLabel: "Keterangan Pelunasan (Opsional)",
+            inputPlaceholder: "Masukkan keterangan pelunasan...",
+            inputAttributes: {
+                maxlength: 50,
+                rows: 4,
+            },
+            showCancelButton: true,
+            confirmButtonText: "Ya, Lunasi",
+            cancelButtonText: "Tidak",
+            preConfirm: (keterangan) => {
+                return keterangan || "";
+            },
+        }).then((result) => {
+            if (result.isConfirmed) {
+                let keteranganLunas = result.value || "";
+
+                $.ajax({
+                    url: window.urlProsesLunasSP,
+                    type: "POST",
+                    dataType: "json",
+
+                    headers: {
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                    },
+
+                    data: {
+                        _token: csrfToken,
+                        idPesananString: idPesananString,
+                        keteranganLunas: keteranganLunas,
+                    },
+
+                    success: function (response) {
+                        console.log("RESPONSE PELUNASAN:", response);
+
+                        if (response.message) {
+                            Swal.fire({
+                                icon: "success",
+                                title: "Success!",
+                                text: response.message,
+                            }).then(() => location.reload());
+                        } else {
+                            Swal.fire({
+                                icon: "warning",
+                                title: "Info!",
+                                text: response.error || "Pelunasan gagal.",
+                            });
+                        }
+                    },
+
+                    error: function (xhr, status, error) {
+                        console.error("ERROR AJAX:", {
+                            httpStatus: xhr.status,
+                            responseURL: xhr.responseURL,
+                            responseText: xhr.responseText,
+                            error: error,
+                        });
+
+                        Swal.fire({
+                            icon: "error",
+                            title: "Error " + xhr.status,
+                            text: xhr.responseJSON?.error ||
+                                xhr.responseJSON?.message ||
+                                "Server tidak memberikan response JSON.",
+                        });
+                    },
+                });
+            }
+        });
     });
+
 });

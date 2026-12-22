@@ -2,267 +2,1274 @@ $(document).ready(function () {
     let tgl_awal = document.getElementById("tgl_awal");
     let tgl_akhir = document.getElementById("tgl_akhir");
     let btn_redisplay = document.getElementById("btn_redisplay");
-    let filterJenisSP = document.getElementById("filter_jenis_sp");
-    let id = $(this).data("id");
-    let counterRev = $(this).data("counter-rev");
+    let tableWrapper = document.getElementById("tableSPWrapper");
+    let loadingElement = document.getElementById("tableSPLoading");
+    let advancedFilters = [];
 
+
+    // ==========================================
+    // VALIDASI
+    // ==========================================
+    if (!window.jQuery || !$.fn.DataTable) {
+        console.error("jQuery atau DataTables belum tersedia.");
+        return;
+    }
+
+    if (!tgl_awal || !tgl_akhir || !btn_redisplay) {
+        console.error("Element filter tanggal tidak ditemukan.");
+        return;
+    }
+
+
+    // ==========================================
     // DEFAULT TANGGAL HARI INI
-    tgl_awal.valueAsDate = new Date();
-    tgl_akhir.valueAsDate = new Date();
+    // ==========================================
+    const today = new Date();
+    const tanggalHariIni =
+        today.getFullYear() + "-" +
+        String(today.getMonth() + 1).padStart(2, "0") + "-" +
+        String(today.getDate()).padStart(2, "0");
+
+    if (!tgl_awal.value) {
+        tgl_awal.value = tanggalHariIni;
+    }
+
+    if (!tgl_akhir.value) {
+        tgl_akhir.value = tanggalHariIni;
+    }
 
 
     // ==========================================
-    // DATATABLE
+    // ADVANCED SEARCH COLUMN
     // ==========================================
 
-    let table = $('#table_SP').DataTable({
-        responsive: true,
-        autoWidth: false,
-        pageLength: 10,
+    const advancedColumnConfig = {
+        NoSP: {index: 0, type: "text"},
+        NamaCust: {index: 1, type: "text"},
+        KodeBarang: {index: 2, type: "text", multi: true},
+        NamaBarang: {index: 3, type: "text", multi: true},
+        NamaAccManager: {index: 4, type: "text"},
+        TglAccManager: {index: 5, type: "date"},
+        NamaAccDirektur: {index: 6, type: "text"},
+        TglAccDirektur: {index: 7, type: "date"},
+        JenisSP: {index: 9, type: "choice"},
+        FilterDivisiBarang: {index: 13, codeIndex: 12, type: "text", multi: true}
+    };
 
-        lengthMenu: [
-            [10, 25, 50, 100, -1],
-            [10, 25, 50, 100, "Semua"]
-        ],
+    // ==========================================
+    // FORMAT OPERATOR
+    // ==========================================
 
-        order: [
-            [7, 'desc']
-        ],
+    const advancedOperators = [
+        { value: "", label: "No Filter" },
+        { value: "=", label: "Equal" },
+        { value: "!=", label: "Not Equal" },
+        { value: "like", label: "Contains" },
+        // { value: "isbetween", label: "Is Between" },
+        // { value: "notbetween", label: "Is Not Between" },
+        { value: "in", label: "In" },
+        { value: "notin", label: "Not In" },
+        { value: "isnull", label: "Is Null" },
+        { value: "isnotnull", label: "Is Not Null" }
+    ];
 
-        columnDefs: [
 
-            {
-                // KOLOM YANG DITAMPILKAN
-                targets: [0, 1, 2, 3, 4, 5, 6, 7, 8],
-                className: 'text-center'
-            },
+    // ==========================================
+    // UPDATE LABEL ADVANCED SEARCH
+    // ==========================================
+    function updateAdvancedSearchButton() {
+        const label = document.getElementById("advancedSearchButtonLabel");
 
-            {
-                targets: [9, 10, 11],
-                visible: false,
-                searchable: true
+        if (!label) return;
+        label.textContent = advancedFilters.length > 0 ? `Advanced Search (${advancedFilters.length})` : "Advanced Search";
+    }
+
+
+    // ==========================================
+    // RESET INPUT ADVANCED SEARCH
+    // ==========================================
+    function clearAdvancedSearchInputs(group) {
+        group.find(
+            ".search-text-value, " +
+            ".search-date-single, " +
+            ".search-jenis-sp, " +
+            ".search-subcategory, " +
+            ".search-text-from, " +
+            ".search-text-to, " +
+            ".search-date-from, " +
+            ".search-date-to"
+        ).val("");
+    }
+
+
+    // ==========================================
+    // UPDATE INPUT SESUAI COLUMN DAN OPERATOR
+    // ==========================================
+    function updateAdvancedSearchGroup(group) {
+        const column = group.find(".column-select").val();
+        const operator = group.find(".filter-type").val();
+        const config = advancedColumnConfig[column];
+
+        // Sembunyikan seluruh input
+        group.find(
+            ".search-text-value, " +
+            ".search-date-single, " +
+            ".search-jenis-sp, " +
+            ".search-subcategory, " +
+            ".search-between-text, " +
+            ".search-between-date, " +
+            ".search-helper"
+        ).hide();
+
+        const filterType = group.find(".filter-type");
+        filterType.prop("disabled", !config);
+
+        if (!config || !operator) {
+            return;
+        }
+
+        // IS NULL / IS NOT NULL tidak membutuhkan nilai
+        if (operator === "isnull" || operator === "isnotnull"
+        ) {
+            return;
+        }
+
+        // BETWEEN
+        // if (operator === "isbetween" || operator === "notbetween") {
+        //     if (config.type === "datetime") {
+        //         group.find(".search-between-date").css(
+        //             "display",
+        //             "flex"
+        //         );
+        //     } else {
+        //         group.find(".search-between-text").css(
+        //             "display",
+        //             "flex"
+        //         );
+        //     }
+        //     return;
+        // }
+
+        // DATE TIME EQUAL / NOT EQUAL
+        if (
+            config.type === "date" &&
+            (operator === "=" || operator === "!=")
+        ) {
+            group.find(".search-date-single").show();
+            return;
+        }
+
+        // JENIS SP EQUAL / NOT EQUAL
+        if (column === "JenisSP" && (operator === "=" || operator === "!=")) {
+            group.find(".search-jenis-sp").show();
+            return;
+        }
+
+        // SUB KATEGORI EQUAL / NOT EQUAL
+        if (column === "FilterDivisiBarang" && (operator === "=" || operator === "!=")) {
+            group.find(".search-subcategory").show();
+            return;
+        }
+
+        // OPERATOR TEKS
+        group.find(".search-text-value").show();
+
+        if (operator === "in" || operator === "notin") {
+            group.find(".search-helper").show();
+        }
+    }
+
+
+    // ==========================================
+    // EVENT COLUMN DAN FILTER TYPE
+    // ==========================================
+    $(".advanced-filter-group").each(function () {
+        const group = $(this);
+
+        group.find(".column-select").on("change", function () {
+
+            clearAdvancedSearchInputs(group);
+
+            const column = $(this).val();
+
+            const filterType = group.find(".filter-type");
+
+            filterType.val(column ? "=" : "");
+
+            // Jika Column dihapus, Filter Type dan Sorting ikut reset
+            if (!column) {
+
+                filterType.val("").prop("disabled", true);
+
+                group.find(".sort-order").val("");
+
             }
 
-        ]
+            updateAdvancedSearchGroup(group);
 
+        });
+
+        group.find(".filter-type").on("change", function () {
+            clearAdvancedSearchInputs(group);
+            updateAdvancedSearchGroup(group);
+        });
+
+        updateAdvancedSearchGroup(group);
     });
 
+    // ==========================================
+    // TAMBAHKAN TOMBOL CLEAR (X)
+    // PADA DROPDOWN ADVANCED SEARCH
+    // ==========================================
+
+    function initAdvancedSelectClearButtons() {
+
+        $(".advanced-filter-group").find(
+            ".column-select, .filter-type, .sort-order"
+        ).each(function () {
+
+            const select = $(this);
+
+            // Jangan membungkus ulang
+            if (
+                select.parent().hasClass(
+                    "advanced-select-clear-wrapper"
+                )
+            ) {
+                return;
+            }
+
+            // Bungkus dropdown
+            select.wrap(
+                '<div class="advanced-select-clear-wrapper"></div>'
+            );
+
+            const wrapper = select.parent();
+
+            // Buat tombol X
+            const clearButton = $(`
+                <button
+                    type="button"
+                    class="advanced-select-clear"
+                    title="Clear selection"
+                    aria-label="Clear selection">
+                    &times;
+                </button>
+            `);
+
+            wrapper.append(clearButton);
+
+
+            // ======================================
+            // TAMPILKAN X JIKA ADA NILAI
+            // ======================================
+
+            function updateClearButton() {
+
+                const hasValue =
+                    select.val() !== null &&
+                    String(select.val()).trim() !== "";
+
+                clearButton.toggle(hasValue);
+
+            }
+
+
+            // ======================================
+            // EVENT PERUBAHAN DROPDOWN
+            // ======================================
+
+            select.on(
+                "change.advancedClear",
+                updateClearButton
+            );
+
+
+            // ======================================
+            // KLIK X
+            // ======================================
+
+            clearButton.on("click", function (event) {
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                select.val("").trigger("change");
+
+                updateClearButton();
+
+            });
+
+
+            updateClearButton();
+
+        });
+
+    }
+
+
+    // Jalankan
+    initAdvancedSelectClearButtons();
+
+
+
+    function parseTanggal(value) {
+        const text = cleanCell(value);
+
+        if (!text || text === "-") {
+            return "";
+        }
+
+        const match = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (match) {
+            return (
+                match[3] + "-" +
+                match[1].padStart(2, "0") + "-" +
+                match[2].padStart(2, "0")
+            );
+        }
+
+        const iso = text.match(/(\d{4})-(\d{2})-(\d{2})/);
+        return iso ? iso[0] : "";
+    }
+
+    const extSearch = $.fn.dataTable.ext.search;
+
+    for (let i = extSearch.length - 1; i >= 0; i--) {
+        if (extSearch[i]._filterListSPSudahAcc === true) {
+            extSearch.splice(i, 1);
+        }
+
+    }
+
 
     // ==========================================
-    // FILTER JENIS SP + TANGGAL APPROVAL
+    // HELPER MEMBERSIHKAN CELL
     // ==========================================
 
-    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-        if (settings.nTable.id !== 'table_SP') {
+    function cleanCell(value) {
+        const element = document.createElement("div");
+        element.innerHTML = String(value ?? "").replace(/<br\s*\/?>/gi, " ");
+
+        return (element.textContent || "").replace(/\s+/g, " ").trim();
+    }
+
+    function parseApprovalDate(value) {
+
+    const text = cleanCell(value);
+
+        if (
+            !text ||
+            text === "-" ||
+            text.toLowerCase() === "tidak perlu acc"
+        ) {
+            return "";
+        }
+
+        // FORMAT MM/DD/YYYY HH:mm:ss
+        // Contoh: 12/16/2026 13:10:35
+
+        const mdy = text.match(
+            /(\d{1,2})\/(\d{1,2})\/(\d{4})/
+        );
+
+        if (mdy) {
+
+            return (
+                mdy[3] + "-" +
+                mdy[1].padStart(2, "0") + "-" +
+                mdy[2].padStart(2, "0")
+            );
+
+        }
+
+        // FORMAT YYYY-MM-DD
+        const iso = text.match(
+            /(\d{4})-(\d{2})-(\d{2})/
+        );
+
+        if (iso) {
+            return iso[0];
+        }
+
+        return "";
+    }
+
+
+    // ==========================================
+    // HELPER MENGAMBIL MULTIPLE VALUE
+    // KODE BARANG / NAMA BARANG / SUB KATEGORI
+    // ==========================================
+    function getCellTokens(value) {
+        const element = document.createElement("div");
+        element.innerHTML = String(value ?? "").replace(/<br\s*\/?>/gi, ",");
+
+        return (element.textContent || "")
+            .split(/[,\n;]+/)
+            .map(function (value) {
+                return value.trim().toLowerCase();
+            })
+            .filter(Boolean);
+
+    }
+
+
+    // ==========================================
+    // HELPER PARSING TANGGAL DAN JAM
+    // MM/DD/YYYY HH:mm:ss
+    // -> YYYY-MM-DDTHH:mm:ss
+    // ==========================================
+
+    function parseDateTime(value) {
+        const text = cleanCell(value);
+
+        if (!text || text === "-" || text.toLowerCase() === "tidak perlu acc") {
+            return "";
+        }
+
+        const mdy = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+
+        if (mdy) {
+            return (
+                mdy[3] + "-" +
+                mdy[1].padStart(2, "0") + "-" +
+                mdy[2].padStart(2, "0") + "T" +
+                String(mdy[4] || "00").padStart(2, "0") + ":" +
+                String(mdy[5] || "00").padStart(2, "0") + ":" +
+                String(mdy[6] || "00").padStart(2, "0")
+            );
+
+        }
+
+
+        // Format YYYY-MM-DD atau ISO
+        const iso = text.match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+
+        if (iso) {
+            return (
+                iso[1] + "-" +
+                iso[2] + "-" +
+                iso[3] + "T" +
+                String(iso[4] || "00").padStart(2, "0") + ":" +
+                String(iso[5] || "00").padStart(2, "0") + ":" +
+                String(iso[6] || "00").padStart(2, "0")
+            );
+        }
+        return "";
+    }
+
+
+    // ==========================================
+    // NORMALISASI INPUT DATETIME-LOCAL
+    // ==========================================
+    function normalizeDateInput(value) {
+        const text = String(value || "").trim();
+        if (!text) return "";
+
+        return text.length === 16 ? text + ":00" : text;
+    }
+
+
+    // ==========================================
+    // AMBIL DATA ASLI DARI DATATABLES
+    // ==========================================
+    function getAdvancedCellValue(settings, data, dataIndex, columnIndex) {
+        const rowMeta = settings.aoData[dataIndex];
+        const originalData = rowMeta?._aData;
+        let value = data[columnIndex];
+
+        if (Array.isArray(originalData) && originalData[columnIndex] !== undefined && originalData[columnIndex] !== null) {
+            value = originalData[columnIndex];
+        }
+
+        if ((value === undefined || value === null) && rowMeta?.anCells?.[columnIndex]) {
+            value = rowMeta.anCells[columnIndex].innerHTML;
+        }
+
+        return value;
+    }
+
+
+    // ==========================================
+    // HELPER MEMBACA LIST IN / NOT IN
+    // ==========================================
+    function parseInValues(value) {
+        return String(value || "")
+            .split(",")
+            .map(function (item) {
+                return item.trim().toLowerCase();
+            })
+            .filter(Boolean);
+    }
+
+
+    // ==========================================
+    // HELPER ADVANCED SEARCH MATCHING
+    // ==========================================
+    function matchesAdvancedFilter(settings, data, dataIndex, filter) {
+        const config = advancedColumnConfig[filter.column];
+
+        if (!config) {
             return true;
         }
 
+        const rawValue = getAdvancedCellValue(settings, data, dataIndex, config.index);
+        const rawCodeValue = config.codeIndex !== undefined ? getAdvancedCellValue(settings, data, dataIndex, config.codeIndex) : rawValue;
+        const actualText = cleanCell(rawValue);
+        const actualLower = actualText.toLowerCase();
+        const operator = filter.operator;
+        const expected = filter.value;
+
         // ======================================
-        // FILTER JENIS SP
+        // IS NULL / IS NOT NULL
         // ======================================
+        const isEmpty = config.type === "date"
+        ? !parseApprovalDate(rawValue)
+        : (
+            actualText === "" ||
+            actualText === "-" ||
+            actualLower === "null"
+        );
 
-        const filterJenis = (
-            filterJenisSP.value || ''
-        ).trim().toUpperCase();
+        if (operator === "isnull") {
+            return isEmpty;
+        }
 
-        // INDEX 9 = JenisSP
-        const jenisData = (
-            data[9] || ''
-        ).trim().toUpperCase();
-
-        if (
-            filterJenis !== '' &&
-            jenisData !== filterJenis
-        ) {
-            return false;
+        if (operator === "isnotnull") {
+            return !isEmpty;
         }
 
         // ======================================
-        // PRIORITAS SEARCH NO SP
-        // ABAIKAN FILTER TANGGAL
+        // EQUAL / NOT EQUAL
         // ======================================
 
-        const searchTerm = String(
-            settings.oPreviousSearch?.sSearch || ''
-        ).trim().toLowerCase();
+        if (operator === "=" || operator === "!=") {
+            let isEqual = false;
 
-        // INDEX 0 = NO SP
-        const nomorSP = String(
-            data[0] || ''
-        ).trim().toLowerCase();
+            if (config.type === "date") {
 
-        // Jika pencarian cocok dengan nomor SP,
-        // jangan periksa tanggal approval.
-        if (
-            searchTerm !== '' &&
-            nomorSP.includes(searchTerm)
-        ) {
+                const actualDate = parseApprovalDate(rawValue);
+
+                // Input type=date menghasilkan YYYY-MM-DD
+                const expectedDate = String(expected || "").trim();
+
+                if (!actualDate) {
+                    return false;
+                }
+
+                isEqual = actualDate === expectedDate;
+
+                if (!actualDate) {
+                    return false;
+                }
+
+                isEqual = actualDate === expectedDate;
+
+            } else {
+                const expectedText = String(expected || "")
+                    .trim()
+                    .toLowerCase();
+
+                if (filter.column === "FilterDivisiBarang") {
+
+                    // Equal / Not Equal tetap menggunakan kode kategori
+                    const tokens = getCellTokens(rawCodeValue);
+
+                    isEqual = tokens.includes(expectedText);
+
+                } else if (config.multi) {
+
+                    const tokens = getCellTokens(rawValue);
+
+                    isEqual = tokens.includes(expectedText);
+
+                } else {
+
+                    isEqual = actualLower === expectedText;
+
+                }
+            }
+
+            return operator === "=" ? isEqual : !isEqual;
+        }
+
+        // ======================================
+        // CONTAINS
+        // ======================================
+        if (operator === "like") {
+            const searchValue = String(expected || "").trim().toLowerCase();
+            return actualLower.includes(searchValue);
+        }
+
+        // ======================================
+        // IN / NOT IN
+        // ======================================
+
+        if (operator === "in" || operator === "notin") {
+            const searchValues = parseInValues(expected);
+
+            let actualValues = config.multi ? getCellTokens(rawValue) : [actualLower];
+
+            if (config.type === "date") {
+
+                const dateValue = parseApprovalDate(rawValue);
+
+                actualValues = dateValue ? [dateValue] : [];
+
+                const dateSearchValues = searchValues
+                    .map(function (value) {
+                        return parseApprovalDate(value);
+                    })
+                    .filter(Boolean);
+
+                const found = actualValues.some(function (value) {
+                    return dateSearchValues.includes(value);
+                });
+
+                return operator === "in" ? found : !found;
+            }
+
+            const found = actualValues.some(function (value) {
+                return searchValues.includes(value);
+            });
+
+            return operator === "in" ? found : !found;
+        }
+
+
+        // ======================================
+        // IS BETWEEN / IS NOT BETWEEN
+        // ======================================
+        // if (operator === "isbetween" || operator === "notbetween") {
+        //     let from;
+        //     let to;
+        //     let actualValues = [];
+
+        //     if (config.type === "datetime") {
+        //         from = normalizeDateInput(expected.from);
+        //         to = normalizeDateInput(expected.to);
+        //         const actualDate = parseDateTime(rawValue);
+
+        //         if (!actualDate) {
+        //             return false;
+        //         }
+        //         actualValues = [actualDate];
+
+        //     } else {
+        //         from = String(expected.from || "")
+        //             .trim()
+        //             .toLowerCase();
+        //         to = String(expected.to || "")
+        //             .trim()
+        //             .toLowerCase();
+        //         actualValues = config.multi
+        //             ? getCellTokens(rawValue)
+        //             : [actualLower];
+        //     }
+
+        //     const isInside = actualValues.some(function (value) {
+        //         return value >= from && value <= to;
+        //     });
+
+        //     return operator === "isbetween" ? isInside : !isInside;
+        // }
+
+        return true;
+    }
+
+
+    // ==========================================
+    // FILTER DATATABLES
+    // ==========================================
+    let filterListSPSudahAcc = function (settings, data, dataIndex) {
+        if (settings.nTable.id !== "table_SP") {
             return true;
         }
 
-        // ======================================
-        // FILTER TANGGAL
-        // ======================================
+        // ==========================================
+        // 1. SEARCH NOMOR SP
+        // PRIORITAS UTAMA
+        // ABAIKAN SEMUA FILTER
+        // ==========================================
+
+        const searchTerm = String(settings.oPreviousSearch?.sSearch || "").trim().toLowerCase();
+        const nomorSP = cleanCell(data[0]).toLowerCase();
+
+        if (searchTerm !== "" && nomorSP.includes(searchTerm)) {
+            return true;
+        }
+
+        // ==========================================
+        // 2. ADVANCED SEARCH
+        // TIDAK MENGIKUTI FILTER TANGGAL
+        // ==========================================
+
+        if (advancedFilters.length > 0) {
+            for (const filter of advancedFilters) {
+                if (!matchesAdvancedFilter(settings, data, dataIndex, filter)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+
+        // ==========================================
+        // 3. FILTER RENTANG TANGGAL
+        // BERLAKU JIKA ADVANCED SEARCH TIDAK AKTIF
+        // ==========================================
 
         const tanggalMulai = tgl_awal.value;
         const tanggalAkhir = tgl_akhir.value;
 
-        if (!tanggalMulai && !tanggalAkhir) {
-            return true;
-        }
+        if (tanggalMulai || tanggalAkhir) {
+            const statusSP = cleanCell(data[10]);
+            const isDataLama = statusSP === "__NULL__";
+            let waktuApproval = "";
 
-        // ======================================
-        // IDENTIFIKASI DATA LAMA
-        // ======================================
+            if (isDataLama) {
+                waktuApproval = data[11];
 
-        const statusSP = String(
-            data[10] || ''
-        ).trim();
+            } else {
+                const waktuAccManager = data[5];
+                const waktuAccDirektur = data[7];
+                const direkturText = cleanCell(waktuAccDirektur).toLowerCase();
 
-        const isDataLama = statusSP === '__NULL__';
+                waktuApproval = waktuAccDirektur;
 
-        let waktuApproval = '';
+                if (!direkturText || direkturText === "-" || direkturText.includes("tidak perlu acc")) {
+                    waktuApproval = waktuAccManager;
+                }
+            }
 
-        if (isDataLama) {
+            const tanggalData = parseDateTime(waktuApproval);
+            if (!tanggalData) {
+                return false;
+            }
 
-            // ==================================
-            // DATA LAMA
-            // Gunakan Tgl_Pesan
-            // INDEX 11
-            // ==================================
+            const tanggalOnly = tanggalData.substring(0, 10);
 
-            waktuApproval = data[11];
+            if (tanggalMulai && tanggalOnly < tanggalMulai) {
+                return false;
+            }
 
-        } else {
-
-            // ==================================
-            // DATA BARU
-            // Gunakan tanggal approval
-            // ==================================
-
-            const waktuAccManager = data[5];
-            const waktuAccDirektur = data[7];
-
-            const direkturText = String(
-                waktuAccDirektur || ''
-            ).trim().toLowerCase();
-
-            waktuApproval = waktuAccDirektur;
-
-            // Jika Direktur kosong atau tidak perlu ACC,
-            // gunakan tanggal ACC Manager.
-            if (
-                !direkturText ||
-                direkturText === '-' ||
-                direkturText.includes('tidak perlu acc')
-            ) {
-                waktuApproval = waktuAccManager;
+            if (tanggalAkhir && tanggalOnly > tanggalAkhir) {
+                return false;
             }
         }
 
-        // ======================================
-        // PARSING TANGGAL
-        // Format MM/DD/YYYY
-        // ======================================
-
-        waktuApproval = String(
-            waktuApproval || ''
-        ).trim();
-
-        if (!waktuApproval || waktuApproval === '-') {
-            return false;
-        }
-
-        const tanggalText = waktuApproval.split(' ')[0];
-
-        const tanggalParts = tanggalText.split('/');
-
-        if (tanggalParts.length !== 3) {
-            return false;
-        }
-
-        const tanggalData =
-            tanggalParts[2] + '-' +
-            tanggalParts[0].padStart(2, '0') + '-' +
-            tanggalParts[1].padStart(2, '0');
-
-        // ======================================
-        // FILTER TANGGAL AWAL
-        // ======================================
-
-        if (
-            tanggalMulai &&
-            tanggalData < tanggalMulai
-        ) {
-            return false;
-        }
-
-        // ======================================
-        // FILTER TANGGAL AKHIR
-        // ======================================
-
-        if (
-            tanggalAkhir &&
-            tanggalData > tanggalAkhir
-        ) {
-            return false;
-        }
-
         return true;
+    };
+
+
+    filterListSPSudahAcc._filterListSPSudahAcc = true;
+
+    $.fn.dataTable.ext.search.push(filterListSPSudahAcc);
+
+    // ==========================================
+    // LOADING SEBELUM DRAW PERTAMA
+    // ==========================================
+
+    if (tableWrapper) {
+        tableWrapper.style.visibility = "hidden";
+    }
+
+    if (loadingElement) {
+        loadingElement.style.display = "block";
+    }
+
+    $("#table_SP").one("draw.dt", function () {
+        if (tableWrapper) {
+            tableWrapper.style.visibility = "visible";
+        }
+
+        if (loadingElement) {
+            loadingElement.style.display = "none";
+        }
 
     });
 
 
     // ==========================================
-    // FILTER PERTAMA KALI HALAMAN DIBUKA
+    // INISIALISASI DATATABLES
+    // ==========================================
+    const table = $("#table_SP").DataTable({
+        responsive: true,
+        autoWidth: false,
+        pageLength: 10,
+        lengthMenu: [
+            [10, 25, 50, 100, -1],
+            [10, 25, 50, 100, "Semua"]
+        ],
+        order: [
+            [7, "desc"]
+        ],
+        columnDefs: [
+            {
+                targets: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+                className: "text-center"
+            },
+            {
+                targets: [9, 10, 11],
+                visible: false,
+                searchable: true
+            },
+            {
+                targets: [12, 13],
+                visible: false,
+                searchable: false
+            }
+        ]
+    });
+
+    // ==========================================
+    // BUKA ADVANCED SEARCH
+    // ==========================================
+    $("#btnAdvancedSearch").on("click", function () {
+        $("#modalAdvancedSearch").modal("show");
+    });
+
+    // ==========================================
+    // APPLY ADVANCED SEARCH
     // ==========================================
 
-    table.draw();
+
+    $("#applySearch").on("click", function () {
+
+        const newFilters = [];
+        const newSortOrders = [];
+
+        let isValid = true;
+        let errorMessage = "";
+        let firstInvalidInput = null;
 
 
-    // ==========================================
-    // FILTER JENIS SP LANGSUNG BERUBAH
-    // ==========================================
+        // ==========================================
+        // LOOP SEARCH DEFINITION
+        // ==========================================
 
-    $("#filter_jenis_sp").on("change", function () {
+        $(".advanced-filter-group").each(function (index) {
+
+            if (!isValid) return false;
+
+            const group = $(this);
+            const definition = index + 1;
+
+            const column = group.find(".column-select").val();
+            const operator = group.find(".filter-type").val();
+            const sortOrder = group.find(".sort-order").val();
+
+            const config = advancedColumnConfig[column];
+
+
+            // ======================================
+            // VALIDASI COLUMN
+            // ======================================
+
+            // Baris benar-benar kosong
+            if (!column && !operator && !sortOrder) {
+                return;
+            }
+
+            // Jika filter atau sorting dipilih,
+            // column wajib dipilih
+            if (!column) {
+
+                isValid = false;
+
+                errorMessage =
+                    `Column pada Search Definition ${definition} belum dipilih.`;
+
+                firstInvalidInput = group.find(".column-select")[0];
+
+                return false;
+            }
+
+
+            if (!config) {
+
+                isValid = false;
+
+                errorMessage =
+                    `Column Search Definition ${definition} tidak valid.`;
+
+                return false;
+            }
+
+
+            // ======================================
+            // SORTING
+            // ======================================
+
+            if (sortOrder) {
+
+                newSortOrders.push([
+                    config.index,
+                    sortOrder
+                ]);
+
+            }
+
+
+            // ======================================
+            // SORTING SAJA TANPA FILTER
+            // ======================================
+
+            if (!operator) {
+                return;
+            }
+
+
+            let value = null;
+
+
+            // ======================================
+            // IS NULL / IS NOT NULL
+            // TIDAK MEMBUTUHKAN SEARCH VALUE
+            // ======================================
+
+            if (
+                operator === "isnull" ||
+                operator === "isnotnull"
+            ) {
+
+                value = null;
+
+            }
+
+
+            // ======================================
+            // IS BETWEEN / IS NOT BETWEEN
+            // ======================================
+
+            else if (
+                operator === "isbetween" ||
+                operator === "notbetween"
+            ) {
+
+                if (config.type === "date") {
+
+                    const from = group.find(".search-date-from").val();
+
+                    const to = group.find(".search-date-to").val();
+
+                    if (!from || !to) {
+
+                        isValid = false;
+
+                        errorMessage =
+                            `Tanggal dan jam awal/akhir Search Definition ${definition} harus diisi.`;
+
+                        firstInvalidInput = !from
+                            ? group.find(".search-date-from")[0]
+                            : group.find(".search-date-to")[0];
+
+                        return false;
+                    }
+
+                    if (normalizeDateInput(from) > normalizeDateInput(to)) {
+
+                        isValid = false;
+
+                        errorMessage =
+                            `Tanggal awal lebih besar daripada tanggal akhir pada Search Definition ${definition}.`;
+
+                        firstInvalidInput =
+                            group.find(".search-date-from")[0];
+
+                        return false;
+                    }
+
+                    value = {
+                        from: from,
+                        to: to
+                    };
+
+                } else {
+
+                    const from = group.find(".search-text-from").val().trim();
+
+                    const to = group.find(".search-text-to").val().trim();
+
+                    if (!from || !to) {
+
+                        isValid = false;
+
+                        errorMessage =
+                            `Nilai awal dan akhir Search Definition ${definition} harus diisi.`;
+
+                        firstInvalidInput = !from
+                            ? group.find(".search-text-from")[0]
+                            : group.find(".search-text-to")[0];
+
+                        return false;
+                    }
+
+                    if (from.toLowerCase() > to.toLowerCase()) {
+
+                        isValid = false;
+
+                        errorMessage =
+                            `Nilai awal lebih besar daripada nilai akhir Search Definition ${definition}.`;
+
+                        firstInvalidInput =
+                            group.find(".search-text-from")[0];
+
+                        return false;
+                    }
+
+                    value = {
+                        from: from,
+                        to: to
+                    };
+
+                }
+
+            }
+
+
+            // ======================================
+            // JENIS SP
+            // ======================================
+
+            else if (
+                column === "JenisSP" &&
+                (operator === "=" || operator === "!=")
+            ) {
+
+                value = group.find(".search-jenis-sp").val();
+
+            }
+
+
+            // ======================================
+            // SUB KATEGORI
+            // EQUAL / NOT EQUAL
+            // ======================================
+
+            else if (
+                column === "FilterDivisiBarang" &&
+                (operator === "=" || operator === "!=")
+            ) {
+
+                value = group.find(".search-subcategory").val();
+
+            }
+
+
+            // ======================================
+            // TANGGAL APPROVAL
+            // EQUAL / NOT EQUAL
+            // ======================================
+
+            else if (
+                config.type === "date" &&
+                (operator === "=" || operator === "!=")
+            ) {
+
+                value = group.find(".search-date-single").val();
+
+            }
+
+
+            // ======================================
+            // TEXT / CONTAINS / IN / NOT IN
+            // ======================================
+
+            else {
+
+                value = group.find(".search-text-value").val().trim();
+
+            }
+
+
+            // ======================================
+            // VALIDASI SEARCH VALUE
+            // ======================================
+
+            const noValueRequired = [
+                "isnull",
+                "isnotnull"
+            ].includes(operator);
+
+            if (
+                !noValueRequired &&
+                (
+                    value === null ||
+                    value === undefined ||
+                    value === ""
+                )
+            ) {
+
+                isValid = false;
+
+                errorMessage =
+                    `Search Value pada Search Definition ${definition} belum diisi.`;
+
+                firstInvalidInput = group.find(
+                    ".search-text-value, " +
+                    ".search-date-single, " +
+                    ".search-jenis-sp, " +
+                    ".search-subcategory"
+                ).filter(":visible")[0];
+
+                return false;
+            }
+
+
+            // ======================================
+            // SIMPAN ADVANCED FILTER
+            // ======================================
+
+            newFilters.push({
+
+                column: column,
+                operator: operator,
+                value: value
+
+            });
+
+        });
+
+
+        // ==========================================
+        // VALIDASI
+        // ==========================================
+
+        if (!isValid) {
+
+            Swal.fire({
+
+                icon: "warning",
+
+                title: "Advanced Search belum lengkap",
+
+                text: errorMessage
+
+            }).then(function () {
+
+                if (firstInvalidInput) {
+                    firstInvalidInput.focus();
+                }
+
+            });
+
+            return;
+        }
+
+
+        // ==========================================
+        // SIMPAN FILTER
+        // ==========================================
+
+        advancedFilters = newFilters;
+
+
+        // ==========================================
+        // TERAPKAN SORTING
+        // ==========================================
+
+        if (newSortOrders.length > 0) {
+
+            // Urutan sorting mengikuti Search Definition 1, 2, 3
+            table.order(newSortOrders);
+
+        } else {
+
+            // Kembali ke sorting default
+            table.order([
+                [7, "desc"]
+            ]);
+
+        }
+
+
+        // ==========================================
+        // UPDATE TOMBOL
+        // ==========================================
+
+        updateAdvancedSearchButton();
+
+
+        // ==========================================
+        // TUTUP MODAL DAN DRAW
+        // ==========================================
+
+        $("#modalAdvancedSearch").modal("hide");
+
+        table.draw();
+
+
+        // ==========================================
+        // DEBUG
+        // ==========================================
+
+        console.log("ADVANCED FILTER:", advancedFilters);
+
+        console.log("ADVANCED SORTING:", newSortOrders);
+
+    });
+
+
+    $("#resetAdvancedSearch").on("click", function () {
+
+        advancedFilters = [];
+
+        $(".advanced-filter-group").each(function () {
+
+            const group = $(this);
+
+            group.find(".column-select").val("");
+
+            group.find(".filter-type")
+                .val("")
+                .prop("disabled", true);
+
+            group.find(".sort-order").val("");
+
+            clearAdvancedSearchInputs(group);
+
+            updateAdvancedSearchGroup(group);
+
+        });
+
+        updateAdvancedSearchButton();
+
+        // Kembalikan sorting default
+        table.order([[7, "desc"]]);
+
+        $("#modalAdvancedSearch").modal("hide");
+
+        table.draw();
+
+    });
+
+
+    $("#closeAdvancedSearch, #cancelAdvancedSearch").on("click",
+        function () {
+            $("#modalAdvancedSearch").modal("hide");
+        }
+    );
+
+
+    btn_redisplay.addEventListener("click", function (event) {
+        event.preventDefault();
+        if (tgl_awal.value && tgl_akhir.value && tgl_awal.value > tgl_akhir.value) {
+            Swal.fire({
+                icon: "warning",
+                title: "Tanggal Tidak Valid",
+                text: "Tanggal awal tidak boleh lebih besar daripada tanggal akhir."
+            });
+            return;
+        }
         table.draw();
     });
 
 
     // ==========================================
-    // REDISPLAY
+    // KODE EXPORT EXCEL DILANJUTKAN DI SINI
     // ==========================================
-
-    btn_redisplay.addEventListener(
-        "click",
-        function (event) {
-
-            event.preventDefault();
-
-            if (
-                tgl_awal.value &&
-                tgl_akhir.value &&
-                tgl_awal.value > tgl_akhir.value
-            ) {
-
-                Swal.fire({
-
-                    icon: 'warning',
-
-                    title: 'Tanggal Tidak Valid',
-
-                    text: 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.'
-
-                });
-
-                return;
-            }
-
-            table.draw();
-
-        }
-    );
-
 
     $("#btnExportExcel").on("click", function () {
         let exportUrl = $(this).data("url");
@@ -270,8 +1277,6 @@ $(document).ready(function () {
         let requestData = {
             _token: $('meta[name="csrf-token"]').attr("content"),
             jenisStore: "exportToExcel",
-
-            // Filter tanggal ACC Direktur
             tgl_awal: $("#tgl_awal").val(),
             tgl_akhir: $("#tgl_akhir").val()
         };
@@ -281,28 +1286,18 @@ $(document).ready(function () {
             method: "POST",
             data: requestData,
             success: function (response) {
-
                 console.log("TYPE:", typeof response);
                 console.log("RESPONSE:", response);
 
                 let rows = response.data ?? response;
-
                 if (!Array.isArray(rows)) {
                     alert("Format response tidak valid");
-                    console.error(
-                        "Response bukan array:",
-                        rows
-                    );
-
+                    console.error("Response bukan array:", rows);
                     return;
                 }
 
                 if (rows.length === 0) {
-
-                    alert(
-                        "Tidak ada data SP yang sesuai dengan filter."
-                    );
-
+                    alert("Tidak ada data SP yang sesuai dengan filter.");
                     return;
                 }
 
@@ -310,47 +1305,29 @@ $(document).ready(function () {
                 // DATA UNTUK EXCEL
                 // ==========================================
                 let dataToExport = rows.map(function (row) {
-
                     const isDataLama = row.StatusSP === null;
+                    const jenisSP = String(row.JenisSP || '').trim().toUpperCase();
 
-                    const jenisSP = String(
-                        row.JenisSP || ''
-                    ).trim().toUpperCase();
-
-                    const accDirekturKosong =
-                        String(row.AccDirektur ?? '').trim() === '' &&
-                        String(row.TglAccDirektur ?? '').trim() === '';
-
-                    const tidakPerluAccDirektur =
-                        jenisSP === 'L' || accDirekturKosong;
+                    const accDirekturKosong = String(row.AccDirektur ?? '').trim() === '' && String(row.TglAccDirektur ?? '').trim() === '';
+                    const tidakPerluAccDirektur = jenisSP === 'L' || accDirekturKosong;
 
                     return {
-
                         "No SP": row.IDSuratPesanan ?? "",
-
                         "Nama Customer": row.NamaCust ?? "",
-
                         "Kode Barang": row.KodeBarang ?? "",
-
                         "Nama Barang": row.NamaBarang ?? "",
-
-                        // MANAGER
                         "User Acc Manager": row.NamaAccManager ?? "-",
-
                         "Tgl & Jam Approve Manager":
                             row.TglAccManager
                                 ? moment(row.TglAccManager)
                                     .format("DD-MM-YYYY HH:mm:ss")
                                 : "-",
-
-                        // DIREKTUR
                         "User Acc Direktur":
                             tidakPerluAccDirektur
                                 ? "Tidak Perlu Acc"
                                 : isDataLama
                                     ? "By Sistem"
                                     : (row.NamaAccDirektur ?? "-"),
-
                         "Tgl & Jam Approve Direktur":
                             tidakPerluAccDirektur
                                 ? "Tidak Perlu Acc"
@@ -358,23 +1335,12 @@ $(document).ready(function () {
                                     ? moment(row.TglAccDirektur)
                                         .format("DD-MM-YYYY HH:mm:ss")
                                     : "-",
-
                         "Dokumentasi Produksi": row.DokumentasiProduksi ?? "Tidak Ada"
-
                     };
-
                 });
 
-                // ==========================================
-                // WORKSHEET
-                // ==========================================
-                let ws = XLSX.utils.json_to_sheet(
-                    dataToExport
-                );
+                let ws = XLSX.utils.json_to_sheet(dataToExport);
 
-                // ==========================================
-                // LEBAR KOLOM
-                // ==========================================
                 ws["!cols"] = [
                     { wch: 15 }, // No SP
                     { wch: 30 }, // Nama Customer
@@ -387,40 +1353,18 @@ $(document).ready(function () {
                     { wch: 18 }  // Dokumentasi
                 ];
 
-                // ==========================================
-                // WORKBOOK
-                // ==========================================
                 let wb = XLSX.utils.book_new();
 
                 // ==========================================
                 // NAMA SHEET & FILE
                 // ==========================================
 
-                let now = moment().format(
-                    "DD-MM-YYYY_HH-mm-ss"
-                );
+                let now = moment().format("DD-MM-YYYY_HH-mm-ss");
+                let sheetName = `SP_Sudah_ACC_${now}`.substring(0, 31);
+                let fileName = `SP_Sudah_ACC_${now}.xlsx`;
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
-                let sheetName =
-                    `SP_Sudah_ACC_${now}`.substring(0, 31);
-
-                let fileName =
-                    `SP_Sudah_ACC_${now}.xlsx`;
-
-                XLSX.utils.book_append_sheet(
-                    wb,
-                    ws,
-                    sheetName
-                );
-
-                // ==========================================
-                // DOWNLOAD
-                // ==========================================
-
-                XLSX.writeFile(
-                    wb,
-                    fileName
-                );
-
+                XLSX.writeFile(wb, fileName);
             },
 
             error: function (xhr) {

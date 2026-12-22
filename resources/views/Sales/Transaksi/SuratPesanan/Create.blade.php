@@ -204,10 +204,10 @@
                                 <div class="permohonan-s-p-container28">
                                     <div class="permohonan-s-p-container29"> <input type="text"
                                             placeholder="Qty Pesan" class="permohonan-s-p-textinput18 input"
-                                            id="qty_pesan" /> </div>
+                                            id="qty_pesan" inputmode="decimal" autocomplete="off"/> </div>
                                     <div class="permohonan-s-p-container30"> <input type="text"
                                             placeholder="Harga Satuan" class="permohonan-s-p-textinput19 input"
-                                            id="harga_satuan" /> </div>
+                                            id="harga_satuan" inputmode="decimal" autocomplete="off"/> </div>
                                     <div class="permohonan-s-p-container31"> <input type="text"
                                             placeholder="P P N" class="permohonan-s-p-textinput20 input"
                                             id="ppn" /> </div>
