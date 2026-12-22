@@ -312,7 +312,7 @@ class ListSPSudahAccController extends Controller
         // CEK NOMOR USER YANG SEDANG LOGIN
         // =============================================
 
-        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
 
         $currentUser = Auth::user();
 
