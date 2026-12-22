@@ -2145,13 +2145,13 @@ class OrderCircularGedungBController extends Controller
             $slcShift = $request->input('slcShift');
             // dd($request->all());
 
-            DB::connection('ConnCircular')->table('T_Mesin')
+            DB::connection('ConnCircularMojosari')->table('T_Mesin')
                 ->where('Id_mesin', $hidIdMesin)
                 ->update([
                     'Rpm' => $txtRpm
                 ]);
 
-            DB::connection('ConnCircular')->table('T_Log_Mesin')
+            DB::connection('ConnCircularMojosari')->table('T_Log_Mesin')
                 ->where('Tgl_Log', $dtTanggal1)
                 ->where('Id_mesin', $hidIdMesin)
                 ->where('Shift', $slcShift)
