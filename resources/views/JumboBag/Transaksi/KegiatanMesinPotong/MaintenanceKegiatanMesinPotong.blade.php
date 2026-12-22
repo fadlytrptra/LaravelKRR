@@ -61,6 +61,24 @@
             <div class="card">
                 <div class="card-header">Log Mesin Potong JBB</div>
                 <div class="card-body RDZMobilePaddingLR0" style="overflow-x: auto;">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="lokasi" class="form-label">Lokasi</label>
+                            <select id="lokasi" class="form-select form-select-sm" style="width: 100%">
+                                <option>Tropodo</option>
+                                <option>Mojosari</option>
+                                <option>Mlorah</option>
+                                {{-- <option>Jekek</option>
+                                <option>Jombang</option> --}}
+                                {{-- @foreach ($listLokasi as $d)
+                                    <option value="{{ $d->idLokasi }}">
+                                        {{ $d->idLokasi . ' | ' . $d->nama_lokasi }}
+                                    </option>
+                                @endforeach --}}
+                            </select>
+                        </div>
+                    </div>
+                    <br>
                     <table id="table_logMesin" class="table table-bordered table-striped" style="width:100%">
                         <thead class="thead-dark">
                             <tr>

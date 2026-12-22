@@ -306,7 +306,9 @@ class MaintenanceKegiatanMesinPotongJBBController extends Controller
     {
         if ($id == 'getLogMesin') {
             $user = trim(Auth::user()->NomorUser);
-            $listLogMesin = DB::connection('ConnJumboBag')->select('EXEC SP_4384_JBB_Maintenance_Log_Mesin_Potong_JBB @XKode = ?, @XNomorUser = ?', [2, $user]);
+            $lokasi = $request->input('lokasi');
+            // dd($request->all());
+            $listLogMesin = DB::connection('ConnJumboBag')->select('EXEC SP_4384_JBB_Maintenance_Log_Mesin_Potong_JBB @XKode = ?, @XNomorUser = ?, @XLokasi = ?', [2, $user, $lokasi]);
             return datatables($listLogMesin)->make(true);
         } else if ($id == 'initModalTambahKegiatanMesinPotong') {
             $idTypeMesin = $request->input('idTypeMesin');

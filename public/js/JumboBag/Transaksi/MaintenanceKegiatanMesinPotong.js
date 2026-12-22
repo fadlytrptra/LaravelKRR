@@ -108,6 +108,7 @@ jQuery(function ($) {
         "4199",
     ];
 
+    const slcLokasi = document.getElementById("lokasi");
     let columns = [
         {
             data: "Tgl_Log",
@@ -180,22 +181,6 @@ jQuery(function ($) {
         }
     ];
 
-    let table_logMesin = $("#table_logMesin").DataTable({
-        processing: true,
-        serverSide: true,
-        responsive: true,
-        autoWidth: false,
-        lengthMenu: [
-            [10, 25, 100],
-            ["10", "25", "100"],
-        ],
-        order: [[0, "desc"]],
-        ajax: {
-            url: "/MaintKegiatanMesinPotongJBB/getLogMesin",
-            type: "GET",
-        },
-        columns: columns,
-    });
     let shiftAllowedCharacters = ["P", "S", "M"];
     let statusLamiAllowedCharacters = ["L", "N"];
     let statusReinforcedAllowedCharacters = ["R", "N"];
@@ -208,6 +193,169 @@ jQuery(function ($) {
     initializeSelect2();
     initModal();
     //#endregion
+
+    //#region Select2
+    $("#" + slcLokasi.id).select2({
+        placeholder: "-- Pilih Lokasi --"
+    });
+
+    $("#" + slcLokasi.id).on("change", function () {
+        const val = $(this).val();
+        let allowedType = [];
+        // if (val === "Mojosari") {
+        //     $("#div_parentSelectMesin").show();
+        // } else {
+        //     $("#div_parentSelectMesin").hide();
+
+        //     // Reset pilihan Mesin jika lokasi bukan Mojosari
+        //     $("#" + slcMesin.id).val(null).trigger("change");
+        // }
+
+        switch (val) {
+            case "Tropodo":
+                table_logMesin = $("#table_logMesin").DataTable({
+                    processing: true,
+                    serverSide: true,
+                    responsive: true,
+                    autoWidth: false,
+                    destroy: true,
+                    lengthMenu: [
+                        [10, 25, 100],
+                        ["10", "25", "100"],
+                    ],
+                    order: [[0, "desc"]],
+                    ajax: {
+                        url: "/MaintKegiatanMesinPotongJBB/getLogMesin",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+                    columns: columns,
+                });
+                break;
+
+            case "Mojosari":
+                table_logMesin = $("#table_logMesin").DataTable({
+                    processing: true,
+                    serverSide: true,
+                    responsive: true,
+                    autoWidth: false,
+                    destroy: true,
+                    lengthMenu: [
+                        [10, 25, 100],
+                        ["10", "25", "100"],
+                    ],
+                    order: [[0, "desc"]],
+                    ajax: {
+                        url: "/MaintKegiatanMesinPotongJBB/getLogMesin",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+                    columns: columns,
+                });
+                break;
+
+            case "Mlorah":
+                table_logMesin = $("#table_logMesin").DataTable({
+                    processing: true,
+                    serverSide: true,
+                    responsive: true,
+                    autoWidth: false,
+                    destroy: true,
+                    lengthMenu: [
+                        [10, 25, 100],
+                        ["10", "25", "100"],
+                    ],
+                    order: [[0, "desc"]],
+                    ajax: {
+                        url: "/MaintKegiatanMesinPotongJBB/getLogMesin",
+                        type: "GET",
+                        data: function (d) {
+                            return $.extend({}, d, {
+                                _token: csrfToken,
+                                lokasi: $("#" + slcLokasi.id).val(),
+                            });
+                        },
+                    },
+                    columns: columns,
+                });
+                break;
+        }
+    });
+
+    $.ajax({
+        url: "/MaintKegiatanJahitJBB/getLokasiUser",
+        method: "GET",
+        data: {
+            nomorUser: nomorUser,
+        },
+        dataType: "json",
+        success: function (data) {
+            if (!data || data.length === 0) {
+                Swal.fire({
+                    icon: "error",
+                    title: "Akses Ditolak",
+                    text: "User tidak memiliki akses lokasi.",
+                    timer: 2000,
+                    showConfirmButton: false,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                }).then(() => {
+                    window.location.replace("/JumboBag");
+                });
+
+                return;
+            }
+
+            // Mapping kode lokasi database ke nama lokasi Blade
+            const mappingLokasi = {
+                TPD: "Tropodo",
+                MJS: "Mojosari",
+                MLH: "Mlorah",
+                JKK: "Jekek",
+                JMB: "Jombang",
+            };
+
+            let lokasiUser = data.map(function (item) {
+                return mappingLokasi[item.Id_Lokasi];
+            });
+
+            // Disable lokasi yang tidak dimiliki user
+            $("#" + slcLokasi.id + " option").each(function () {
+                let namaLokasi = $(this).val() || $(this).text();
+
+                $(this).prop(
+                    "disabled",
+                    !lokasiUser.includes(namaLokasi)
+                );
+            });
+
+            // Pilih lokasi pertama yang tersedia
+            let lokasiPertama = $("#" + slcLokasi.id + " option:not(:disabled)")
+                .first()
+                .val();
+
+            $("#" + slcLokasi.id)
+                .val(lokasiPertama)
+                .trigger("change");
+        },
+        error: function () {
+            Swal.fire({
+                icon: "error",
+                title: "Error",
+                text: "Gagal mengambil data lokasi user.",
+            });
+        },
+    });
 
     //#region Function
     $.ajaxSetup({
