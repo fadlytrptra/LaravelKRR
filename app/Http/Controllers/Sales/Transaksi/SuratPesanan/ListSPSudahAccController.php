@@ -1399,7 +1399,7 @@ class ListSPSudahAccController extends Controller
                 ? trim((string) $currentUser->NomorUser)
                 : '';
 
-            $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
+            $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
 
             if (!in_array($nomorUserLogin, $allowedUsers, true)) {
                 return response()->json([
@@ -1503,7 +1503,7 @@ class ListSPSudahAccController extends Controller
 
     public function cekHakAksesBatal(Request $request)
     {
-        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496', '4397', '1284', '4188', '4323'];
+        $allowedUsers = ['RUDY', 'TJAHYO', '2098', '4199', '4451', '5409', '4496'];
 
         // Ambil semua kandidat IP yang dikenali Laravel
         $ipCandidates = collect($request->ips())
