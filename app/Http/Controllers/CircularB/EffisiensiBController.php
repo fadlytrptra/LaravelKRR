@@ -255,30 +255,35 @@ class EffisiensiBController extends Controller
                         ->table('T_Laporan_Eff')
                         ->delete();
 
-                    // 2. Ambil satu data untuk setiap mesin
+                    // 2. Ambil satu data untuk setiap kombinasi mesin dan Id_Order
                     $rows = DB::connection('ConnCircularMojosari')
                         ->table('VW_PRG_1273_CIR_Effisiensi as a')
                         ->join('T_Group as b', 'a.Id_Group', '=', 'b.Id_Group')
                         ->whereDate('a.Tgl_Log', $tanggal)
                         // ->whereNotIn('a.Id_Lokasi', [4, 5])
                         ->whereIn('a.Status_log', ['01', '03'])
+                        ->whereNotNull('a.Id_Order')
                         ->selectRaw('
-                            a.Nama_mesin,
-                            MAX(a.Id_Group) AS Id_Group,
-                            MAX(b.Keterangan) AS Keterangan,
-                            SUM(a.AfalanWA) AS AfalanWA,
-                            SUM(a.AfalanWE) AS AfalanWE
-                        ')
-                        ->groupBy('a.Nama_mesin')
+                    a.Nama_mesin,
+                    a.Id_Order,
+                    MAX(a.Id_Group) AS Id_Group,
+                    MAX(b.Keterangan) AS Keterangan,
+                    SUM(a.AfalanWA) AS AfalanWA,
+                    SUM(a.AfalanWE) AS AfalanWE
+                ')
+                        ->groupBy('a.Nama_mesin', 'a.Id_Order')
                         ->orderBy('a.Nama_mesin')
+                        ->orderBy('a.Id_Order')
                         ->get();
 
                     foreach ($rows as $row) {
 
                         $NmMesin = $row->Nama_mesin;
+                        $IdOrder = $row->Id_Order;
                         $IdGroup = $row->Id_Group;
                         $Ket = $row->Keterangan;
 
+                        // Afalan berdasarkan mesin dan order
                         $AfalanWA = $row->AfalanWA;
                         $AfalanWE = $row->AfalanWE;
 
@@ -290,17 +295,7 @@ class EffisiensiBController extends Controller
                             ? 0
                             : round((float) $AfalanWE);
 
-                        // 3. Ambil Id_Order hanya dari status 01
-                        // Menggunakan MAX karena satu mesin dapat memiliki beberapa order.
-                        $IdOrder = DB::connection('ConnCircularMojosari')
-                            ->table('VW_PRG_1273_CIR_Effisiensi')
-                            ->whereDate('Tgl_Log', $tanggal)
-                            ->where('Nama_mesin', $NmMesin)
-                            // ->whereNotIn('Id_Lokasi', [4, 5])
-                            ->where('Status_log', '01')
-                            ->max('Id_Order');
-
-                        // 4. Variabel shift
+                        // 3. Variabel shift
                         $shifts = ['P', 'S', 'M'];
 
                         $eff = [];
@@ -311,125 +306,97 @@ class EffisiensiBController extends Controller
 
                         foreach ($shifts as $shift) {
 
-                            // 4a. Hasil meter dan kg dari status 01 dan 03
+                            // 4a. Hasil meter dan KG berdasarkan Id_Order
+                            // Menggunakan status 01 dan 03
                             $dataTotal = DB::connection('ConnCircularMojosari')
                                 ->table('VW_PRG_1273_CIR_Effisiensi')
                                 ->whereDate('Tgl_Log', $tanggal)
                                 ->where('Shift', $shift)
                                 ->where('Nama_mesin', $NmMesin)
+                                ->where('Id_Order', $IdOrder)
                                 // ->whereNotIn('Id_Lokasi', [4, 5])
                                 ->whereIn('Status_log', ['01', '03'])
                                 ->selectRaw('
-                                    SUM(Hasil_Meter) AS Hasil_Meter,
-                                    SUM(Hasil_Kg) AS Hasil_Kg
-                                ')
+                            SUM(Hasil_Meter) AS Hasil_Meter,
+                            SUM(Hasil_Kg) AS Hasil_Kg
+                        ')
                                 ->first();
 
-                            // 4b. Efisiensi dan RPM hanya dari status 01
-                            // $dataEff = DB::connection('ConnCircularMojosari')
-                            //     ->table('VW_PRG_1273_CIR_Effisiensi')
-                            //     ->whereDate('Tgl_Log', $tanggal)
-                            //     ->where('Shift', $shift)
-                            //     ->where('Nama_mesin', $NmMesin)
-                            //     // ->whereNotIn('Id_Lokasi', [4, 5])
-                            //     ->where('Status_log', '01')
-                            //     ->selectRaw('
-                            //         AVG(Effisiensi) AS Effisiensi,
-
-                            //         COALESCE(
-                            //             SUM(  
-                            //                 CASE
-                            //                     WHEN A_Rpm IS NOT NULL
-                            //                     THEN CAST(A_Rpm AS DECIMAL(18,4))
-                            //                          * CAST(Hasil_Meter AS DECIMAL(18,4))
-                            //                     ELSE 0
-                            //                 END
-                            //             )
-                            //             /
-                            //             NULLIF(
-                            //                 SUM(
-                            //                     CASE
-                            //                         WHEN A_Rpm IS NOT NULL
-                            //                         THEN CAST(Hasil_Meter AS DECIMAL(18,4))
-                            //                         ELSE 0
-                            //                     END
-                            //                 ),
-                            //                 0
-                            //             ),
-                            //             0
-                            //         ) AS Rpm
-                            //     ')
-                            //     ->first();
+                            // 4b. Efisiensi dan RPM berdasarkan Id_Order
+                            // Prioritas pertama: Status_log 01
                             $dataEff = DB::connection('ConnCircularMojosari')
                                 ->table('VW_PRG_1273_CIR_Effisiensi')
                                 ->whereDate('Tgl_Log', $tanggal)
                                 ->where('Shift', $shift)
                                 ->where('Nama_mesin', $NmMesin)
+                                ->where('Id_Order', $IdOrder)
                                 // ->whereNotIn('Id_Lokasi', [4, 5])
                                 ->where('Status_log', '01')
                                 ->selectRaw('
-                                    AVG(Effisiensi) AS Effisiensi,
-                            
-                                    COALESCE(
-                                        SUM(
-                                            CASE
-                                                WHEN A_Rpm IS NOT NULL
-                                                THEN CAST(A_Rpm AS DECIMAL(18,4))
-                                                     * CAST(Hasil_Meter AS DECIMAL(18,4))
-                                                ELSE 0
-                                            END
-                                        )
-                                        /
-                                        NULLIF(
-                                            SUM(
-                                                CASE
-                                                    WHEN A_Rpm IS NOT NULL
-                                                    THEN CAST(Hasil_Meter AS DECIMAL(18,4))
-                                                    ELSE 0
-                                                END
-                                            ),
-                                            0
-                                        ),
-                                        0
-                                    ) AS Rpm
-                                ')
+                            AVG(Effisiensi) AS Effisiensi,
+
+                            COALESCE(
+                                SUM(
+                                    CASE
+                                        WHEN A_Rpm IS NOT NULL
+                                        THEN CAST(A_Rpm AS DECIMAL(18,4))
+                                             * CAST(Hasil_Meter AS DECIMAL(18,4))
+                                        ELSE 0
+                                    END
+                                )
+                                /
+                                NULLIF(
+                                    SUM(
+                                        CASE
+                                            WHEN A_Rpm IS NOT NULL
+                                            THEN CAST(Hasil_Meter AS DECIMAL(18,4))
+                                            ELSE 0
+                                        END
+                                    ),
+                                    0
+                                ),
+                                0
+                            ) AS Rpm
+                        ')
                                 ->first();
 
-                            // Jika Status_log 01 tidak ada, coba Status_log 03
+                            // Jika Status_log 01 tidak ada, gunakan Status_log 03
                             if (!$dataEff || $dataEff->Effisiensi === null) {
+
                                 $dataEff = DB::connection('ConnCircularMojosari')
                                     ->table('VW_PRG_1273_CIR_Effisiensi')
                                     ->whereDate('Tgl_Log', $tanggal)
                                     ->where('Shift', $shift)
                                     ->where('Nama_mesin', $NmMesin)
+                                    ->where('Id_Order', $IdOrder)
                                     // ->whereNotIn('Id_Lokasi', [4, 5])
                                     ->where('Status_log', '03')
                                     ->selectRaw('
-                                        AVG(Effisiensi) AS Effisiensi,
-                            
-                                        COALESCE(
-                                            SUM(
-                                                CASE
-                                                    WHEN A_Rpm IS NOT NULL
-                                                    THEN CAST(A_Rpm AS DECIMAL(18,4))
-                                                         * CAST(Hasil_Meter AS DECIMAL(18,4))
-                                                    ELSE 0
-                                                END
-                                            )
-                                            /
-                                            NULLIF(
-                                                SUM(
-                                                    CASE
-                                                        WHEN A_Rpm IS NOT NULL
-                                                        THEN CAST(Hasil_Meter AS DECIMAL(18,4))
-                                                        ELSE 0
-                                                    END
-                                                ),
-                                                0
-                                            ),
-                                            0
-                                        ) AS Rpm
-                                    ')
+                                AVG(Effisiensi) AS Effisiensi,
+
+                                COALESCE(
+                                    SUM(
+                                        CASE
+                                            WHEN A_Rpm IS NOT NULL
+                                            THEN CAST(A_Rpm AS DECIMAL(18,4))
+                                                 * CAST(Hasil_Meter AS DECIMAL(18,4))
+                                            ELSE 0
+                                        END
+                                    )
+                                    /
+                                    NULLIF(
+                                        SUM(
+                                            CASE
+                                                WHEN A_Rpm IS NOT NULL
+                                                THEN CAST(Hasil_Meter AS DECIMAL(18,4))
+                                                ELSE 0
+                                            END
+                                        ),
+                                        0
+                                    ),
+                                    0
+                                ) AS Rpm
+                            ')
                                     ->first();
                             }
 
@@ -438,10 +405,12 @@ class EffisiensiBController extends Controller
                             $kg[$shift] = $dataTotal->Hasil_Kg ?? 0;
                             $rpm[$shift] = $dataEff->Rpm ?? 0;
 
-                            // 4c. Rata-rata keterangan hanya dari status 01
+                            // 4c. Rata-rata keterangan berdasarkan Id_Order
+                            // Hanya status 01
                             $sumEff = DB::connection('ConnCircularMojosari')
                                 ->table('VW_PRG_1273_CIR_Effisiensi')
                                 ->where('Id_Group', $IdGroup)
+                                ->where('Id_Order', $IdOrder)
                                 ->where('Shift', $shift)
                                 ->whereDate('Tgl_Log', $tanggal)
                                 ->where('Effisiensi', '<>', 0)
@@ -458,14 +427,17 @@ class EffisiensiBController extends Controller
                                 : 0;
                         }
 
-                        // 5. Hitung rata-rata efisiensi
+                        // 5. Hitung rata-rata efisiensi per Id_Order
                         $JmlEff = collect([
                             $eff['P'],
                             $eff['S'],
                             $eff['M']
                         ])->filter(fn($v) => $v > 0)->count();
 
-                        $TotalMtr = $mtr['P'] + $mtr['S'] + $mtr['M'];
+                        $TotalMtr =
+                            $mtr['P'] +
+                            $mtr['S'] +
+                            $mtr['M'];
 
                         $RataEff = $TotalMtr > 0
                             ? (
@@ -475,9 +447,8 @@ class EffisiensiBController extends Controller
                             ) / $TotalMtr
                             : 0;
 
-                        $RataMtr = $JmlEff > 0 &&
-                            ($mtr['P'] + $mtr['S'] + $mtr['M']) > 0
-                            ? ($mtr['P'] + $mtr['S'] + $mtr['M']) / $JmlEff
+                        $RataMtr = $JmlEff > 0 && $TotalMtr > 0
+                            ? $TotalMtr / $JmlEff
                             : 0;
 
                         // 6. Ambil ID_Lap terakhir
@@ -485,7 +456,7 @@ class EffisiensiBController extends Controller
                             ->table('T_Laporan_Eff')
                             ->max('Id_Lap') ?? 0) + 1;
 
-                        // 7. Insert satu baris per mesin
+                        // 7. Insert satu baris untuk setiap mesin dan Id_Order
                         DB::connection('ConnCircularMojosari')
                             ->table('T_Laporan_Eff')
                             ->insert([
@@ -511,10 +482,7 @@ class EffisiensiBController extends Controller
                                 'Rata_Eff' => $RataEff,
                                 'Rata_Mtr' => $RataMtr,
 
-                                'Tot_Mtr' =>
-                                    $mtr['P'] +
-                                    $mtr['S'] +
-                                    $mtr['M'],
+                                'Tot_Mtr' => $TotalMtr,
 
                                 'Ket' => $Ket,
 
@@ -528,6 +496,7 @@ class EffisiensiBController extends Controller
                     }
 
                     // 8. Hitung rata-rata SO/ST
+                    // Tetap menggunakan keseluruhan data, bukan per Id_Order
                     $TEff = [];
                     $TBagi = [];
                     $rata = [];
