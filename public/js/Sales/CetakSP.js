@@ -142,7 +142,8 @@ print_button.addEventListener("click", function (event) {
                 tgl_pesanKolom.innerHTML = TGL_SP;
                 nama_customerKolom.innerHTML = data[0].NamaCust;
                 alamat_kantorKolom.innerHTML = data[0].Alamat;
-                alamat_kirimKolom.innerHTML = data[0].AlamatKirim;
+                alamat_kirimKolom.innerHTML = String(data[0].AlamatKirim || "")
+                .replace(/\//g, "/<wbr>");
 
                 table_sp.destroy();
                 // data.forEach(function (item, index) {
