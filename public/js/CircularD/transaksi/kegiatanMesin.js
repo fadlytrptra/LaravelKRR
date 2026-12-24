@@ -39,6 +39,7 @@ const btnHapus = document.getElementById("btn_hapus");
 const btnProses = document.getElementById("btn_proses");
 const btnKeluar = document.getElementById("btn_keluar");
 const labelPLC = document.getElementById("label_plc");
+const btn_bagi = document.getElementById("btn_bagi");
 
 tgl_awal.valueAsDate = new Date();
 // tgl_awal.valueAsDate = new Date(2025, 11, 25);
@@ -194,7 +195,22 @@ dtTanggal1.addEventListener("keypress", function (event) {
 });
 
 $("#" + slcStatusLog.id).on("select2:select", function () {
-    slcTypeMesin.focus();
+    if (slcStatusLog.value.trim() == "01") {
+        if (txtRpm.disabled) {
+            slcTypeMesin.focus();
+        } else {
+            getDetailMesinFetch(hidIdMesin.value);
+            txtRpm.disabled = false;
+            btn_bagi.disabled = true;
+        }
+    } else {
+        if (txtRpm.disabled) {
+            slcTypeMesin.focus();
+        } else {
+            getDetailMesinFetch(hidIdMesin.value);
+            slcTypeMesin.focus();
+        }
+    }
 });
 
 $("#" + slcTypeMesin.id).on("select2:select", function () {
@@ -281,7 +297,17 @@ $("#" + slcShift.id).on("select2:select", function () {
     getCounterFetch(hidIdMesin.value, slcShift.value);
     getPegawaiFetch(slcShift.value, hidIdMesin.value, txtIdOrder.value);
 
-    txtRpm.disabled = false;
+    if (slcStatusLog.value.trim() == "01") {
+        txtRpm.disabled = false;
+        txtRpm.value = "";
+        txtRpm.focus();
+        btn_bagi.disabled = false;
+    } else {
+        getDetailMesinFetch(hidIdMesin.value);
+        txtRpm.disabled = false;
+        btn_bagi.disabled = true;
+    }
+
     txtShuttle.disabled = false;
     txtCounterAkhir.disabled = false;
     btnProses.disabled = false;
@@ -350,6 +376,212 @@ $("#" + slcIdLog.id).on("select2:select", function () {
     getDetailLog(slcIdLog.value);
 });
 
+let isBagiProcessing = false;
+let isRpmEntered = false;
+
+txtRpm.addEventListener("keypress", function (e) {
+    if (e.key == "Enter") {
+        e.preventDefault();
+
+        // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
+        if (slcStatusLog.value.trim() == "01") {
+            // if ([359, 360, 361, 362, 367, 368, 369, 370, 374].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 6 RJ-01 s/d 09
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(6).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([197, 198, 199, 200, 201].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 6 YM-01 s/d 05
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(6).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 221].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 8 JB-01 s/d 11
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(8).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([275, 296].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 10 JB-12 s/d 13
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(10).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([352, 353, 354, 363, 364].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 8 JB-14 s/d 18
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(8).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([365].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 10 JB-19
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(10).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else if ([366, 375, 376, 377, 378].includes(parseInt(hidIdMesin.value))) {
+            //     // Shuttle 8 JB-20 s/d 24
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(8).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // } else {
+            //     if (isBagiProcessing) return;
+
+            //     isBagiProcessing = true;
+
+            //     try {
+            //         const hasil = numeral(txtRpm.value).divide(6).value();
+            //         const desimal = hasil - Math.floor(hasil);
+
+            //         txtRpm.value = desimal >= 0.7
+            //             ? Math.ceil(hasil)
+            //             : Math.floor(hasil);
+
+            //         txtCounterAkhir.select();
+            //     } finally {
+            //         setTimeout(() => {
+            //             isBagiProcessing = false;
+            //         }, 500);
+            //     }
+            // }
+        }
+
+        // Menandakan RPM sudah dikonfirmasi dengan Enter
+        isRpmEntered = true;
+    }
+});
+
+txtRpm.addEventListener("input", function () {
+    isRpmEntered = false;
+});
+
+// btn_bagi.addEventListener("click", async function (event) {
+//     event.preventDefault();
+
+//     if (isBagiProcessing) return;
+//     isBagiProcessing = true;
+
+//     btn_bagi.disabled = true;
+
+//     try {
+//         const hasil = numeral(txtRpm.value).divide(6).value();
+//         const desimal = hasil - Math.floor(hasil);
+
+//         txtRpm.value = desimal >= 0.7
+//             ? Math.ceil(hasil)
+//             : Math.floor(hasil);
+
+//         txtCounterAkhir.select();
+//     } finally {
+//         // Mencegah klik ganda dalam waktu singkat
+//         setTimeout(() => {
+//             isBagiProcessing = false;
+//             btn_bagi.disabled = false;
+//         }, 500);
+//     }
+// });
+
 btnIsi.addEventListener("click", function () {
     modeProses = 1;
     toggleButtons(2);
@@ -398,6 +630,14 @@ btnHapus.addEventListener("click", function () {
 
 btnProses.addEventListener("click", function () {
     btnProses.disabled = true;
+
+    if (modeProses == 1 && !isRpmEntered && slcStatusLog.value.trim() == "01") {
+        showToast("Silakan tekan Enter pada RPM terlebih dahulu!");
+
+        btnProses.disabled = false;
+        txtRpm.focus();
+        return;
+    }
     // Dipanggil setelah lolos semua pengecekan
     const prosesKegiatanMesin = () => {
         let jam_kerja = hitungJamKerja();
@@ -613,7 +853,14 @@ function getDetailMesinFetch(s_id_mesin) {
     fetchSelect(
         "/sp-orderD/Sp_List_Mesin~4/" + s_id_mesin,
         (data) => {
-            txtRpm.value = data[0]["Rpm"];
+            if (slcStatusLog.value.trim() == "01") {
+                txtRpm.value = "";
+                btn_bagi.disabled = false;
+            } else {
+                txtRpm.value = data[0]["Rpm"];
+            }
+
+            // txtRpm.value = data[0]["Rpm"];
             txtShuttle.value = data[0]["Number_of_shutle"];
             txtIdOrder.value = data[0]["Id_Order"];
             txtNamaOrder.value = data[0]["nama_order"];
@@ -666,7 +913,12 @@ function getDetailMesinFetch(s_id_mesin) {
                             txtShuttle.disabled = false;
                             txtCounterAkhir.disabled = false;
                             btnProses.disabled = false;
-                            txtCounterAkhir.focus();
+
+                            if (slcStatusLog.value.trim() == "01") {
+                                txtRpm.focus();
+                            } else {
+                                txtCounterAkhir.focus();
+                            }
                         }
                     }
                 }
@@ -727,6 +979,26 @@ function getDetailLog(s_id_log) {
 
 function prosesIsi(x_meter) {
     // Mengambil rencana jumlah order & jumlah order yang sudah dikerjakan
+    if (slcStatusLog.value.trim() == "01") {
+        $.ajax({
+            url: "/orderD/show/DataRPMPagi",
+            type: "GET",
+            data: {
+                _token: csrfToken,
+                hidIdMesin: hidIdMesin.value,
+                txtRpm: txtRpm.value,
+                dtTanggal1: dtTanggal1.value,
+            },
+            success: function (data) {
+                console.log("data rpm berhasil update");
+            },
+            error: function (xhr, status, error) {
+                var err = eval("(" + xhr.responseText + ")");
+                alert(err.Message);
+            },
+        });
+
+    }
     fetchSelect("/sp-orderD/Sp_List_Order~2/" + txtIdOrder.value, (data) => {
         let sJmlOrder = data[0]["A_jumlah_Order"] ?? 0;
         let sROrder = data[0]["R_jumlah_Order"] ?? 0;
@@ -834,6 +1106,26 @@ function prosesIsi(x_meter) {
 }
 
 function prosesKoreksi() {
+    if (slcStatusLog.value.trim() == "01") {
+        $.ajax({
+            url: "/orderD/show/DataRPMPagi",
+            type: "GET",
+            data: {
+                _token: csrfToken,
+                hidIdMesin: hidIdMesin.value,
+                txtRpm: txtRpm.value,
+                dtTanggal1: dtTanggal1.value,
+                slcShift: slcShift.value.trim()
+            },
+            success: function (data) {
+                console.log("data rpm berhasil update");
+            },
+            error: function (xhr, status, error) {
+                var err = eval("(" + xhr.responseText + ")");
+                alert(err.Message);
+            },
+        });
+    }
     fetchStatement(
         "/sp-orderD/sp_Update_Log_Mesin/" +
         slcIdLog.value.trim() +

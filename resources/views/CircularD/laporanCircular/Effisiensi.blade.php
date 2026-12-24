@@ -48,13 +48,16 @@
                                     <tr>
                                         <th rowspan="2">NO</th>
                                         <th rowspan="2">NO MESIN</th>
-                                        <th rowspan="2">RPM</th>
+                                        {{-- <th rowspan="2">RPM</th> --}}
                                         <th rowspan="2">NAMA BARANG</th>
                                         <th colspan="2">BENANG</th>
-                                        <th colspan="2">PAGI</th>
+                                        {{-- <th colspan="2">PAGI</th>
                                         <th colspan="2">SORE</th>
-                                        <th colspan="2">MALAM</th>
-                                        <th colspan="2">RATA-RATA</th>
+                                        <th colspan="2">MALAM</th> --}}
+                                        <th colspan="3">PAGI</th>
+                                        <th colspan="3">SORE</th>
+                                        <th colspan="3">MALAM</th>
+                                        <th colspan="3">RATA-RATA</th>
                                         <th rowspan="2">TTL<br>Mtr</th>
                                         <th rowspan="2">Efektivitas</th>
                                         <th rowspan="2">Sum Mtr P</th>
@@ -65,12 +68,16 @@
                                     <tr>
                                         <th>WARP</th>
                                         <th>WEFT</th>
+                                        <th>Rpm</th>
                                         <th>Eff</th>
                                         <th>Mtr</th>
+                                        <th>Rpm</th>
                                         <th>Eff</th>
                                         <th>Mtr</th>
+                                        <th>Rpm</th>
                                         <th>Eff</th>
                                         <th>Mtr</th>
+                                        <th>Rpm</th>
                                         <th>Eff</th>
                                         <th>Mtr</th>
                                         {{-- <th>Efektivitas</th> --}}

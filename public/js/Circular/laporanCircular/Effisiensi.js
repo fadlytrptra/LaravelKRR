@@ -122,6 +122,18 @@ jQuery(function ($) {
                 ) / 100;
             }
 
+            // Pembulatan RPM:
+            // Desimal >= 0.7 dibulatkan ke atas,
+            // selain itu dibulatkan ke bawah.
+            function roundRpm(value) {
+                let hasil = toNumber(value);
+                let desimal = hasil - Math.floor(hasil);
+
+                return desimal >= 0.7
+                    ? Math.ceil(hasil)
+                    : Math.floor(hasil);
+            }
+
             let ws_data = [];
             ws_data.push(headerTitle);
             ws_data.push(headerPeriode);
@@ -217,21 +229,16 @@ jQuery(function ($) {
                     round2(weightedAvgEff(prefixEff_M)),
                     Math.round(toNumber(lastRow.SumMtr_M)),
 
-                    // RATA-RATA RPM
-                    round2(avg(prefixRata_Rpm.map(function (rpm) {
-                        const hasil = toNumber(rpm);
-                        const desimal = hasil - Math.floor(hasil);
-
-                        return desimal >= 0.7
-                            ? Math.ceil(hasil)
-                            : Math.floor(hasil);
+                    // RATA-RATA RPM (BULAT)
+                    roundRpm(avg(prefixRata_Rpm.map(function (rpm) {
+                        return roundRpm(rpm);
                     }))),
 
                     // RATA-RATA EFF TERTIMBANG BERDASARKAN METER
                     round2(weightedAvgRataEff(prefixRata_Eff, prefixRata_Mtr)),
 
-                    // RATA-RATA METER
-                    round2(avg(prefixRata_Mtr)),
+                    // RATA-RATA METER (BULAT)
+                    Math.round(avg(prefixRata_Mtr)),
 
                     // TOTAL METER
                     Math.round(toNumber(lastRow.SumTot_Mtr))
@@ -290,7 +297,9 @@ jQuery(function ($) {
                 prefixRata_Mtr.push(toNumber(d.Rata_Mtr));
 
                 ws_data.push([
-                    prefixCount[prefix],
+                    // NO (BULAT)
+                    Math.round(prefixCount[prefix]),
+
                     d.No_Mesin,
                     d.NAMA_BRG || "",
                     d.Bng_Warp || "",
@@ -311,18 +320,14 @@ jQuery(function ($) {
                     round2(d.Eff_M),
                     Math.round(toNumber(d.Mtr_M)),
 
-                    // RATA-RATA RPM
-                    (() => {
-                        const hasil = toNumber(d.Rata_Rpm);
-                        const desimal = hasil - Math.floor(hasil);
+                    // RATA-RATA RPM (BULAT)
+                    roundRpm(d.Rata_Rpm),
 
-                        return desimal >= 0.7
-                            ? Math.ceil(hasil)
-                            : Math.floor(hasil);
-                    })(),
-
+                    // RATA-RATA EFF
                     round2(d.Rata_Eff),
-                    toNumber(d.Rata_Mtr),
+
+                    // RATA-RATA METER (BULAT)
+                    Math.round(toNumber(d.Rata_Mtr)),
 
                     // TOTAL METER
                     Math.round(toNumber(d.Tot_Mtr))
@@ -371,8 +376,20 @@ jQuery(function ($) {
 
                     if (!cell || cell.t !== 'n') continue;
 
+                    // NO: A
+                    if (C === 0) {
+                        cell.z = '#,##0';
+                    }
                     // RPM per shift: F, I, L
-                    if ([5, 8, 11].includes(C)) {
+                    else if ([5, 8, 11].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // RATA-RATA RPM: O
+                    else if (C === 14) {
+                        cell.z = '#,##0';
+                    }
+                    // RATA-RATA METER: Q
+                    else if (C === 16) {
                         cell.z = '#,##0';
                     }
                     // TTL METER: R

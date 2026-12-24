@@ -71,7 +71,6 @@ jQuery(function ($) {
     btn_excel.addEventListener("click", function (event) {
         event.preventDefault();
 
-
         if (kodeExcel === 1) {
             let dt = table_atas;
 
@@ -290,7 +289,7 @@ jQuery(function ($) {
                     Math.round(r.SumMtr_M),
 
                     // RATA-RATA RPM
-                    round2(avg(r.Rata_Rpm.map(roundRpm))),
+                    roundRpm(avg(r.Rata_Rpm.map(roundRpm))),
 
                     // RATA-RATA EFF TERTIMBANG
                     round2(weightedAvgRataEff(
@@ -299,7 +298,7 @@ jQuery(function ($) {
                     )),
 
                     // RATA-RATA METER
-                    round2(avg(r.Rata_Mtr)),
+                    Math.round(avg(r.Rata_Mtr)),
 
                     // TOTAL METER
                     Math.round(r.SumTot_Mtr)
@@ -353,7 +352,7 @@ jQuery(function ($) {
                     Math.round(r.SumMtr_M),
 
                     // RATA-RATA RPM
-                    round2(avg(r.Rata_Rpm.map(roundRpm))),
+                    roundRpm(avg(r.Rata_Rpm.map(roundRpm))),
 
                     // RATA-RATA EFF TERTIMBANG
                     round2(weightedAvgRataEff(
@@ -362,7 +361,7 @@ jQuery(function ($) {
                     )),
 
                     // RATA-RATA METER
-                    round2(avg(r.Rata_Mtr)),
+                    Math.round(avg(r.Rata_Mtr)),
 
                     // TOTAL METER
                     Math.round(r.SumTot_Mtr)
@@ -450,7 +449,9 @@ jQuery(function ($) {
                 // -----------------------------------------------
 
                 ws_data.push([
-                    prefixCount[prefix],
+                    // NO
+                    Math.round(prefixCount[prefix]),
+
                     d.No_Mesin,
                     d.NAMA_BRG || "",
                     d.Bng_Warp || "",
@@ -478,7 +479,7 @@ jQuery(function ($) {
                     round2(d.Rata_Eff),
 
                     // RATA-RATA METER
-                    toNumber(d.Rata_Mtr),
+                    Math.round(toNumber(d.Rata_Mtr)),
 
                     // TOTAL METER
                     Math.round(toNumber(d.Tot_Mtr))
@@ -571,12 +572,16 @@ jQuery(function ($) {
 
                     if (!cell || cell.t !== 'n') continue;
 
-                    // RPM per shift: F, I, L
-                    if ([5, 8, 11].includes(C)) {
+                    // NO: A
+                    if (C === 0) {
                         cell.z = '#,##0';
                     }
-                    // RPM rata-rata: O
-                    else if (C === 14) {
+                    // RPM per shift: F, I, L
+                    else if ([5, 8, 11].includes(C)) {
+                        cell.z = '#,##0';
+                    }
+                    // RATA-RATA RPM dan METER: O, Q
+                    else if ([14, 16].includes(C)) {
                         cell.z = '#,##0';
                     }
                     // TTL METER: R

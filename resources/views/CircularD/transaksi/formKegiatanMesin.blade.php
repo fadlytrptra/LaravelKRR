@@ -151,9 +151,15 @@
                     <label for="rpm">Actual RPM</label>
                 </div>
 
+                <div class="col-auto ps-0">
+                    <button type="button" class="btn btn-primary btn-sm" id="btn_bagi" style="display: none">
+                        Bagi 6
+                    </button>
+                </div>
+
                 <div class="col-md-2">
-                    <input type="text" id="rpm" class="form-control form-control-sm" placeholder="0" min="0"
-                        disabled>
+                    <input type="text" id="rpm" class="form-control form-control-sm" placeholder="0"
+                        min="0" enterkeyhint="enter" disabled>
                 </div>
 
                 <div class="col-md-1"></div>
