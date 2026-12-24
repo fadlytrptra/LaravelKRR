@@ -500,13 +500,11 @@ jQuery(function ($) {
         // Ambil data baris yang dipilih
         const table = $("#table_logMesin").DataTable();
         const rowData = table.row($(this).closest("tr")).data();
-
-        console.log(nomorUser);
-
+        
         // Bandingkan user login dengan user pemilik data
         if (
             !userAction.includes(String(nomorUser).trim()) &&
-            String(nomorUser).trim() !== String(rowData.NomorUser).trim()
+            String(nomorUser).trim() !== String(rowData.user_input).trim()
         ) {
             Swal.fire({
                 icon: "warning",
