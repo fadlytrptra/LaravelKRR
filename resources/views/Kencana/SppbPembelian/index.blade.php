@@ -307,8 +307,29 @@
                 </div>
 
 
+
+
+
                 <!-- Harga -->
                 <div class="row mt-3 mb-3">
+
+                    <!-- MATA UANG -->
+                    <div class="col-md-2">
+                        <label class="form-label mb-1">
+                            Mata Uang
+                        </label>
+
+                        <select
+                            class="form-select"
+                            id="MataUang"
+                            name="MataUang">
+
+                            <option value="">
+                                Pilih Mata Uang
+                            </option>
+
+                        </select>
+                    </div>
                     <div class="col-md-2">
                         <label class="form-label mb-1">Harga Satuan</label>
                         <input

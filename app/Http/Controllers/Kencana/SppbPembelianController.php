@@ -30,38 +30,18 @@ class SppbPembelianController extends Controller
             'Mode'        => 'required|integer',
             'KdDiv'       => 'required|string',
             'TanggalSPPB' => 'required|date',
-
             'Transaksi'   => 'required|array|min:1',
-
-            'Transaksi.*.NoTrans' =>
-                'required|string',
-
-            'Transaksi.*.Supplier' =>
-                'required|string',
-
-            'Transaksi.*.PayTerm' =>
-                'required|string',
-
-            'Transaksi.*.TanggalDatang' =>
-                'required|date',
-
-            'Transaksi.*.Jenis' =>
-                'required|string',
-
-            'Transaksi.*.PriceUnit' =>
-                'required|numeric|min:0',
-
-            'Transaksi.*.Disc' =>
-                'required|numeric|min:0',
-
-            'Transaksi.*.IdPPN' =>
-                'required',
-
-            'Transaksi.*.SubTotalHarga' =>
-                'required|numeric|min:0',
-
-            'Transaksi.*.TotalHarga' =>
-                'required|numeric|min:0',
+            'Transaksi.*.NoTrans' => 'required|string',
+            'Transaksi.*.Supplier' => 'required|string',
+            'Transaksi.*.PayTerm' => 'required|string',
+            'Transaksi.*.TanggalDatang' => 'required|date',
+            'Transaksi.*.Jenis' => 'required|string',
+            'Transaksi.*.PriceUnit' => 'required|numeric|min:0',
+            'Transaksi.*.Disc' => 'required|numeric|min:0',
+            'Transaksi.*.IdPPN' => 'required',
+            'Transaksi.*.SubTotalHarga' => 'required|numeric|min:0',
+            'Transaksi.*.TotalHarga' => 'required|numeric|min:0',
+            'Transaksi.*.IdMataUang' => 'required|integer',
         ]);
 
         // mode isi
@@ -164,6 +144,7 @@ class SppbPembelianController extends Controller
                             'PriceUnit' => $item['PriceUnit'],
                             'disc'      => $item['Disc'],
                             'IdPPN'     => $item['IdPPN'],
+                            'IdMtUang'  => $item['IdMataUang'],
                         ]);
                 }
 
@@ -382,6 +363,19 @@ class SppbPembelianController extends Controller
                         'Keterangan'
                     ])
                     ->orderBy('JumPPN')
+                    ->get();
+
+                return response()->json($data);
+
+            case 'getMataUang':
+
+                $data = DB::connection('ConnKCNPurchase')
+                    ->table('Y_MATAUANG')
+                    ->select([
+                        'Id_MataUang',
+                        'Nama_MataUang'
+                    ])
+                    ->orderBy('Nama_MataUang')
                     ->get();
 
                 return response()->json($data);

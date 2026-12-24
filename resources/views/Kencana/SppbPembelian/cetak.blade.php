@@ -277,9 +277,10 @@
                     <th>Description</th>
                     <th>Qty</th>
                     <th>Unit</th>
-                    <th>Unit Price {{ $header->Id_MataUang_BC ?? 'IDR' }}</th>
-                    <th>Disc. {{ $header->Id_MataUang_BC ?? 'IDR' }}</th>
-                    <th>Amount {{ $header->Id_MataUang_BC ?? 'IDR' }}</th>
+                    <th>Unit Price {{ $header->CurrencyLabel ?? 'IDR' }}</th>
+                    <th>Disc. {{ $header->CurrencyLabel ?? 'IDR' }}</th>
+                    <th>Amount {{ $header->CurrencyLabel ?? 'IDR' }}</th>
+
                 </tr>
             </thead>
 
@@ -298,20 +299,27 @@
                         <td class="center">{{ number_format($row->Qty, 2) }}</td>
                         <td class="center">{{ $row->Nama_satuan }}</td>
 
+
                         <td class="right">
                             {{ number_format($row->PriceUnit ?? 0, 2, '.', ',') }}
                         </td>
 
+
+
                         <td class="right">
                             {{ number_format($row->DiscAmount ?? 0, 2, '.', ',') }}
+
                             <div>
                                 ({{ number_format($row->disc ?? 0, 2, '.', ',') }}%)
                             </div>
                         </td>
 
+
+
                         <td class="right">
                             {{ number_format($row->Amount ?? 0, 2, '.', ',') }}
                         </td>
+
 
                     </tr>
                 @endforeach

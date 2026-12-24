@@ -297,16 +297,25 @@ class CetakPembelianKencanaController extends Controller
         $hargaTransaksi = DB::connection('ConnKCNPurchase')
             ->table('YTRANSBL as T')
             ->leftJoin('PPN as P', 'T.IdPPN', '=', 'P.IdPPN')
+            ->leftJoin(
+                'Y_MATAUANG as M',
+                'T.IdMtUang',
+                '=',
+                'M.Id_MataUang'
+            )
             ->select([
                 'T.No_trans',
                 'T.PriceUnit',
                 'T.disc',
                 'T.IdPPN',
                 'P.JumPPN',
+                'T.IdMtUang',
+                'M.Symbol',
             ])
             ->whereIn('T.No_trans', $noTrans)
             ->get()
             ->keyBy('No_trans');
+
 
 
         // =========================================================
@@ -367,7 +376,7 @@ class CetakPembelianKencanaController extends Controller
         $idMataUangBC = DB::connection('ConnKCNPurchase')
             ->table('YSUPPLIER as S')
             ->leftJoin(
-                'KCN_ACCOUNTING.dbo.T_MATAUANG as M',
+                'Y_MATAUANG as M',
                 'S.ID_MATAUANG',
                 '=',
                 'M.Id_MataUang'
@@ -463,6 +472,12 @@ class CetakPembelianKencanaController extends Controller
             $row->IdPPN     = $trans->IdPPN ?? null;
             $row->JumPPN    = (float) ($trans->JumPPN ?? 0);
 
+            $row->Symbol = trim((string) ($trans->Symbol ?? ''));
+
+            if ($row->Symbol === '') {
+                $row->Symbol = 'IDR';
+            }
+
             $qty = (float) ($row->Qty ?? 0);
 
             $row->Amount = $qty * $row->PriceUnit;
@@ -486,6 +501,18 @@ class CetakPembelianKencanaController extends Controller
             $ppnTotal  += $row->PPNAmount;
             $total     += $row->Total;
         }
+
+
+        $header->CurrencyLabel = collect($detail)
+            ->pluck('Symbol')
+            ->filter()
+            ->unique()
+            ->implode(' / ');
+
+        if (empty($header->CurrencyLabel)) {
+            $header->CurrencyLabel = 'IDR';
+        }
+
 
 
         // =========================================================
@@ -513,7 +540,6 @@ class CetakPembelianKencanaController extends Controller
         );
     }
 
-    // CetakPembelianKencanaController.php
     public function sendEmailSupplier(Request $request)
     {
         $request->validate([
@@ -562,19 +588,51 @@ class CetakPembelianKencanaController extends Controller
                 ->values()
                 ->toArray();
 
+
             $hargaTransaksi = DB::connection('ConnKCNPurchase')
                 ->table('YTRANSBL as T')
                 ->leftJoin('PPN as P', 'T.IdPPN', '=', 'P.IdPPN')
+                ->leftJoin(
+                    'Y_MATAUANG as M',
+                    'T.IdMtUang',
+                    '=',
+                    'M.IdMataUang'
+                )
                 ->select([
                     'T.No_trans',
                     'T.PriceUnit',
                     'T.disc',
                     'T.IdPPN',
                     'P.JumPPN',
+                    'T.IdMtUang',
+                    'M.Symbol',
                 ])
                 ->whereIn('T.No_trans', $noTrans)
                 ->get()
                 ->keyBy('No_trans');
+
+            $currencySymbols = $hargaTransaksi
+                ->map(function ($trans) {
+                    $symbol = trim((string) ($trans->Symbol ?? ''));
+
+                    return $symbol !== '' ? $symbol : 'IDR';
+                })
+                ->unique()
+                ->values();
+
+            if ($currencySymbols->count() > 1) {
+
+                return response()->json([
+                    'success' => false,
+                    'message' =>
+                        'SPPB memiliki lebih dari satu mata uang: '
+                        . $currencySymbols->implode(', ')
+                        . '. Total tidak dapat dihitung dalam satu mata uang.'
+                ]);
+            }
+
+            $currencyLabel = $currencySymbols->first() ?? 'IDR';
+
 
             $divisi = DB::connection('ConnKCNPurchase')
                 ->table('YDIVISI')
@@ -775,6 +833,7 @@ class CetakPembelianKencanaController extends Controller
                 'KOTA1'    => $supplier->KOTA1 ?? null,
                 'NEGARA1'  => $supplier->NEGARA1 ?? null,
                 'Pay_Term' => $paymentTerm->Pembayaran ?? null,
+                'CurrencyLabel' => $currencyLabel,
             ];
 
             // =====================================================
@@ -786,24 +845,53 @@ class CetakPembelianKencanaController extends Controller
             $ppnTotal  = 0;
             $total     = 0;
 
+
             foreach ($detail as $row) {
+
                 $trans = $hargaTransaksi->get($row->No_trans);
+
                 $row->PriceUnit = (float) ($trans->PriceUnit ?? 0);
-                $row->disc      = (float) ($trans->disc ?? 0);
-                $row->IdPPN     = $trans->IdPPN ?? null;
-                $row->JumPPN    = (float) ($trans->JumPPN ?? 0);
+
+                $row->disc = (float) ($trans->disc ?? 0);
+
+                $row->IdPPN = $trans->IdPPN ?? null;
+
+                $row->JumPPN = (float) ($trans->JumPPN ?? 0);
+
+                // SYMBOL MATA UANG
+                $symbol = trim((string) ($trans->Symbol ?? ''));
+
+                $row->Symbol = $symbol !== '' ? $symbol : 'IDR';
+
+                // PERHITUNGAN
                 $qty = (float) ($row->Qty ?? 0);
+
                 $row->Amount = $qty * $row->PriceUnit;
-                $row->DiscAmount = $row->Amount * $row->disc / 100;
-                $row->SubTotal = $row->Amount - $row->DiscAmount;
-                $row->PPNAmount = $row->SubTotal * $row->JumPPN / 100;
-                $row->Total = $row->SubTotal + $row->PPNAmount;
+
+                $row->DiscAmount =
+                    $row->Amount * $row->disc / 100;
+
+                $row->SubTotal =
+                    $row->Amount - $row->DiscAmount;
+
+                $row->PPNAmount =
+                    $row->SubTotal * $row->JumPPN / 100;
+
+                $row->Total =
+                    $row->SubTotal + $row->PPNAmount;
+
+                // TOTAL SPPB
                 $sumAmount += $row->Amount;
-                $sumDisc   += $row->DiscAmount;
-                $subTotal  += $row->SubTotal;
-                $ppnTotal  += $row->PPNAmount;
-                $total     += $row->Total;
+
+                $sumDisc += $row->DiscAmount;
+
+                $subTotal += $row->SubTotal;
+
+                $ppnTotal += $row->PPNAmount;
+
+                $total += $row->Total;
             }
+
 
             // =====================================================
             // EMAIL SUPPLIER

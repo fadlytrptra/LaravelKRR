@@ -230,6 +230,7 @@ function setModeIsi() {
     loadSupplier();
     loadPaymentTerm();
     loadPPN();
+    loadMataUang();
 }
 
 function setModeLihat() {
@@ -1666,6 +1667,19 @@ function simpanTransaksi() {
         return;
     }
 
+    let idMataUang = $('#MataUang').val();
+
+    if (!idMataUang) {
+
+        Swal.fire({
+            icon: 'warning',
+            title: 'Peringatan',
+            text: 'Mata Uang harus dipilih.'
+        });
+
+        return;
+    }
+
     // =========================
     // HARGA
     // =========================
@@ -1726,7 +1740,8 @@ function simpanTransaksi() {
         IdPPN: idPPN,
         PPN: ppn,
         SubTotalHarga: subtotalHarga,
-        TotalHarga: totalHarga
+        TotalHarga: totalHarga,
+        IdMataUang: idMataUang
     };
 
     // =========================
@@ -1973,6 +1988,54 @@ function batalkanTransaksiPending() {
         timer: 1200,
         showConfirmButton: false
     });
+}
+
+function loadMataUang(selectedMataUang = '') {
+
+    $.ajax({
+        url: '/Kencana/SppbPembelian/getMataUang',
+        type: 'GET',
+
+        success: function (response) {
+
+            let cmbMataUang = $('#MataUang');
+
+            cmbMataUang.empty();
+
+            cmbMataUang.append(
+                '<option value="">Pilih Mata Uang</option>'
+            );
+
+            $.each(response, function (i, item) {
+
+                cmbMataUang.append(`
+                    <option value="${item.Id_MataUang}">
+                        ${item.Nama_MataUang}
+                    </option>
+                `);
+
+            });
+
+            if (selectedMataUang) {
+                cmbMataUang
+                    .val(selectedMataUang)
+                    .trigger('change');
+            }
+        },
+
+        error: function (xhr) {
+
+            console.error(xhr);
+
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'Gagal mengambil daftar mata uang.'
+            });
+
+        }
+    });
+
 }
 
 //#region Add Event Listener
