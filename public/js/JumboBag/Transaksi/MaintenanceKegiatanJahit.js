@@ -12,6 +12,7 @@ jQuery(function ($) {
     let keterangan_kegiatan = document.getElementById("keterangan_kegiatan");
     let total_hasil = document.getElementById("total_hasil");
     let jumlah_operator = document.getElementById("jumlah_operator");
+    let jumlah_operator_tidakHadir = document.getElementById("jumlah_operator_tidakHadir");
     let button_tambahKegiatanMesin = document.getElementById("button_tambahKegiatanMesin");
     let closeTambahKegiatanJahitModal = document.getElementById("closeTambahKegiatanJahitModal");
     let btn_add = document.getElementById("btn_add");
@@ -377,6 +378,124 @@ jQuery(function ($) {
         "4199"
     ];
 
+    $("#table_logMesin").on("click", ".btn-copy", function () {
+        const id = $(this).data("id");
+        idLog = id;
+        // Ambil data baris yang dipilih
+        const table = $("#table_logMesin").DataTable();
+        const rowData = table.row($(this).closest("tr")).data();
+
+        // Bandingkan user login dengan user pemilik data
+        // if (
+        //     !userAction.includes(String(nomorUser).trim()) &&
+        //     String(nomorUser).trim() !== String(rowData.user_input).trim()
+        // ) {
+        //     Swal.fire({
+        //         icon: "warning",
+        //         title: "Akses Ditolak!",
+        //         text: "Anda tidak memiliki hak untuk mengedit data milik user lain!",
+        //         confirmButtonText: "OK",
+        //     });
+
+        //     return;
+        // }
+
+        // Kosongkan data lama SEBELUM menjalankan AJAX
+        clearAll();
+
+        $("#tambahKegiatanJahitModal").modal("show");
+        tambahKegiatanJahitLabel.innerHTML =
+            "Tambah Kegiatan Jahit JBB";
+
+        // AJAX header
+        $.ajax({
+            url: "MaintKegiatanJahitJBB/getDataEdit",
+            type: "GET",
+            data: {
+                idLog: id,
+            },
+            success: function (data) {
+                console.log("Data header:", data);
+
+                if (!data || !data[0]) {
+                    console.error("Data header tidak ditemukan.");
+                    return;
+                }
+                // tanggalLog.value = data[0].tanggalLog.split(" ")[0];
+                tanggalLog.valueAsDate = new Date();
+                $("#" + slcNamaLine.id).val(data[0].namaLine).trigger("change");
+                shiftJahit.value = data[0].shiftJahit;
+                total_hasil.value = numeral(data[0].total_hasil).format('0.00');
+                jumlah_operator.value = data[0].jumlah_operator;
+            },
+            error: function (xhr) {
+                console.error("Gagal mengambil header:", xhr.responseText);
+            },
+        });
+
+        // AJAX detail
+        $.ajax({
+            url: "MaintKegiatanJahitJBB/getDataEditDetail",
+            type: "GET",
+            data: {
+                idLog: id,
+            },
+            success: function (response) {
+                console.log("Data detail:", response);
+
+                const table = $("#table_detail").DataTable();
+
+                // Bersihkan data detail sebelumnya
+                table.clear();
+                tableData.length = 0;
+
+                if (!response || !Array.isArray(response.data)) {
+                    console.error("Format response detail tidak sesuai:", response);
+                    table.draw();
+                    updateTotal();
+                    return;
+                }
+
+                response.data.forEach(function (row) {
+                    const newRow = {
+                        // idDetail: row.idDetail,
+                        idDetail: '',
+                        nama_operator: row.nama_operator,
+                        kode_pegawai: row.kode_pegawai ?? '',
+                        status: row.status,
+                        customer: row.customer,
+                        kodeBarang: row.kodeBarang,
+                        std_waktu: numeral(row.std_waktu).format('0'),
+                        hasil: numeral(row.hasil).format('0.00'),
+                        no_label: row.no_label ?? '',
+                        keterangan_kegiatan: row.keterangan_kegiatan ?? '',
+                    };
+
+                    tableData.push(newRow);
+
+                    table.row.add([
+                        newRow.idDetail,
+                        newRow.nama_operator,
+                        newRow.kode_pegawai,
+                        newRow.status,
+                        newRow.customer,
+                        newRow.kodeBarang,
+                        newRow.std_waktu,
+                        newRow.hasil,
+                        newRow.no_label,
+                        newRow.keterangan_kegiatan,
+                    ]);
+                });
+
+                table.draw();
+                updateTotal();
+            },
+            error: function (xhr) {
+                console.error("Gagal mengambil detail:", xhr.responseText);
+            },
+        });
+    });
+
     $("#table_logMesin").on("click", ".btn-edit", function () {
         const id = $(this).data("id");
         idLog = id;
@@ -500,7 +619,7 @@ jQuery(function ($) {
         // Ambil data baris yang dipilih
         const table = $("#table_logMesin").DataTable();
         const rowData = table.row($(this).closest("tr")).data();
-        
+
         // Bandingkan user login dengan user pemilik data
         if (
             !userAction.includes(String(nomorUser).trim()) &&
@@ -726,8 +845,6 @@ jQuery(function ($) {
                 .draw();
         }
     });
-
-
 
     btn_update.addEventListener("click", function (event) {
         event.preventDefault();
@@ -1018,14 +1135,20 @@ jQuery(function ($) {
                             render: function (data, type, row) {
                                 return `
                                 <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-primary btn-copy"
+                                        style="width:100px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-copy"></i> Copy
+                                    </button>
+
                                     <button class="btn btn-sm btn-warning btn-edit"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-edit"></i> Edit
                                     </button>
                                                 
                                     <button class="btn btn-sm btn-danger btn-delete"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-trash"></i> Delete
                                     </button>
@@ -1042,7 +1165,7 @@ jQuery(function ($) {
                     //     },
                     //     {
                     //         targets: 4,
-                    //         width: "150px"
+                    //         width: "100px"
                     //     },
                     //     {
                     //         targets: 5,
@@ -1118,15 +1241,21 @@ jQuery(function ($) {
                             searchable: false,
                             render: function (data, type, row) {
                                 return `
-                                <div class="d-flex align-items-center gap-1">
+                                 <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-primary btn-copy"
+                                        style="width:100px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-copy"></i> Copy
+                                    </button>
+
                                     <button class="btn btn-sm btn-warning btn-edit"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-edit"></i> Edit
                                     </button>
                                                 
                                     <button class="btn btn-sm btn-danger btn-delete"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-trash"></i> Delete
                                     </button>
@@ -1143,7 +1272,7 @@ jQuery(function ($) {
                     //     },
                     //     {
                     //         targets: 4,
-                    //         width: "150px"
+                    //         width: "100px"
                     //     },
                     //     {
                     //         targets: 5,
@@ -1219,15 +1348,21 @@ jQuery(function ($) {
                             searchable: false,
                             render: function (data, type, row) {
                                 return `
-                                <div class="d-flex align-items-center gap-1">
+                                 <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-primary btn-copy"
+                                        style="width:100px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-copy"></i> Copy
+                                    </button>
+
                                     <button class="btn btn-sm btn-warning btn-edit"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-edit"></i> Edit
                                     </button>
                                                 
                                     <button class="btn btn-sm btn-danger btn-delete"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-trash"></i> Delete
                                     </button>
@@ -1244,7 +1379,7 @@ jQuery(function ($) {
                     //     },
                     //     {
                     //         targets: 4,
-                    //         width: "150px"
+                    //         width: "100px"
                     //     },
                     //     {
                     //         targets: 5,
@@ -1320,15 +1455,21 @@ jQuery(function ($) {
                             searchable: false,
                             render: function (data, type, row) {
                                 return `
-                                <div class="d-flex align-items-center gap-1">
+                                 <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-primary btn-copy"
+                                        style="width:100px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-copy"></i> Copy
+                                    </button>
+
                                     <button class="btn btn-sm btn-warning btn-edit"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-edit"></i> Edit
                                     </button>
                                                 
                                     <button class="btn btn-sm btn-danger btn-delete"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-trash"></i> Delete
                                     </button>
@@ -1345,7 +1486,7 @@ jQuery(function ($) {
                     //     },
                     //     {
                     //         targets: 4,
-                    //         width: "150px"
+                    //         width: "100px"
                     //     },
                     //     {
                     //         targets: 5,
@@ -1421,15 +1562,21 @@ jQuery(function ($) {
                             searchable: false,
                             render: function (data, type, row) {
                                 return `
-                                <div class="d-flex align-items-center gap-1">
+                                 <div class="d-flex align-items-center gap-1">
+                                    <button class="btn btn-sm btn-primary btn-copy"
+                                        style="width:100px; white-space:nowrap;"
+                                        data-id="${row.idLog}">
+                                        <i class="fa fa-copy"></i> Copy
+                                    </button>
+
                                     <button class="btn btn-sm btn-warning btn-edit"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-edit"></i> Edit
                                     </button>
                                                 
                                     <button class="btn btn-sm btn-danger btn-delete"
-                                        style="width:150px; white-space:nowrap;"
+                                        style="width:100px; white-space:nowrap;"
                                         data-id="${row.idLog}">
                                         <i class="fa fa-trash"></i> Delete
                                     </button>
@@ -1446,7 +1593,7 @@ jQuery(function ($) {
                     //     },
                     //     {
                     //         targets: 4,
-                    //         width: "150px"
+                    //         width: "100px"
                     //     },
                     //     {
                     //         targets: 5,

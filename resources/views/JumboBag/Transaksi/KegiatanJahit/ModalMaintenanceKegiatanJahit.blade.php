@@ -176,9 +176,17 @@
                             </div>
                         </div>
                         <div class="form-group"style="flex: 0.15" id="div_jumlahOperator">
-                            <label for="jumlah_operator">Jumlah Operator</label>
+                            <label for="jumlah_operator">Jumlah Operator Hadir</label>
                             <div class="input-group">
                                 <input type="number" name="jumlah_operator" id="jumlah_operator"
+                                    class="form-control" min="0" enterkeyhint="enter" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-group"style="flex: 0.15" id="div_jumlahOperator">
+                            <label for="jumlah_operator_tidakHadir">Jumlah Operator Tidak Hadir</label>
+                            <div class="input-group">
+                                <input type="number" name="jumlah_operator_tidakHadir" id="jumlah_operator_tidakHadir"
                                     class="form-control" min="0" enterkeyhint="enter" readonly>
                             </div>
                         </div>

@@ -29,8 +29,6 @@ class EffisiensiController extends Controller
     }
     public function show(Request $request, $id)
     {
-
-
         if ($id == 'prosesLapEffisiensi') {
 
             $tanggal = $request->tanggal;
@@ -39,6 +37,74 @@ class EffisiensiController extends Controller
                 DB::connection('ConnCircular')->transaction(function () use ($tanggal) {
 
                     // 1. Hapus data laporan lama
+                    // DB::connection('ConnCircular')
+                    //     ->table('T_Laporan_Eff')
+                    //     ->delete();
+                    // $cekTanggal = DB::connection('ConnCircular')
+                    //     ->table('T_Laporan_EffTEMP')
+                    //     ->whereDate('Tanggal', $tanggal)
+                    //     ->exists();
+
+                    // // 2. Jika tanggal sudah ada, hapus seluruh data pada tanggal tersebut
+                    // if ($cekTanggal) {
+                    //     DB::connection('ConnCircular')
+                    //         ->table('T_Laporan_EffTEMP')
+                    //         ->whereDate('Tanggal', $tanggal)
+                    //         ->delete();
+                    // }
+ 
+                    // // 3. Ambil data dari T_Laporan_Eff yang memiliki Id_Order
+                    // $data = DB::connection('ConnCircular')
+                    //     ->table('T_Laporan_Eff')
+                    //     ->whereDate('Tanggal', $tanggal)
+                    //     ->whereNotNull('Id_Order')
+                    //     ->selectRaw("
+                    //         '1' AS Id_Lokasi,
+                    //         Id_Lap,
+                    //         Tanggal,
+                    //         No_Mesin,
+                    //         Id_Order,
+                    //         Rpm_P,
+                    //         Eff_P,
+                    //         Mtr_P,
+                    //         Rpm_S,
+                    //         Eff_S,
+                    //         Mtr_S,
+                    //         Rpm_M,
+                    //         Eff_M,
+                    //         Mtr_M,
+                    //         Rata_Eff,
+                    //         Tot_Mtr,
+                    //         Ket,
+                    //         Rata_KetP,
+                    //         Rata_KetS,
+                    //         Rata_KetM,
+                    //         SubEff,
+                    //         Rata_Mtr,
+                    //         Rpm,
+                    //         AfalanWA,
+                    //         AfalanWE,
+                    //         EfektivitasMesin
+                    //     ")
+                    //     ->get();
+
+                    // // 4. Insert data ke T_Laporan_EffTEMP
+                    // if ($data->isNotEmpty()) {
+
+                    //     $insertData = $data->map(function ($item) {
+                    //         return (array) $item;
+                    //     })->toArray();
+
+                    //     // Insert bertahap, maksimal 100 baris per query
+                    //     foreach (array_chunk($insertData, 50) as $chunk) {
+
+                    //         DB::connection('ConnCircular')
+                    //             ->table('T_Laporan_EffTEMP')
+                    //             ->insert($chunk);
+                    //     }
+                    // }
+
+                    // 5. Hapus seluruh data T_Laporan_Eff
                     DB::connection('ConnCircular')
                         ->table('T_Laporan_Eff')
                         ->delete();
@@ -389,6 +455,70 @@ class EffisiensiController extends Controller
                             ->update([
                                 'EfektivitasMesin' => $val
                             ]);
+                    }
+
+                    $cekTanggal = DB::connection('ConnCircular')
+                        ->table('T_Laporan_EffTEMP')
+                        ->whereDate('Tanggal', $tanggal)
+                        ->exists();
+
+                    // 2. Jika tanggal sudah ada, hapus seluruh data pada tanggal tersebut
+                    if ($cekTanggal) {
+                        DB::connection('ConnCircular')
+                            ->table('T_Laporan_EffTEMP')
+                            ->whereDate('Tanggal', $tanggal)
+                            ->delete();
+                    }
+ 
+                    // 3. Ambil data dari T_Laporan_Eff yang memiliki Id_Order
+                    $data = DB::connection('ConnCircular')
+                        ->table('T_Laporan_Eff')
+                        ->whereDate('Tanggal', $tanggal)
+                        ->whereNotNull('Id_Order')
+                        ->selectRaw("
+                            '1' AS Id_Lokasi,
+                            Id_Lap,
+                            Tanggal,
+                            No_Mesin,
+                            Id_Order,
+                            Rpm_P,
+                            Eff_P,
+                            Mtr_P,
+                            Rpm_S,
+                            Eff_S,
+                            Mtr_S,
+                            Rpm_M,
+                            Eff_M,
+                            Mtr_M,
+                            Rata_Eff,
+                            Tot_Mtr,
+                            Ket,
+                            Rata_KetP,
+                            Rata_KetS,
+                            Rata_KetM,
+                            SubEff,
+                            Rata_Mtr,
+                            Rpm,
+                            AfalanWA,
+                            AfalanWE,
+                            EfektivitasMesin
+                        ")
+                        ->get();
+
+                    // 4. Insert data ke T_Laporan_EffTEMP
+                    if ($data->isNotEmpty()) {
+
+                        $insertData = $data->map(function ($item) {
+                            return (array) $item;
+                        })->toArray();
+
+                        // Insert bertahap, maksimal 100 baris per query
+                        foreach (array_chunk($insertData, 50) as $chunk) {
+
+                            DB::connection('ConnCircular')
+                                ->table('T_Laporan_EffTEMP')
+                                ->insert($chunk);
+                        }
                     }
                 });
 
