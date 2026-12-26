@@ -26,6 +26,19 @@ jQuery(function ($) {
     tgl_awal.valueAsDate = new Date();
     tgl_akhir.valueAsDate = new Date();
 
+    tgl_awal.addEventListener("keypress", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            tgl_akhir.focus();
+        }
+    });
+
+    tgl_akhir.addEventListener("keypress", function (event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            $("#" + slcTypeMesin.id).select2("open");
+        }
+    });
     //#region Select2
 
     $("#" + slcTypeMesin.id).select2({
@@ -45,6 +58,7 @@ jQuery(function ($) {
             // case "Belt":
             //     break;
         }
+        $("#" + slcShift.id).select2("open");
     });
 
     $("#" + slcShift.id).select2({
@@ -64,6 +78,7 @@ jQuery(function ($) {
             // case "Belt":
             //     break;
         }
+        btn_redisplay.focus();
     });
 
     $("#" + slcRev.id).select2({
