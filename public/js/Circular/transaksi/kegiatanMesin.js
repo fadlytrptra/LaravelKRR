@@ -1070,40 +1070,6 @@ function prosesIsi(x_meter) {
 
 function prosesKoreksi() {
     // if (slcShift.value.trim() == "M" && slcStatusLog.value.trim() == "01") {
-    if (slcStatusLog.value.trim() == "01") {
-        if (
-            hidIdMesin.value == 217 ||
-            hidIdMesin.value == 271 ||
-            hidIdMesin.value == 301 ||
-            hidIdMesin.value == 310 ||
-            hidIdMesin.value == 330 ||
-            hidIdMesin.value == 336 ||
-            hidIdMesin.value == 347 ||
-            hidIdMesin.value == 349 ||
-            hidIdMesin.value == 350
-        ) {
-            // txtCounterAkhir.focus();
-        } else {
-            $.ajax({
-                url: "/order/show/DataRPMPagi",
-                type: "GET",
-                data: {
-                    _token: csrfToken,
-                    hidIdMesin: hidIdMesin.value,
-                    txtRpm: txtRpm.value,
-                    dtTanggal1: dtTanggal1.value,
-                    slcShift: slcShift.value.trim()
-                },
-                success: function (data) {
-                    console.log("data rpm berhasil update");
-                },
-                error: function (xhr, status, error) {
-                    var err = eval("(" + xhr.responseText + ")");
-                    alert(err.Message);
-                },
-            });
-        }
-    }
     fetchStatement(
         "/sp-order/sp_Update_Log_Mesin/" +
         slcIdLog.value.trim() +
@@ -1142,6 +1108,40 @@ function prosesKoreksi() {
             tgl_akhir.disabled = false;
             slcShiftTable.disabled = false;
             // showToast("Data berhasil dikoreksi!", "success");
+            if (slcStatusLog.value.trim() == "01") {
+                if (
+                    hidIdMesin.value == 217 ||
+                    hidIdMesin.value == 271 ||
+                    hidIdMesin.value == 301 ||
+                    hidIdMesin.value == 310 ||
+                    hidIdMesin.value == 330 ||
+                    hidIdMesin.value == 336 ||
+                    hidIdMesin.value == 347 ||
+                    hidIdMesin.value == 349 ||
+                    hidIdMesin.value == 350
+                ) {
+                    // txtCounterAkhir.focus();
+                } else {
+                    $.ajax({
+                        url: "/order/show/DataRPMPagi",
+                        type: "GET",
+                        data: {
+                            _token: csrfToken,
+                            hidIdMesin: hidIdMesin.value,
+                            txtRpm: txtRpm.value,
+                            dtTanggal1: dtTanggal1.value,
+                            slcShift: slcShift.value.trim()
+                        },
+                        success: function (data) {
+                            console.log("data rpm berhasil update");
+                        },
+                        error: function (xhr, status, error) {
+                            var err = eval("(" + xhr.responseText + ")");
+                            alert(err.Message);
+                        },
+                    });
+                }
+            }
             $.ajax({
                 url: "/order/show/HasilKgLogMesin",
                 type: "GET",

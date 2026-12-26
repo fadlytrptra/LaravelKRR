@@ -2294,6 +2294,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('CekGantiUkuranCL', App\Http\Controllers\QC\Circular\CekGantiUkuranCLController::class);
     Route::resource('PemberhentianMesinCL', App\Http\Controllers\QC\Circular\PemberhentianMesinCLController::class);
     Route::resource('ACCCekGantiUkuranCL', App\Http\Controllers\QC\Circular\ACCCekGantiUkuranCLController::class);
+    Route::resource('CekLogCircular', App\Http\Controllers\QC\Circular\CekLogCircularController::class);
     Route::resource('VerifikasiSM', App\Http\Controllers\QC\Extruder\VerifikasiSMController::class);
     Route::resource('PengecekanMB', App\Http\Controllers\QC\Extruder\PengecekanMBController::class);
     Route::resource('BenangNG', App\Http\Controllers\QC\Extruder\BenangNGController::class);

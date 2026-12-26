@@ -2569,10 +2569,16 @@ class OrderCircularController extends Controller
                 $sp_data[12] = $jamAkhirFull; // @jam2
                 array_splice($sp_data, 11, 0, [$user]);
                 // dd($sp_data);
-                $results = DB::connection('ConnCircular')->statement(
-                    'exec sp_Update_Log_Mesin @Id_Log = ?, @tgl_log = ?, @id_mesin = ?, @shift = ?, @id_order = ?, @id_karyawan = ?, @Counter_Mesin_awal = ?, @Counter_Mesin_Akhir = ?, @A_Rpm = ?, @A_N_Shutle = ?, @status_log = ?, @id_user = ?, @jam1 = ?, @jam2 = ?, @MeterManual = ?',
-                    [$sp_data[0], $sp_data[1], $sp_data[2], $sp_data[3], $sp_data[4], $sp_data[5], $sp_data[6], $sp_data[7], $sp_data[8], $sp_data[9], $sp_data[10], $sp_data[11], $sp_data[12], $sp_data[13], $sp_data[14]]
+                $rev = DB::connection('ConnCircular')->statement(
+                    'exec SP_4451_CekLogCL @kode = ?, @Id_Log = ?',
+                    [2, $sp_data[0]]
                 );
+                if ($rev) {
+                    $results = DB::connection('ConnCircular')->statement(
+                        'exec sp_Update_Log_Mesin @Id_Log = ?, @tgl_log = ?, @id_mesin = ?, @shift = ?, @id_order = ?, @id_karyawan = ?, @Counter_Mesin_awal = ?, @Counter_Mesin_Akhir = ?, @A_Rpm = ?, @A_N_Shutle = ?, @status_log = ?, @id_user = ?, @jam1 = ?, @jam2 = ?, @MeterManual = ?',
+                        [$sp_data[0], $sp_data[1], $sp_data[2], $sp_data[3], $sp_data[4], $sp_data[5], $sp_data[6], $sp_data[7], $sp_data[8], $sp_data[9], $sp_data[10], $sp_data[11], $sp_data[12], $sp_data[13], $sp_data[14]]
+                    );
+                }
                 return $results;
             // $sp_data[11] = str_replace('_', ':', $sp_data[11]); // @jam1
             // $sp_data[12] = str_replace('_', ':', $sp_data[12]); // @jam2
