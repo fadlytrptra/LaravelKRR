@@ -183,7 +183,7 @@
                             </div>
                         </div>
 
-                        <div class="form-group"style="flex: 0.15" id="div_jumlahOperator">
+                        <div class="form-group"style="flex: 0.15; display: none" id="div_jumlahOperator">
                             <label for="jumlah_operator_tidakHadir">Jumlah Operator Tidak Hadir</label>
                             <div class="input-group">
                                 <input type="number" name="jumlah_operator_tidakHadir" id="jumlah_operator_tidakHadir"
