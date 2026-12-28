@@ -123,7 +123,7 @@
                                         <th>Hasil Meter</th>
                                         <th>Hasil KG</th>
                                         <th>Status Log</th>
-                                        <th>Rev</th>
+                                        <th>Jumlah Rev</th>
                                         <th>Action</th>
                                     </tr>
                                 </thead>

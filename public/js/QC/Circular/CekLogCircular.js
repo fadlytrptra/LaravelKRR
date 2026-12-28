@@ -255,6 +255,11 @@ jQuery(function ($) {
         columns.forEach(function (column) {
             let value = data[column] ?? "";
 
+            // Penyesuaian nomor Rev untuk tampilan
+            if (column === "Rev" && value !== "Current") {
+                value = parseInt(value) - 1;
+            }
+
             let className = differentColumns.includes(column)
                 ? "data-different"
                 : "";
@@ -278,14 +283,20 @@ jQuery(function ($) {
                 }).length
             ) || 0;
 
-            label1 = totalRev > 0 ? "Rev-" + totalRev : "";
+            label1 = totalRev > 0
+                ? "Rev-" + (totalRev - 1)
+                : "";
+
             label2 = "Current Data";
 
         } else {
             const currentRev = parseInt(rev) || 0;
 
-            label1 = currentRev > 1 ? "Rev-" + (currentRev - 1) : "";
-            label2 = "Rev-" + currentRev;
+            label1 = currentRev > 1
+                ? "Rev-" + (currentRev - 2)
+                : "";
+
+            label2 = "Rev-" + (currentRev - 1);
         }
 
         $("#label_table_detail1").text(label1);
@@ -357,7 +368,7 @@ jQuery(function ($) {
         // Tambahkan pilihan Rev
         for (let i = 1; i <= totalRev; i++) {
             $("#" + slcRev.id).append(
-                new Option("Rev-" + i, i)
+                new Option("Rev-" + (i - 1), i)
             );
         }
 
