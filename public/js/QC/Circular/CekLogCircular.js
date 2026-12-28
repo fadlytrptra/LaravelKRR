@@ -43,6 +43,7 @@ jQuery(function ($) {
 
     $("#" + slcTypeMesin.id).select2({
         placeholder: "-- Pilih Type Mesin --",
+        allowClear: true,
         // dropdownParent: $("#div_parentSelectTypeMesin"),
     });
 
@@ -63,6 +64,7 @@ jQuery(function ($) {
 
     $("#" + slcShift.id).select2({
         placeholder: "-- Pilih Shift --",
+        allowClear: true,
         // dropdownParent: $("#div_parentSelectShift"),
     });
 
