@@ -6,7 +6,6 @@ $(document).ready(function () {
     let loadingElement = document.getElementById("tableSPLoading");
     let advancedFilters = [];
 
-
     // ==========================================
     // VALIDASI
     // ==========================================
@@ -151,10 +150,7 @@ $(document).ready(function () {
         // }
 
         // DATE TIME EQUAL / NOT EQUAL
-        if (
-            config.type === "date" &&
-            (operator === "=" || operator === "!=")
-        ) {
+        if (config.type === "date" && (operator === "=" || operator === "!=")) {
             group.find(".search-date-single").show();
             return;
         }
@@ -173,7 +169,6 @@ $(document).ready(function () {
 
         // OPERATOR TEKS
         group.find(".search-text-value").show();
-
         if (operator === "in" || operator === "notin") {
             group.find(".search-helper").show();
         }
@@ -185,28 +180,20 @@ $(document).ready(function () {
     // ==========================================
     $(".advanced-filter-group").each(function () {
         const group = $(this);
-
         group.find(".column-select").on("change", function () {
 
             clearAdvancedSearchInputs(group);
 
             const column = $(this).val();
-
             const filterType = group.find(".filter-type");
-
             filterType.val(column ? "=" : "");
 
             // Jika Column dihapus, Filter Type dan Sorting ikut reset
             if (!column) {
-
                 filterType.val("").prop("disabled", true);
-
                 group.find(".sort-order").val("");
-
             }
-
             updateAdvancedSearchGroup(group);
-
         });
 
         group.find(".filter-type").on("change", function () {
@@ -223,30 +210,16 @@ $(document).ready(function () {
     // ==========================================
 
     function initAdvancedSelectClearButtons() {
-
-        $(".advanced-filter-group").find(
-            ".column-select, .filter-type, .sort-order"
-        ).each(function () {
-
+        $(".advanced-filter-group").find(".column-select, .filter-type, .sort-order").each(function () {
             const select = $(this);
 
-            // Jangan membungkus ulang
-            if (
-                select.parent().hasClass(
-                    "advanced-select-clear-wrapper"
-                )
-            ) {
+            if (select.parent().hasClass("advanced-select-clear-wrapper")) {
                 return;
             }
 
-            // Bungkus dropdown
-            select.wrap(
-                '<div class="advanced-select-clear-wrapper"></div>'
-            );
-
+            select.wrap('<div class="advanced-select-clear-wrapper"></div>');
             const wrapper = select.parent();
 
-            // Buat tombol X
             const clearButton = $(`
                 <button
                     type="button"
@@ -259,13 +232,7 @@ $(document).ready(function () {
 
             wrapper.append(clearButton);
 
-
-            // ======================================
-            // TAMPILKAN X JIKA ADA NILAI
-            // ======================================
-
             function updateClearButton() {
-
                 const hasValue =
                     select.val() !== null &&
                     String(select.val()).trim() !== "";
@@ -274,44 +241,19 @@ $(document).ready(function () {
 
             }
 
-
-            // ======================================
-            // EVENT PERUBAHAN DROPDOWN
-            // ======================================
-
-            select.on(
-                "change.advancedClear",
-                updateClearButton
-            );
-
-
-            // ======================================
-            // KLIK X
-            // ======================================
+            select.on("change.advancedClear", updateClearButton);
 
             clearButton.on("click", function (event) {
-
                 event.preventDefault();
                 event.stopPropagation();
-
                 select.val("").trigger("change");
-
                 updateClearButton();
-
             });
-
-
             updateClearButton();
-
         });
-
     }
 
-
-    // Jalankan
     initAdvancedSelectClearButtons();
-
-
 
     function parseTanggal(value) {
         const text = cleanCell(value);
@@ -342,11 +284,6 @@ $(document).ready(function () {
 
     }
 
-
-    // ==========================================
-    // HELPER MEMBERSIHKAN CELL
-    // ==========================================
-
     function cleanCell(value) {
         const element = document.createElement("div");
         element.innerHTML = String(value ?? "").replace(/<br\s*\/?>/gi, " ");
@@ -355,51 +292,32 @@ $(document).ready(function () {
     }
 
     function parseApprovalDate(value) {
+        const text = cleanCell(value);
 
-    const text = cleanCell(value);
+            if (!text || text === "-" || text.toLowerCase() === "tidak perlu acc") {
+                return "";
+            }
 
-        if (
-            !text ||
-            text === "-" ||
-            text.toLowerCase() === "tidak perlu acc"
-        ) {
-            return "";
-        }
+            const mdy = text.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
 
-        // FORMAT MM/DD/YYYY HH:mm:ss
-        // Contoh: 12/16/2026 13:10:35
+            if (mdy) {
+                return (
+                    mdy[3] + "-" +
+                    mdy[1].padStart(2, "0") + "-" +
+                    mdy[2].padStart(2, "0")
+                );
+            }
 
-        const mdy = text.match(
-            /(\d{1,2})\/(\d{1,2})\/(\d{4})/
-        );
+            // FORMAT YYYY-MM-DD
+            const iso = text.match(/(\d{4})-(\d{2})-(\d{2})/);
 
-        if (mdy) {
-
-            return (
-                mdy[3] + "-" +
-                mdy[1].padStart(2, "0") + "-" +
-                mdy[2].padStart(2, "0")
-            );
-
-        }
-
-        // FORMAT YYYY-MM-DD
-        const iso = text.match(
-            /(\d{4})-(\d{2})-(\d{2})/
-        );
-
-        if (iso) {
-            return iso[0];
-        }
+            if (iso) {
+                return iso[0];
+            }
 
         return "";
     }
 
-
-    // ==========================================
-    // HELPER MENGAMBIL MULTIPLE VALUE
-    // KODE BARANG / NAMA BARANG / SUB KATEGORI
-    // ==========================================
     function getCellTokens(value) {
         const element = document.createElement("div");
         element.innerHTML = String(value ?? "").replace(/<br\s*\/?>/gi, ",");
@@ -412,13 +330,6 @@ $(document).ready(function () {
             .filter(Boolean);
 
     }
-
-
-    // ==========================================
-    // HELPER PARSING TANGGAL DAN JAM
-    // MM/DD/YYYY HH:mm:ss
-    // -> YYYY-MM-DDTHH:mm:ss
-    // ==========================================
 
     function parseDateTime(value) {
         const text = cleanCell(value);
@@ -458,10 +369,6 @@ $(document).ready(function () {
         return "";
     }
 
-
-    // ==========================================
-    // NORMALISASI INPUT DATETIME-LOCAL
-    // ==========================================
     function normalizeDateInput(value) {
         const text = String(value || "").trim();
         if (!text) return "";
@@ -469,10 +376,6 @@ $(document).ready(function () {
         return text.length === 16 ? text + ":00" : text;
     }
 
-
-    // ==========================================
-    // AMBIL DATA ASLI DARI DATATABLES
-    // ==========================================
     function getAdvancedCellValue(settings, data, dataIndex, columnIndex) {
         const rowMeta = settings.aoData[dataIndex];
         const originalData = rowMeta?._aData;
@@ -489,10 +392,6 @@ $(document).ready(function () {
         return value;
     }
 
-
-    // ==========================================
-    // HELPER MEMBACA LIST IN / NOT IN
-    // ==========================================
     function parseInValues(value) {
         return String(value || "")
             .split(",")
@@ -503,9 +402,6 @@ $(document).ready(function () {
     }
 
 
-    // ==========================================
-    // HELPER ADVANCED SEARCH MATCHING
-    // ==========================================
     function matchesAdvancedFilter(settings, data, dataIndex, filter) {
         const config = advancedColumnConfig[filter.column];
 
@@ -523,18 +419,11 @@ $(document).ready(function () {
         // ======================================
         // IS NULL / IS NOT NULL
         // ======================================
-        const isEmpty = config.type === "date"
-        ? !parseApprovalDate(rawValue)
-        : (
-            actualText === "" ||
-            actualText === "-" ||
-            actualLower === "null"
-        );
+        const isEmpty = config.type === "date" ? !parseApprovalDate(rawValue) : (actualText === "" || actualText === "-" || actualLower === "null");
 
         if (operator === "isnull") {
             return isEmpty;
         }
-
         if (operator === "isnotnull") {
             return !isEmpty;
         }
@@ -542,15 +431,11 @@ $(document).ready(function () {
         // ======================================
         // EQUAL / NOT EQUAL
         // ======================================
-
         if (operator === "=" || operator === "!=") {
             let isEqual = false;
 
             if (config.type === "date") {
-
                 const actualDate = parseApprovalDate(rawValue);
-
-                // Input type=date menghasilkan YYYY-MM-DD
                 const expectedDate = String(expected || "").trim();
 
                 if (!actualDate) {
@@ -566,30 +451,18 @@ $(document).ready(function () {
                 isEqual = actualDate === expectedDate;
 
             } else {
-                const expectedText = String(expected || "")
-                    .trim()
-                    .toLowerCase();
+                const expectedText = String(expected || "").trim().toLowerCase();
 
                 if (filter.column === "FilterDivisiBarang") {
-
-                    // Equal / Not Equal tetap menggunakan kode kategori
                     const tokens = getCellTokens(rawCodeValue);
-
                     isEqual = tokens.includes(expectedText);
-
                 } else if (config.multi) {
-
                     const tokens = getCellTokens(rawValue);
-
                     isEqual = tokens.includes(expectedText);
-
                 } else {
-
                     isEqual = actualLower === expectedText;
-
                 }
             }
-
             return operator === "=" ? isEqual : !isEqual;
         }
 
@@ -604,18 +477,13 @@ $(document).ready(function () {
         // ======================================
         // IN / NOT IN
         // ======================================
-
         if (operator === "in" || operator === "notin") {
             const searchValues = parseInValues(expected);
-
             let actualValues = config.multi ? getCellTokens(rawValue) : [actualLower];
 
             if (config.type === "date") {
-
                 const dateValue = parseApprovalDate(rawValue);
-
                 actualValues = dateValue ? [dateValue] : [];
-
                 const dateSearchValues = searchValues
                     .map(function (value) {
                         return parseApprovalDate(value);
@@ -632,7 +500,6 @@ $(document).ready(function () {
             const found = actualValues.some(function (value) {
                 return searchValues.includes(value);
             });
-
             return operator === "in" ? found : !found;
         }
 
@@ -687,11 +554,8 @@ $(document).ready(function () {
         }
 
         // ==========================================
-        // 1. SEARCH NOMOR SP
-        // PRIORITAS UTAMA
-        // ABAIKAN SEMUA FILTER
+        // SEARCH NOMOR SP
         // ==========================================
-
         const searchTerm = String(settings.oPreviousSearch?.sSearch || "").trim().toLowerCase();
         const nomorSP = cleanCell(data[0]).toLowerCase();
 
@@ -700,26 +564,21 @@ $(document).ready(function () {
         }
 
         // ==========================================
-        // 2. ADVANCED SEARCH
-        // TIDAK MENGIKUTI FILTER TANGGAL
+        // ADVANCED SEARCH
         // ==========================================
-
         if (advancedFilters.length > 0) {
             for (const filter of advancedFilters) {
                 if (!matchesAdvancedFilter(settings, data, dataIndex, filter)) {
                     return false;
                 }
             }
-
             return true;
         }
 
 
         // ==========================================
-        // 3. FILTER RENTANG TANGGAL
-        // BERLAKU JIKA ADVANCED SEARCH TIDAK AKTIF
+        // FILTER RENTANG TANGGAL
         // ==========================================
-
         const tanggalMulai = tgl_awal.value;
         const tanggalAkhir = tgl_akhir.value;
 
@@ -762,7 +621,6 @@ $(document).ready(function () {
         return true;
     };
 
-
     filterListSPSudahAcc._filterListSPSudahAcc = true;
 
     $.fn.dataTable.ext.search.push(filterListSPSudahAcc);
@@ -770,26 +628,21 @@ $(document).ready(function () {
     // ==========================================
     // LOADING SEBELUM DRAW PERTAMA
     // ==========================================
-
     if (tableWrapper) {
         tableWrapper.style.visibility = "hidden";
     }
-
     if (loadingElement) {
         loadingElement.style.display = "block";
     }
-
     $("#table_SP").one("draw.dt", function () {
         if (tableWrapper) {
             tableWrapper.style.visibility = "visible";
         }
-
         if (loadingElement) {
             loadingElement.style.display = "none";
         }
 
     });
-
 
     // ==========================================
     // INISIALISASI DATATABLES
@@ -833,10 +686,7 @@ $(document).ready(function () {
     // ==========================================
     // APPLY ADVANCED SEARCH
     // ==========================================
-
-
     $("#applySearch").on("click", function () {
-
         const newFilters = [];
         const newSortOrders = [];
 
@@ -844,56 +694,32 @@ $(document).ready(function () {
         let errorMessage = "";
         let firstInvalidInput = null;
 
-
-        // ==========================================
-        // LOOP SEARCH DEFINITION
-        // ==========================================
-
         $(".advanced-filter-group").each(function (index) {
-
             if (!isValid) return false;
-
             const group = $(this);
             const definition = index + 1;
-
             const column = group.find(".column-select").val();
             const operator = group.find(".filter-type").val();
             const sortOrder = group.find(".sort-order").val();
-
             const config = advancedColumnConfig[column];
-
 
             // ======================================
             // VALIDASI COLUMN
             // ======================================
-
-            // Baris benar-benar kosong
             if (!column && !operator && !sortOrder) {
                 return;
             }
 
-            // Jika filter atau sorting dipilih,
-            // column wajib dipilih
             if (!column) {
-
                 isValid = false;
-
-                errorMessage =
-                    `Column pada Search Definition ${definition} belum dipilih.`;
-
+                errorMessage = `Column pada Search Definition ${definition} belum dipilih.`;
                 firstInvalidInput = group.find(".column-select")[0];
-
                 return false;
             }
 
-
             if (!config) {
-
                 isValid = false;
-
-                errorMessage =
-                    `Column Search Definition ${definition} tidak valid.`;
-
+                errorMessage = `Column Search Definition ${definition} tidak valid.`;
                 return false;
             }
 
@@ -901,83 +727,49 @@ $(document).ready(function () {
             // ======================================
             // SORTING
             // ======================================
-
             if (sortOrder) {
-
                 newSortOrders.push([
                     config.index,
                     sortOrder
                 ]);
-
             }
-
 
             // ======================================
             // SORTING SAJA TANPA FILTER
             // ======================================
-
             if (!operator) {
                 return;
             }
 
-
             let value = null;
-
 
             // ======================================
             // IS NULL / IS NOT NULL
-            // TIDAK MEMBUTUHKAN SEARCH VALUE
             // ======================================
-
-            if (
-                operator === "isnull" ||
-                operator === "isnotnull"
-            ) {
-
+            if (operator === "isnull" || operator === "isnotnull") {
                 value = null;
-
             }
-
 
             // ======================================
             // IS BETWEEN / IS NOT BETWEEN
             // ======================================
 
-            else if (
-                operator === "isbetween" ||
-                operator === "notbetween"
-            ) {
-
+            else if (operator === "isbetween" || operator === "notbetween") {
                 if (config.type === "date") {
-
                     const from = group.find(".search-date-from").val();
-
                     const to = group.find(".search-date-to").val();
 
                     if (!from || !to) {
-
                         isValid = false;
-
-                        errorMessage =
-                            `Tanggal dan jam awal/akhir Search Definition ${definition} harus diisi.`;
-
-                        firstInvalidInput = !from
-                            ? group.find(".search-date-from")[0]
-                            : group.find(".search-date-to")[0];
-
+                        errorMessage = `Tanggal dan jam awal/akhir Search Definition ${definition} harus diisi.`;
+                        firstInvalidInput = !from ? group.find(".search-date-from")[0] : group.find(".search-date-to")[0];
                         return false;
                     }
 
                     if (normalizeDateInput(from) > normalizeDateInput(to)) {
-
                         isValid = false;
-
-                        errorMessage =
-                            `Tanggal awal lebih besar daripada tanggal akhir pada Search Definition ${definition}.`;
-
-                        firstInvalidInput =
-                            group.find(".search-date-from")[0];
-
+                        errorMessage = `Tanggal awal lebih besar daripada tanggal akhir pada Search Definition ${definition}.`;
+                        firstInvalidInput = group.find(".search-date-from")[0];
                         return false;
                     }
 
@@ -987,18 +779,12 @@ $(document).ready(function () {
                     };
 
                 } else {
-
                     const from = group.find(".search-text-from").val().trim();
-
                     const to = group.find(".search-text-to").val().trim();
 
                     if (!from || !to) {
-
                         isValid = false;
-
-                        errorMessage =
-                            `Nilai awal dan akhir Search Definition ${definition} harus diisi.`;
-
+                        errorMessage = `Nilai awal dan akhir Search Definition ${definition} harus diisi.`;
                         firstInvalidInput = !from
                             ? group.find(".search-text-from")[0]
                             : group.find(".search-text-to")[0];
@@ -1007,15 +793,9 @@ $(document).ready(function () {
                     }
 
                     if (from.toLowerCase() > to.toLowerCase()) {
-
                         isValid = false;
-
-                        errorMessage =
-                            `Nilai awal lebih besar daripada nilai akhir Search Definition ${definition}.`;
-
-                        firstInvalidInput =
-                            group.find(".search-text-from")[0];
-
+                        errorMessage = `Nilai awal lebih besar daripada nilai akhir Search Definition ${definition}.`;
+                        firstInvalidInput = group.find(".search-text-from")[0];
                         return false;
                     }
 
@@ -1023,90 +803,50 @@ $(document).ready(function () {
                         from: from,
                         to: to
                     };
-
                 }
-
             }
-
 
             // ======================================
             // JENIS SP
             // ======================================
-
-            else if (
-                column === "JenisSP" &&
-                (operator === "=" || operator === "!=")
-            ) {
-
+            else if (column === "JenisSP" && (operator === "=" || operator === "!=")) {
                 value = group.find(".search-jenis-sp").val();
-
             }
-
 
             // ======================================
             // SUB KATEGORI
             // EQUAL / NOT EQUAL
             // ======================================
-
-            else if (
-                column === "FilterDivisiBarang" &&
-                (operator === "=" || operator === "!=")
-            ) {
-
+            else if (column === "FilterDivisiBarang" && (operator === "=" || operator === "!=")) {
                 value = group.find(".search-subcategory").val();
-
             }
-
 
             // ======================================
             // TANGGAL APPROVAL
             // EQUAL / NOT EQUAL
             // ======================================
-
-            else if (
-                config.type === "date" &&
-                (operator === "=" || operator === "!=")
-            ) {
-
+            else if (config.type === "date" && (operator === "=" || operator === "!=")) {
                 value = group.find(".search-date-single").val();
-
             }
-
 
             // ======================================
             // TEXT / CONTAINS / IN / NOT IN
             // ======================================
-
             else {
-
                 value = group.find(".search-text-value").val().trim();
-
             }
-
 
             // ======================================
             // VALIDASI SEARCH VALUE
             // ======================================
-
             const noValueRequired = [
                 "isnull",
                 "isnotnull"
             ].includes(operator);
 
-            if (
-                !noValueRequired &&
-                (
-                    value === null ||
-                    value === undefined ||
-                    value === ""
-                )
-            ) {
-
+            if (!noValueRequired && (value === null || value === undefined || value === "")) {
                 isValid = false;
-
-                errorMessage =
-                    `Search Value pada Search Definition ${definition} belum diisi.`;
-
+                errorMessage = `Search Value pada Search Definition ${definition} belum diisi.`;
                 firstInvalidInput = group.find(
                     ".search-text-value, " +
                     ".search-date-single, " +
@@ -1117,44 +857,29 @@ $(document).ready(function () {
                 return false;
             }
 
-
             // ======================================
             // SIMPAN ADVANCED FILTER
             // ======================================
-
             newFilters.push({
-
                 column: column,
                 operator: operator,
                 value: value
-
             });
-
         });
-
 
         // ==========================================
         // VALIDASI
         // ==========================================
-
         if (!isValid) {
-
             Swal.fire({
-
                 icon: "warning",
-
                 title: "Advanced Search belum lengkap",
-
                 text: errorMessage
-
             }).then(function () {
-
                 if (firstInvalidInput) {
                     firstInvalidInput.focus();
                 }
-
             });
-
             return;
         }
 
@@ -1162,87 +887,44 @@ $(document).ready(function () {
         // ==========================================
         // SIMPAN FILTER
         // ==========================================
-
         advancedFilters = newFilters;
-
 
         // ==========================================
         // TERAPKAN SORTING
         // ==========================================
-
         if (newSortOrders.length > 0) {
-
-            // Urutan sorting mengikuti Search Definition 1, 2, 3
             table.order(newSortOrders);
-
         } else {
-
-            // Kembali ke sorting default
             table.order([
                 [7, "desc"]
             ]);
-
         }
 
-
-        // ==========================================
-        // UPDATE TOMBOL
-        // ==========================================
-
         updateAdvancedSearchButton();
-
-
-        // ==========================================
-        // TUTUP MODAL DAN DRAW
-        // ==========================================
-
         $("#modalAdvancedSearch").modal("hide");
-
         table.draw();
 
-
-        // ==========================================
-        // DEBUG
-        // ==========================================
-
         console.log("ADVANCED FILTER:", advancedFilters);
-
         console.log("ADVANCED SORTING:", newSortOrders);
-
     });
 
 
     $("#resetAdvancedSearch").on("click", function () {
-
         advancedFilters = [];
-
         $(".advanced-filter-group").each(function () {
-
             const group = $(this);
-
             group.find(".column-select").val("");
-
-            group.find(".filter-type")
-                .val("")
-                .prop("disabled", true);
-
+            group.find(".filter-type").val("").prop("disabled", true);
             group.find(".sort-order").val("");
 
             clearAdvancedSearchInputs(group);
-
             updateAdvancedSearchGroup(group);
-
         });
 
         updateAdvancedSearchButton();
-
-        // Kembalikan sorting default
         table.order([[7, "desc"]]);
-
         $("#modalAdvancedSearch").modal("hide");
-
         table.draw();
-
     });
 
 
@@ -1266,14 +948,12 @@ $(document).ready(function () {
         table.draw();
     });
 
-
     // ==========================================
     // KODE EXPORT EXCEL DILANJUTKAN DI SINI
     // ==========================================
 
     $("#btnExportExcel").on("click", function () {
         let exportUrl = $(this).data("url");
-
         let requestData = {
             _token: $('meta[name="csrf-token"]').attr("content"),
             jenisStore: "exportToExcel",
@@ -1358,7 +1038,6 @@ $(document).ready(function () {
                 // ==========================================
                 // NAMA SHEET & FILE
                 // ==========================================
-
                 let now = moment().format("DD-MM-YYYY_HH-mm-ss");
                 let sheetName = `SP_Sudah_ACC_${now}`.substring(0, 31);
                 let fileName = `SP_Sudah_ACC_${now}.xlsx`;
@@ -1368,27 +1047,18 @@ $(document).ready(function () {
             },
 
             error: function (xhr) {
-
                 console.error(
                     "Export Excel Error:",
                     xhr.responseText
                 );
 
-                let message =
-                    "Gagal mengambil data untuk export Excel.";
-
-                if (
-                    xhr.responseJSON &&
-                    xhr.responseJSON.message
-                ) {
+                let message = "Gagal mengambil data untuk export Excel.";
+                if (xhr.responseJSON && xhr.responseJSON.message) {
                     message = xhr.responseJSON.message;
                 }
-
                 alert(message);
             }
-
         });
-
     });
 
     function formatTanggalPrint(tanggal) {
@@ -1415,7 +1085,6 @@ $(document).ready(function () {
         // =================================================
         // RESET DATA
         // =================================================
-
         $("#nomor_spSpan").text("No.");
         $("#counterRevPrintSP").hide().text("");
         $("#no_poKolom").text("");
@@ -1429,29 +1098,12 @@ $(document).ready(function () {
         $("#rencana_kirimKolom").text("");
         $("#keterangan_kolom").html("");
         $("#nama_salesKolom").text("");
-
-        // RESET TANDA TANGAN
-        $("#sales_ttdKolom")
-            .hide()
-            .attr("src", "");
-
-        $("#manager_ttdKolom")
-            .hide()
-            .attr("src", "");
-
-        $("#manager_namaKolom")
-            .text("_______________________");
-
-        $("#direktur_ttdKolom")
-            .addClass("ttd-element-hidden")
-            .attr("src", "");
-
-        $("#direktur_namaKolom")
-            .addClass("ttd-element-hidden")
-            .text("");
-
+        $("#sales_ttdKolom").hide().attr("src", "");
+        $("#manager_ttdKolom").hide().attr("src", "");
+        $("#manager_namaKolom").text("_______________________");
+        $("#direktur_ttdKolom").addClass("ttd-element-hidden").attr("src", "");
+        $("#direktur_namaKolom").addClass("ttd-element-hidden").text("");
         $("#direktur_garisKolom").show();
-
 
         // RESET DETAIL
         $("#table_sp_print_body").html(`
@@ -1462,11 +1114,9 @@ $(document).ready(function () {
             </tr>
         `);
 
-
         // =================================================
         // AMBIL DATA
         // =================================================
-
         $.ajax({
             url: "/ListSPSudahAcc/PrintSP",
             type: "GET",
@@ -1479,11 +1129,7 @@ $(document).ready(function () {
                 console.log("PRINT SP RESPONSE:", response);
 
                 if (!response.success) {
-
-                    const message =
-                        response.message ||
-                        "Data Surat Pesanan tidak ditemukan.";
-
+                    const message = response.message || "Data Surat Pesanan tidak ditemukan.";
                     if (typeof options.onError === "function") {
                         options.onError(message);
                     } else {
@@ -1493,10 +1139,8 @@ $(document).ready(function () {
                             text: message
                         });
                     }
-
                     return;
                 }
-
 
                 const header = response.header || {};
                 const customer = response.customer || {};
@@ -1505,23 +1149,11 @@ $(document).ready(function () {
                 const sales = response.sales || null;
                 const direktur = response.direktur || null;
 
-                // =================================================
-                // HEADER
-                // =================================================
-
-                $("#nomor_spSpan").text(
-                    "No. " +
-                    (header.IDSuratPesanan || "")
-                );
+                $("#nomor_spSpan").text("No. " + (header.IDSuratPesanan || ""));
 
                 const counterRev = header.CounterRev;
 
-                if (
-                    counterRev !== null &&
-                    counterRev !== undefined &&
-                    String(counterRev).trim() !== "" &&
-                    Number(counterRev) > 0
-                ) {
+                if (counterRev !== null && counterRev !== undefined && String(counterRev).trim() !== "" && Number(counterRev) > 0) {
                     $("#counterRevPrintSP")
                         .text("REV-" + String(parseInt(counterRev, 10)).padStart(2, "0"))
                         .show();
@@ -1529,104 +1161,40 @@ $(document).ready(function () {
                     $("#counterRevPrintSP").hide().text("");
                 }
 
-                $("#no_poKolom").text(
-                    header.NO_PO || ""
-                );
-
-                $("#tgl_poKolom").text(
-                    formatTanggalPrint(header.Tgl_PO)
-                );
-
-                $("#tgl_pesanKolom").text(
-                    formatTanggalPrint(header.Tgl_Pesan)
-                );
-
-
-                // =================================================
-                // CUSTOMER
-                // =================================================
-
-                $("#nama_customerKolom").text(
-                    customer.NamaCust ||
-                    header.NamaCust ||
-                    ""
-                );
-
-                $("#alamat_kantorKolom").text(
-                    customer.Alamat || ""
-                );
-
-                $("#alamat_kirimKolom").text(
-                    customer.AlamatKirim || ""
-                );
-
-
-                // =================================================
-                // PEMBAYARAN
-                // =================================================
-
-                $("#jenis_bayarKolom").text(
-                    header.NamaPembayaran || ""
-                );
-
-                $("#syarat_bayarKolom").text(
-                    header.SyaratBayar
-                        ? header.SyaratBayar + " Hari"
-                        : ""
-                );
-
-                $("#keterangan_kolom").html(
-                    (header.Ket || "")
-                        .replace(/\r\n/g, "<br>")
-                        .replace(/\n/g, "<br>")
-                );
-
-
-                // =================================================
-                // SALES
-                // =================================================
-
+                $("#no_poKolom").text(header.NO_PO || "");
+                $("#tgl_poKolom").text(formatTanggalPrint(header.Tgl_PO));
+                $("#tgl_pesanKolom").text(formatTanggalPrint(header.Tgl_Pesan));
+                $("#nama_customerKolom").text(customer.NamaCust || header.NamaCust || "");
+                $("#alamat_kantorKolom").text(customer.Alamat || "");
+                $("#alamat_kirimKolom").text(customer.AlamatKirim || "");
+                $("#jenis_bayarKolom").text(header.NamaPembayaran || "");
+                $("#syarat_bayarKolom").text(header.SyaratBayar ? header.SyaratBayar + " Hari" : "");
+                $("#keterangan_kolom").html((header.Ket || "").replace(/\r\n/g, "<br>").replace(/\n/g, "<br>"));
                 $("#nama_salesKolom").text(header.NamaSales || "");
-
                 if (sales && sales.FotoTtd) {
                     $("#sales_ttdKolom")
                         .attr("src", sales.FotoTtd)
                         .show();
                 }
-
-
-                // =================================================
-                // MANAGER
-                // =================================================
                 if (manager && manager.NamaUser) {
                     $("#manager_namaKolom")
                         .text(manager.NamaUser);
                 }
-
                 if (manager && manager.FotoTtd) {
-
                     $("#manager_ttdKolom")
                         .attr("src", manager.FotoTtd)
                         .show();
-
                 }
-
-                // =================================================
-                // DIREKTUR
-                // =================================================
 
                 const adaAccDirektur =
                     header.AccDirektur !== null &&
                     header.AccDirektur !== undefined &&
                     String(header.AccDirektur).trim() !== '' &&
-
                     header.TglAccDirektur !== null &&
                     header.TglAccDirektur !== undefined &&
                     String(header.TglAccDirektur).trim() !== '';
 
                 if (adaAccDirektur) {
-
-                    // Sembunyikan garis kosong
                     $("#direktur_garisKolom").hide();
 
                     // Tampilkan nama Direktur
@@ -1646,7 +1214,6 @@ $(document).ready(function () {
                     }
 
                 } else {
-
                     // Belum ACC Direktur: hanya tampilkan garis
                     $("#direktur_ttdKolom")
                         .addClass("ttd-element-hidden")
@@ -1663,41 +1230,21 @@ $(document).ready(function () {
                 // KHUSUS SP LOKAL
                 // SEMBUNYIKAN GAMBAR DIREKTUR SAJA
                 // ==========================================
-
-                const isSPLokalDirektur = String(
-                    header.JenisSP || ''
-                ).trim().toUpperCase() === 'L';
-
-                const direkturImage = document.getElementById(
-                    "direktur_ttdKolom"
-                );
+                const isSPLokalDirektur = String(header.JenisSP || '').trim().toUpperCase() === 'L';
+                const direkturImage = document.getElementById("direktur_ttdKolom");
 
                 if (direkturImage) {
-
                     if (isSPLokalDirektur) {
-
                         // Hilangkan sumber gambar agar tidak muncul broken image
                         direkturImage.removeAttribute("src");
-
                         // Hilangkan tulisan ALT
                         direkturImage.removeAttribute("alt");
-
                         // Sembunyikan gambar saja
-                        direkturImage.style.setProperty(
-                            "display",
-                            "none",
-                            "important"
-                        );
-
+                        direkturImage.style.setProperty("display", "none", "important");
                     } else {
-
                         // SP Ekspor: kembalikan tampilan normal
                         direkturImage.style.removeProperty("display");
-
-                        direkturImage.setAttribute(
-                            "alt",
-                            "Tanda Tangan Direktur"
-                        );
+                        direkturImage.setAttribute("alt", "Tanda Tangan Direktur");
                     }
                 }
 
@@ -1705,9 +1252,7 @@ $(document).ready(function () {
                 // =================================================
                 // DETAIL BARANG
                 // =================================================
-
                 let html = "";
-
                 if (details.length === 0) {
                     html = `
                         <tr>
@@ -1749,7 +1294,6 @@ $(document).ready(function () {
                                     ${jumlah}
                                     ${item.Satuan || ""}
                                 </td>
-
                             </tr>
                         `;
                     });
@@ -1758,13 +1302,10 @@ $(document).ready(function () {
                 $("#table_sp_print_body")
                     .html(html);
 
-
                 // =================================================
                 // RENCANA KIRIM
                 // =================================================
-
                 if (details.length > 0) {
-
                     $("#rencana_kirimKolom").text(
                         formatTanggalPrint(
                             details[0].TglRencanaKirim
@@ -1776,17 +1317,13 @@ $(document).ready(function () {
                 // =============================================
                 // TUNGGU GAMBAR DAN DATA SELESAI DIMUAT
                 // =============================================
-
                 waitForPrintImages(function () {
-
                     console.log("Semua data siap untuk dicetak.");
 
                     // =========================================
                     // MODE DOWNLOAD PDF
                     // =========================================
-
                     if (typeof options.onReady === "function") {
-
                         options.onReady({
                             header,
                             customer,
@@ -1795,33 +1332,20 @@ $(document).ready(function () {
                             sales,
                             direktur
                         });
-
                         return;
                     }
 
                     // =========================================
                     // MODE PRINT BIASA
                     // =========================================
-
                     document.body.classList.add("print-sp-active");
-
                     window.print();
-
                 });
             },
 
             error: function (xhr) {
-
-                console.error(
-                    "PRINT SP ERROR:",
-                    xhr.status,
-                    xhr.responseText
-                );
-
-                const message =
-                    xhr.responseJSON?.message ||
-                    "Gagal mengambil data Surat Pesanan.";
-
+                console.error("PRINT SP ERROR:", xhr.status, xhr.responseText);
+                const message = xhr.responseJSON?.message || "Gagal mengambil data Surat Pesanan.";
                 if (typeof options.onError === "function") {
                     options.onError(message);
                 } else {
@@ -1831,9 +1355,7 @@ $(document).ready(function () {
                         text: message
                     });
                 }
-
             }
-
         });
     };
 
@@ -1852,21 +1374,17 @@ $(document).ready(function () {
 
         // Tunggu seluruh gambar selesai dimuat
         const imagePromises = images.map(function (img) {
-
             if (img.complete && img.naturalWidth > 0) {
                 return Promise.resolve();
             }
 
             return new Promise(function (resolve) {
-
                 img.addEventListener("load", resolve, {
                     once: true
                 });
-
                 img.addEventListener("error", resolve, {
                     once: true
                 });
-
             });
         });
 
@@ -1879,67 +1397,36 @@ $(document).ready(function () {
             Promise.all(imagePromises),
             fontPromise
         ]).then(function () {
-
-            // Tunggu browser menyelesaikan rendering
             requestAnimationFrame(function () {
-
                 requestAnimationFrame(function () {
-
-                    // Beri waktu tambahan untuk layout dan paint
                     setTimeout(function () {
-
-                        console.log(
-                            "PRINT READY: Seluruh data dan elemen siap dicetak."
-                        );
-
+                        console.log("PRINT READY: Seluruh data dan elemen siap dicetak.");
                         window.focus();
-
                         callback();
-
                     }, 300);
-
                 });
-
             });
-
         });
-
     }
 
     // =====================================================
     // GENERATE PDF SURAT PESANAN
     // =====================================================
-
-
     async function buatPdfCetakSP() {
-
         if (typeof html2canvas !== "function") {
             throw new Error("Library html2canvas belum dimuat.");
         }
-
         if (!window.jspdf?.jsPDF) {
             throw new Error("Library jsPDF belum dimuat.");
         }
-
         const source = document.getElementById("contoh_printDiv");
-
         if (!source) {
             throw new Error("Konten cetak SP tidak ditemukan.");
         }
-
         const PDF_WIDTH = 900;
-
-        // =========================================
-        // WRAPPER SEMENTARA
-        // =========================================
-
         const wrapper = document.createElement("div");
-
-        const wrapperId =
-            "pdf-sp-render-wrapper-" + Date.now();
-
+        const wrapperId = "pdf-sp-render-wrapper-" + Date.now();
         wrapper.id = wrapperId;
-
         wrapper.style.cssText = `
             position: fixed;
             left: 0;
@@ -1958,208 +1445,91 @@ $(document).ready(function () {
         // =========================================
         // CLONE KONTEN CETAK
         // =========================================
-
         const clone = source.cloneNode(true);
-
         clone.classList.add("pdf-sp-render");
+        clone.style.setProperty("width", PDF_WIDTH + "px", "important");
+        clone.style.setProperty("max-width", PDF_WIDTH + "px", "important");
+        clone.style.setProperty("margin", "0", "important");
+        clone.style.setProperty("padding", "0", "important");
+        clone.style.setProperty("display", "block", "important");
+        clone.style.setProperty("background", "#ffffff", "important");
 
-        clone.style.setProperty(
-            "width",
-            PDF_WIDTH + "px",
-            "important"
-        );
-
-        clone.style.setProperty(
-            "max-width",
-            PDF_WIDTH + "px",
-            "important"
-        );
-
-        clone.style.setProperty(
-            "margin",
-            "0",
-            "important"
-        );
-
-        clone.style.setProperty(
-            "padding",
-            "0",
-            "important"
-        );
-
-        clone.style.setProperty(
-            "display",
-            "block",
-            "important"
-        );
-
-        clone.style.setProperty(
-            "background",
-            "#ffffff",
-            "important"
-        );
-
-        // PASTIKAN CONTAINER UTAMA TIDAK MEMOTONG KONTEN
-        const mainContainer = clone.querySelector(
-            ".acs-div-container"
-        );
+        const mainContainer = clone.querySelector(".acs-div-container");
 
         if (mainContainer) {
-
-            mainContainer.style.setProperty(
-                "width",
-                PDF_WIDTH + "px",
-                "important"
-            );
-
-            mainContainer.style.setProperty(
-                "height",
-                "auto",
-                "important"
-            );
-
-            mainContainer.style.setProperty(
-                "min-height",
-                "0",
-                "important"
-            );
-
-            mainContainer.style.setProperty(
-                "overflow",
-                "visible",
-                "important"
-            );
-
-            mainContainer.style.setProperty(
-                "border",
-                "none",
-                "important"
-            );
-
+            mainContainer.style.setProperty("width", PDF_WIDTH + "px", "important");
+            mainContainer.style.setProperty("height", "auto", "important");
+            mainContainer.style.setProperty("min-height", "0", "important");
+            mainContainer.style.setProperty("overflow", "visible", "important");
+            mainContainer.style.setProperty("border", "none", "important");
         }
 
         wrapper.appendChild(clone);
-
         document.body.appendChild(wrapper);
 
         try {
-
             // =========================================
             // TUNGGU SEMUA GAMBAR
             // =========================================
-
-            const images = Array.from(
-                clone.querySelectorAll("img")
-            );
+            const images = Array.from(clone.querySelectorAll("img"));
 
             await Promise.all(
-
                 images.map(function (img) {
-
-                    if (
-                        img.complete &&
-                        img.naturalWidth > 0
-                    ) {
+                    if (img.complete && img.naturalWidth > 0) {
                         return Promise.resolve();
                     }
-
                     if (!img.getAttribute("src")) {
                         return Promise.resolve();
                     }
 
                     return new Promise(function (resolve) {
-
-                        img.addEventListener(
-                            "load",
-                            resolve,
-                            { once: true }
-                        );
-
-                        img.addEventListener(
-                            "error",
-                            resolve,
-                            { once: true }
-                        );
-
+                        img.addEventListener("load", resolve, { once: true });
+                        img.addEventListener("error", resolve, { once: true });
                     });
-
                 })
-
             );
 
             // =========================================
             // TUNGGU FONT DAN LAYOUT
             // =========================================
-
             if (document.fonts?.ready) {
                 await document.fonts.ready;
             }
 
             await new Promise(function (resolve) {
-
                 requestAnimationFrame(function () {
-
                     requestAnimationFrame(resolve);
-
                 });
-
             });
 
-            // =========================================
-            // HTML KE CANVAS
-            // =========================================
-
             const canvas = await html2canvas(clone, {
-
                 scale: 2,
-
                 useCORS: true,
-
                 allowTaint: false,
-
                 backgroundColor: "#ffffff",
-
                 logging: false,
-
                 windowWidth: 1200,
-
                 windowHeight: 1800,
-
                 scrollX: 0,
-
                 scrollY: 0,
-
                 x: 0,
-
                 y: 0,
-
                 // Tampilkan wrapper hanya di dokumen
                 // hasil clone html2canvas.
                 onclone: function (clonedDocument) {
-
-                    const clonedWrapper =
-                        clonedDocument.getElementById(wrapperId);
-
+                    const clonedWrapper = clonedDocument.getElementById(wrapperId);
                     if (clonedWrapper) {
-
                         clonedWrapper.style.opacity = "1";
-
                         clonedWrapper.style.visibility = "visible";
-
                     }
-
                 }
-
             });
 
             if (!canvas.width || !canvas.height) {
-
                 throw new Error(
                     "Gagal membuat gambar PDF SP."
                 );
-
             }
-
             console.log("PDF CANVAS:", {
                 width: canvas.width,
                 height: canvas.height
@@ -2168,158 +1538,335 @@ $(document).ready(function () {
             // =========================================
             // BUAT PDF A4
             // =========================================
-
             const { jsPDF } = window.jspdf;
-
             const pdf = new jsPDF({
-
                 orientation: "portrait",
-
                 unit: "mm",
-
                 format: "a4"
-
             });
 
-            const pageWidth =
-                pdf.internal.pageSize.getWidth();
-
-            const pageHeight =
-                pdf.internal.pageSize.getHeight();
-
-            // Margin kiri dan kanan lebih aman.
+            const pageWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
             const margin = 10;
-
-            const usableWidth =
-                pageWidth - (margin * 2);
-
-            const usableHeight =
-                pageHeight - (margin * 2);
-
-            // =========================================
-            // TINGGI CANVAS PER HALAMAN
-            // =========================================
-
-            const pagePixelHeight = Math.floor(
-
-                canvas.width *
-                usableHeight /
-                usableWidth
-
-            );
-
-            // =========================================
-            // MULTI HALAMAN
-            // =========================================
+            const usableWidth = pageWidth - (margin * 2);
+            const usableHeight = pageHeight - (margin * 2);
+            const pagePixelHeight = Math.floor(canvas.width * usableHeight / usableWidth);
 
             let offsetY = 0;
-
             let pageIndex = 0;
-
             while (offsetY < canvas.height) {
-
                 const sliceHeight = Math.min(
-
                     pagePixelHeight,
-
                     canvas.height - offsetY
-
                 );
-
-                const pageCanvas =
-                    document.createElement("canvas");
-
+                const pageCanvas = document.createElement("canvas");
                 pageCanvas.width = canvas.width;
-
                 pageCanvas.height = sliceHeight;
-
                 const ctx = pageCanvas.getContext("2d");
-
                 if (!ctx) {
                     throw new Error(
                         "Gagal membuat canvas halaman PDF."
                     );
                 }
-
                 ctx.fillStyle = "#ffffff";
-
                 ctx.fillRect(
                     0,
                     0,
                     pageCanvas.width,
                     pageCanvas.height
                 );
-
                 ctx.drawImage(
-
                     canvas,
-
                     0,
                     offsetY,
-
                     canvas.width,
                     sliceHeight,
-
                     0,
                     0,
-
                     canvas.width,
                     sliceHeight
-
                 );
 
                 if (pageIndex > 0) {
                     pdf.addPage();
                 }
 
-                const imageData =
-                    pageCanvas.toDataURL("image/jpeg", 0.95);
-
-                const imageHeight =
-                    sliceHeight * usableWidth / canvas.width;
-
+                const imageData = pageCanvas.toDataURL("image/jpeg", 0.95);
+                const imageHeight = sliceHeight * usableWidth / canvas.width;
                 pdf.addImage(
-
                     imageData,
-
                     "JPEG",
-
                     margin,
-
                     margin,
-
                     usableWidth,
-
                     imageHeight,
-
                     undefined,
-
                     "FAST"
-
                 );
-
                 offsetY += sliceHeight;
-
                 pageIndex++;
-
             }
 
-            console.log(
-                "TOTAL HALAMAN PDF:",
-                pageIndex
-            );
+            console.log("TOTAL HALAMAN PDF:", pageIndex);
 
             return pdf.output("blob");
 
         } finally {
-
-            // HAPUS WRAPPER SEMENTARA
             wrapper.remove();
-
         }
-
     }
 
+
+    // =====================================================
+    // EMAIL SP - LANGSUNG BUKA OUTLOOK CLASSIC
+    // =====================================================
+    $(document).on("click", ".btnEmailSP", function (e) {
+        e.preventDefault();
+
+        // ==========================================
+        // CEK SISTEM OPERASI DEVICE
+        // ==========================================
+
+        const platform = navigator.userAgentData?.platform || navigator.platform || "";
+        const userAgent = navigator.userAgent || "";
+        const isWindows = /Windows/i.test(platform) || /Windows NT/i.test(userAgent);
+
+        // ==========================================
+        // JIKA BUKAN WINDOWS
+        // ==========================================
+
+        if (!isWindows) {
+            Swal.fire({
+                icon: "warning",
+                title: "Aplikasi Outlook (Classic) Tidak Tersedia",
+                html: `
+                    <div style="font-size:14px;">
+                        Silakan gunakan komputer atau laptop
+                        Windows untuk mengirim email.
+                    </div>
+                `,
+                confirmButtonText: "Mengerti"
+            });
+
+            return;
+        }
+
+        const btn = $(this);
+        const idSP = String(btn.attr("data-id") || "").trim();
+        const counterRev = String(btn.attr("data-counter-rev") || "").trim();
+        const url = String(btn.attr("data-email-url") || "").trim();
+
+        // ==========================================
+        // VALIDASI DATA
+        // ==========================================
+        if (!idSP || counterRev === "" || !url) {
+            Swal.fire({
+                icon: "warning",
+                title: "Data Tidak Lengkap",
+                text: "ID SP, CounterRev, atau URL tidak ditemukan."
+            });
+            return;
+        }
+
+        // ==========================================
+        // CEGAH KLIK BERULANG
+        // ==========================================
+        if (btn.attr("data-opening") === "1") {
+            return;
+        }
+
+        btn.attr("data-opening", "1");
+        btn.css("pointer-events", "none");
+
+        // ==========================================
+        // FUNGSI SELESAI
+        // ==========================================
+        function selesai() {
+            btn.removeAttr("data-opening");
+            btn.css("pointer-events", "");
+        }
+
+        // ==========================================
+        // FUNGSI ERROR
+        // ==========================================
+        function tampilkanError(message) {
+            Swal.close();
+            Swal.fire({
+                icon: "error",
+                title: "Gagal Membuka Outlook",
+                text: message || "Terjadi kesalahan."
+            });
+            selesai();
+        }
+
+        // ==========================================
+        // VALIDASI FUNGSI CETAK SP
+        // ==========================================
+        if (typeof window.printSuratPesanan !== "function") {
+            tampilkanError("Fungsi printSuratPesanan tidak ditemukan.");
+            return;
+        }
+
+        if (typeof buatPdfCetakSP !== "function") {
+            tampilkanError("Fungsi buatPdfCetakSP tidak ditemukan.");
+            return;
+        }
+
+        // ==========================================
+        // LOADING
+        // ==========================================
+        Swal.fire({
+            title: "Menyiapkan Email...",
+            html: `
+                <div style="font-size:14px;">
+                    <strong>
+                        Surat Pesanan ${$('<div>').text(idSP).html()}
+                    </strong>
+                    <br>
+                    <br><br>
+                    Mohon ditunggu.
+                </div>
+            `,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: function () {
+                Swal.showLoading();
+            }
+        });
+
+        // ==========================================
+        // AMBIL DATA SP SESUAI COUNTER REV
+        // ==========================================
+        window.printSuratPesanan(
+            idSP,
+            counterRev,
+            {
+                onReady: async function () {
+                    try {
+                        // =================================
+                        // GENERATE PDF CETAK SP
+                        // =================================
+                        console.log("GENERATE PDF SP UNTUK EMAIL...");
+                        const pdfBlob = await buatPdfCetakSP();
+
+                        if (!pdfBlob || pdfBlob.size === 0) {
+                            throw new Error(
+                                "PDF Surat Pesanan gagal dibuat."
+                            );
+                        }
+
+                        console.log("PDF SP BERHASIL:", pdfBlob.size);
+
+                        // =================================
+                        // BUAT FORM DATA
+                        // =================================
+                        const formData = new FormData();
+                        formData.append("_token", $('meta[name="csrf-token"]').attr("content"));
+                        formData.append("counterRev", counterRev);
+                        formData.append("sp_pdf", pdfBlob, `SuratPesanan_${idSP}_REV-${counterRev}.pdf`);
+
+                        // =================================
+                        // SIAPKAN URL REQUEST
+                        // =================================
+                        const requestUrl = new URL(url, window.location.origin);
+
+                        // =================================
+                        // POST KE CONTROLLER
+                        // =================================
+
+                        console.log("POST GENERATE EML:", requestUrl.toString());
+
+                        const response = await fetch(
+                            requestUrl.toString(),
+                            {
+                                method: "POST",
+                                credentials: "same-origin",
+                                headers: {
+                                    "Accept": "application/json",
+                                    "X-Requested-With": "XMLHttpRequest"
+                                },
+                                body: formData
+                            }
+                        );
+
+                        // =================================
+                        // BACA RESPONSE JSON
+                        // =================================
+                        const responseText = await response.text();
+                        let result;
+
+                        try {
+                            result = JSON.parse(responseText);
+                        } catch (error) {
+                            console.error(
+                                "SERVER RESPONSE BUKAN JSON:",
+                                responseText
+                            );
+                            throw new Error(
+                                "Response server tidak valid. Periksa Controller dan route Laravel."
+                            );
+                        }
+
+                        // =================================
+                        // VALIDASI RESPONSE
+                        // =================================
+                        if (!response.ok || !result.success) {
+                            throw new Error(
+                                result.message ||
+                                "Gagal membuat draft email."
+                            );
+                        }
+
+                        if (!result.open_url) {
+                            throw new Error(
+                                "Signed URL untuk membuka Outlook tidak ditemukan."
+                            );
+                        }
+
+                        // =================================
+                        // VALIDASI SIGNED URL
+                        // =================================
+                        const openUrl = new URL(result.open_url, window.location.origin);
+
+                        if (!["http:", "https:"].includes(openUrl.protocol)) {
+                            throw new Error(
+                                "Alamat EML dari server tidak valid."
+                            );
+                        }
+
+                        // ==========================================
+                        // PANGGIL KRR OUTLOOK HELPER OTOMATIS
+                        // ==========================================
+                        const helperUrl =
+                            "krroutlook://open?url=" +
+                            encodeURIComponent(openUrl.toString());
+
+                        // Tutup loading
+                        Swal.close();
+
+                        console.log("MENJALANKAN KRR OUTLOOK HELPER:", helperUrl);
+
+                        // Langsung jalankan helper tanpa konfirmasi pengguna
+                        window.location.href = helperUrl;
+
+                    } catch (error) {
+                        console.error("EMAIL SP OUTLOOK ERROR:", error);
+                        tampilkanError(error.message);
+                    } finally {
+                        selesai();
+                    }
+                },
+
+                // ======================================
+                // ERROR PENGAMBILAN DATA SP
+                // ======================================
+                onError: function (message) {
+                    tampilkanError(message);
+                }
+            }
+        );
+    });
 
 
     // =====================================================
@@ -2505,9 +2052,7 @@ $(document).ready(function () {
         // =========================================
         // FUNGSI ERROR
         // =========================================
-
         function tampilkanError(message) {
-
             Swal.fire({
                 icon: "error",
                 title: "Download Gagal",
@@ -2521,168 +2066,97 @@ $(document).ready(function () {
         // =========================================
         // AMBIL DATA SURAT PESANAN
         // =========================================
-
         window.printSuratPesanan(
-
             idSP,
-
             counterRev,
-
             {
 
                 onReady: async function () {
 
                     try {
-
                         // =================================
                         // GENERATE PDF SP
                         // =================================
-
                         console.log("GENERATE PDF SP...");
 
                         const pdfBlob = await buatPdfCetakSP();
-
                         if (!pdfBlob || pdfBlob.size === 0) {
-
-                            throw new Error(
-                                "PDF Surat Pesanan gagal dibuat."
-                            );
-
+                            throw new Error("PDF Surat Pesanan gagal dibuat.");
                         }
 
                         console.log("PDF BERHASIL:", pdfBlob.size);
 
-                        // =================================
-                        // FORM DATA
-                        // =================================
-
                         const formData = new FormData();
 
-                        formData.append(
-                            "_token",
-                            $('meta[name="csrf-token"]').attr("content")
-                        );
-
-                        formData.append(
-                            "counterRev",
-                            counterRev
-                        );
-
-                        formData.append(
-                            "sp_pdf",
-                            pdfBlob,
-                            `SuratPesanan_${idSP}.pdf`
-                        );
+                        formData.append("_token", $('meta[name="csrf-token"]').attr("content"));
+                        formData.append("counterRev", counterRev);
+                        formData.append("sp_pdf", pdfBlob, `SuratPesanan_${idSP}.pdf`);
 
                         // =================================
                         // KIRIM KE CONTROLLER
                         // =================================
-
                         console.log("POST DOWNLOAD ZIP:", url);
 
                         const response = await fetch(url, {
-
                             method: "POST",
-
                             headers: {
                                 "Accept": "application/zip, application/json",
                                 "X-Requested-With": "XMLHttpRequest"
                             },
-
                             body: formData
-
                         });
 
                         // =================================
                         // CEK RESPONSE
                         // =================================
-
                         if (!response.ok) {
+                            const contentType = response.headers.get("content-type") || "";
 
-                            const contentType =
-                                response.headers.get("content-type") || "";
-
-                            let message =
-                                "Gagal menggabungkan PDF dan dokumentasi.";
+                            let message ="Gagal menggabungkan PDF dan dokumentasi.";
 
                             if (contentType.includes("application/json")) {
-
                                 const result = await response.json();
-
                                 message = result.message || message;
-
                             } else {
-
                                 console.error(
                                     "SERVER ERROR:",
                                     await response.text()
                                 );
-
                             }
-
                             throw new Error(message);
-
                         }
 
-                        const contentType =
-                            response.headers.get("content-type") || "";
+                        const contentType = response.headers.get("content-type") || "";
 
-                        if (
-                            !contentType.includes("application/zip") &&
-                            !contentType.includes("application/x-zip-compressed")
-                        ) {
-
+                        if (!contentType.includes("application/zip") && !contentType.includes("application/x-zip-compressed")) {
                             const responseText = await response.text();
 
-                            console.error(
-                                "RESPONSE BUKAN ZIP:",
-                                responseText
-                            );
-
-                            throw new Error(
-                                "Server tidak mengembalikan file ZIP. Periksa route, autentikasi, dan response Controller."
-                            );
-
+                            console.error("RESPONSE BUKAN ZIP:", responseText);
+                            throw new Error("Server tidak mengembalikan file ZIP.");
                         }
 
                         // =================================
                         // TERIMA FILE ZIP
                         // =================================
-
                         const zipBlob = await response.blob();
 
                         if (zipBlob.size === 0) {
                             throw new Error("File ZIP kosong.");
                         }
 
-                        const safeId = idSP.replace(
-                            /[^A-Za-z0-9_-]/g,
-                            "_"
-                        );
-
-                        const revision = String(
-                            Number(counterRev)
-                        ).padStart(2, "0");
-
-                        const fileName =
-                            `SP_Dokumentasi_${safeId}_REV-${revision}.zip`;
+                        const safeId = idSP.replace(/[^A-Za-z0-9_-]/g, "_");
+                        const revision = String(Number(counterRev)).padStart(2, "0");
+                        const fileName = `SP_Dokumentasi_${safeId}_REV-${revision}.zip`;
 
                         // =================================
                         // DOWNLOAD
                         // =================================
-
                         const blobUrl = URL.createObjectURL(zipBlob);
-
                         const link = document.createElement("a");
-
                         link.href = blobUrl;
-
                         link.download = fileName;
-
                         document.body.appendChild(link);
-
                         link.click();
-
                         link.remove();
 
                         setTimeout(function () {
@@ -2690,21 +2164,16 @@ $(document).ready(function () {
                         }, 2000);
 
                         Swal.fire({
-
                             icon: "success",
-
                             title: "Download Berhasil",
-
                             text: "Dokumentasi telah berhasil diunduh.",
-
                             timer: 2500,
-
                             showConfirmButton: false
-
                         });
 
-                    } catch (error) {
+                        console.log();
 
+                    } catch (error) {
                         console.error(
                             "DOWNLOAD ZIP ERROR:",
                             error
@@ -2713,23 +2182,15 @@ $(document).ready(function () {
                         tampilkanError(error.message);
 
                     } finally {
-
                         btn.prop("disabled", false);
-
                     }
 
                 },
-
                 onError: function (message) {
-
                     tampilkanError(message);
-
                 }
-
             }
-
         );
-
     });
 });
 

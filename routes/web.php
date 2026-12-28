@@ -235,6 +235,11 @@ Route::get('/check-pdf-server', function () {
         return response()->json(['alive' => false]);
     }
 });
+// =============================================
+// OPEN EML OLEH OUTLOOK HELPER
+// LETAKKAN DI LUAR GRUP AUTH
+// =============================================
+Route::get('ListSPSudahAcc/email-eml/open/{token}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'openEmailEml'])->where('token', '[A-Za-z0-9_-]+')->middleware('signed')->name('ListSPSudahAcc.emailEml.open');
 Route::post('/PurchaseOrder/SendEmailSupplier', [App\Http\Controllers\Beli\TransaksiBeli\PurchaseOrderController::class, 'sendEmailSupplier']);
 Route::get('/purchase-order/download-pdf/{no_po}', [App\Http\Controllers\Beli\TransaksiBeli\PurchaseOrderController::class, 'downloadPdf'])->name('purchase.download.pdf');
 Route::get('/cetak-sj/download-pdf/{no_sj}', [App\Http\Controllers\Sales\Cetak\CetakSJController::class, 'downloadPdf'])->name('cetaksj.download.pdf');
@@ -469,6 +474,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/SuratPesananDirektur/download-gabungan', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'downloadGabungan'])->name('SuratPesananDirektur.download-gabungan');
     Route::resource('SuratPesananDirektur', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class);
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
+    Route::post('ListSPSudahAcc/email-eml/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'downloadEmailEml'])->where('id', '.*')->name('ListSPSudahAcc.emailEml');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);
     Route::post('/SuratPesananDraft/submit', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'submitDraft'])->name('SuratPesananDraft.submit');
     Route::post('/submitDraftEkspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class, 'submitDraft'])->name('submitDraftEkspor');

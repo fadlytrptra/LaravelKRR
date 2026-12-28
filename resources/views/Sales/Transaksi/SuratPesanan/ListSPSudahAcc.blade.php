@@ -1525,6 +1525,19 @@
                                                     Print
                                                 </a>
 
+                                                {{-- EMAIL SP --}}
+                                                <a
+                                                    href="#"
+                                                    class="btn btn-sm btnEmailSP"
+                                                    style="background-color: #FF8C00; border-color: #FF8C00; color: white;"
+                                                    data-id="{{ $item->IDSuratPesanan }}"
+                                                    data-counter-rev="{{ $item->CounterRev }}"
+                                                    data-email-url="{{ route('ListSPSudahAcc.emailEml', ['id' => $item->IDSuratPesanan]) }}">
+
+                                                    <i class="fas fa-envelope"></i>
+                                                    Email
+                                                </a>
+
                                                 {{-- TOMBOL BATAL --}}
                                                 @if ($bolehBatal)
                                                     <button
@@ -1628,7 +1641,6 @@
                                     <option value="isnull">Is Null</option>
                                     <option value="isnotnull">Is Not Null</option>
                                 </select>
-
                             </div>
 
                             {{-- SORT TYPE --}}
