@@ -189,6 +189,8 @@
                                     <th>Hasil Meter</th>
                                     <th>Hasil KG</th>
                                     <th>Status Log</th>
+                                    <th>User</th>
+                                    <th>Time</th>
                                     <th>Rev</th>
                                 </tr>
                             </thead>
@@ -217,6 +219,8 @@
                                     <th>Hasil Meter</th>
                                     <th>Hasil KG</th>
                                     <th>Status Log</th>
+                                    <th>User</th>
+                                    <th>Time</th>
                                     <th>Rev</th>
                                 </tr>
                             </thead>

@@ -245,6 +245,8 @@ jQuery(function ($) {
             "Hasil_meter",
             "Hasil_Kg",
             "Ket_Status_Log",
+            "User_Log",
+            "Time_Log",
             "Rev"
         ];
 

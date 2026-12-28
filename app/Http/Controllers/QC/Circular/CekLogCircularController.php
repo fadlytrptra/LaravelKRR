@@ -124,9 +124,28 @@ class CekLogCircularController extends Controller
                         'L.Hasil_Kg'
                     )
                     ->selectRaw("
-                ISNULL(L.Counter_mesin_akhir, 0)
-                - ISNULL(L.Counter_mesin_awal, 0) AS Hasil_meter
-            ");
+            ISNULL(L.Counter_mesin_akhir, 0)
+            - ISNULL(L.Counter_mesin_awal, 0) AS Hasil_meter
+        ");
+
+                // Penentuan User dan Time
+                if ($table == 'T_Log_Mesin_KOREKSI' && $revision == 1) {
+
+                    // Rev-1
+                    $query->addSelect(
+                        'L.Id_User as User_Log',
+                        'L.Time_Catat as Time_Log'
+                    );
+
+                } else {
+
+                    // Rev-2 ke atas dan Current Data
+                    $query->addSelect(
+                        'L.User_Koreksi as User_Log',
+                        'L.Waktu_Koreksi as Time_Log'
+                    );
+
+                }
 
                 // Filter Rev jika mengambil data koreksi
                 if ($revision !== null) {
@@ -145,6 +164,10 @@ class CekLogCircularController extends Controller
 
                 $data->Tgl_Log = $data->Tgl_Log
                     ? Carbon::parse($data->Tgl_Log)->format('m/d/Y')
+                    : null;
+
+                $data->Time_Log = $data->Time_Log
+                    ? Carbon::parse($data->Time_Log)->format('m/d/Y H:i')
                     : null;
 
                 return $data;

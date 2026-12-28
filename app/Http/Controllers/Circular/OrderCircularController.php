@@ -2579,6 +2579,12 @@ class OrderCircularController extends Controller
                         [$sp_data[0], $sp_data[1], $sp_data[2], $sp_data[3], $sp_data[4], $sp_data[5], $sp_data[6], $sp_data[7], $sp_data[8], $sp_data[9], $sp_data[10], $sp_data[11], $sp_data[12], $sp_data[13], $sp_data[14]]
                     );
                 }
+                if ($results) {
+                    $rev2 = DB::connection('ConnCircular')->statement(
+                    'exec SP_4451_CekLogCL @kode = ?, @Id_Log = ?, @user = ?',
+                    [3, $sp_data[0], $user]
+                );
+                }
                 return $results;
             // $sp_data[11] = str_replace('_', ':', $sp_data[11]); // @jam1
             // $sp_data[12] = str_replace('_', ':', $sp_data[12]); // @jam2
