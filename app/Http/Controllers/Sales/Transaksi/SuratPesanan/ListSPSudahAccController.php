@@ -1040,7 +1040,11 @@ class ListSPSudahAccController extends Controller
             ], 400);
         }
 
-        if ($counterRevRequest === null || $counterRevRequest === '' || !is_numeric($counterRevRequest)) {
+        if (
+            $counterRevRequest === null ||
+            $counterRevRequest === '' ||
+            !is_numeric($counterRevRequest)
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'CounterRev Surat Pesanan tidak ditemukan.'
@@ -1414,8 +1418,14 @@ class ListSPSudahAccController extends Controller
             } else {
                 $decoded = base64_decode($fotoTtd, true);
                 if ($decoded !== false) {
-                    $finfo = new \finfo(FILEINFO_MIME_TYPE);
-                    $mime = $finfo->buffer($decoded);
+
+                    $finfo = new \finfo(
+                        FILEINFO_MIME_TYPE
+                    );
+
+                    $mime = $finfo->buffer(
+                        $decoded
+                    );
 
                     if (
                         in_array(
@@ -1429,6 +1439,7 @@ class ListSPSudahAccController extends Controller
                             true
                         )
                     ) {
+
                         $direktur->FotoTtd =
                             'data:' .
                             $mime .
@@ -1440,6 +1451,7 @@ class ListSPSudahAccController extends Controller
                     }
 
                 } else {
+
                     $direktur->FotoTtd = null;
                 }
             }
@@ -1871,6 +1883,7 @@ class ListSPSudahAccController extends Controller
                 $fileIndex = 0;
 
                 foreach ($encodedFiles as $encoded) {
+
                     $base64 = preg_replace(
                         '/\s+/',
                         '',
@@ -2005,444 +2018,6 @@ class ListSPSudahAccController extends Controller
             ], 500);
 
         }
-    }
-
-    public function downloadEmailEml(Request $request, $id)
-    {
-        $validated = $request->validate([
-            'counterRev' => [
-                'required',
-                'integer',
-                'min:0'
-            ],
-            'sp_pdf' => [
-                'required',
-                'file',
-                'mimes:pdf',
-                'max:51200'
-            ]
-        ]);
-
-        $id = trim((string) $id);
-        $counterRev = (int) $validated['counterRev'];
-
-        if ($id === '') {
-            return response()->json([
-                'success' => false,
-                'message' => 'ID Surat Pesanan tidak ditemukan.'
-            ], 422);
-        }
-
-        $filePath = null;
-
-        try {
-            // =============================================
-            // AMBIL HEADER SP SESUAI COUNTER REV
-            // =============================================
-            $header = DB::connection('ConnSales')
-                ->table('T_HeaderPesanan')
-                ->select(
-                    'IDSuratPesanan',
-                    'CounterRev',
-                    'DokumentasiProduksi',
-                    'AccManager',
-                    'TglAccManager'
-                )
-                ->where('IDSuratPesanan', $id)
-                ->where('CounterRev', $counterRev)
-                ->whereNull('Deleted')
-                ->whereNotNull('AccManager')
-                ->whereNotNull('TglAccManager')
-                ->first();
-
-            if (!$header) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Data SP tidak ditemukan atau belum ACC Manager.'
-                ], 404);
-            }
-
-            // =============================================
-            // AMBIL PDF CETAK SURAT PESANAN
-            // =============================================
-
-            $pdfFile = $request->file('sp_pdf');
-
-            if (!$pdfFile || !$pdfFile->isValid()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'File PDF Surat Pesanan tidak valid.'
-                ], 422);
-            }
-
-            $pdfContent = file_get_contents($pdfFile->getRealPath());
-
-            if ($pdfContent === false || substr(ltrim($pdfContent), 0, 5) !== '%PDF-') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Format PDF Surat Pesanan tidak valid.'
-                ], 422);
-            }
-
-            // =============================================
-            // AMBIL DOKUMENTASI PRODUKSI
-            // =============================================
-            $dataDokumentasi = trim((string) ($header->DokumentasiProduksi ?? ''));
-
-            $files = [];
-            if ($dataDokumentasi !== '') {
-
-                // =============================================
-                // PARSING DATA BASE64
-                // =============================================
-                $encodedFiles = [];
-
-                if (preg_match('/data:[^;]+;base64,/i', $dataDokumentasi)) {
-                    preg_match_all(
-                        '/data:([^;]+);base64,([A-Za-z0-9+\/=\r\n]+)/i',
-                        $dataDokumentasi,
-                        $matches,
-                        PREG_SET_ORDER
-                    );
-
-                    foreach ($matches as $match) {
-                        $encodedFiles[] = [
-                            'base64' => $match[2],
-                            'mime' => strtolower(trim($match[1]))
-                        ];
-                    }
-
-                } else {
-                    $rawFiles = preg_split(
-                        '/\s*,\s*/',
-                        $dataDokumentasi,
-                        -1,
-                        PREG_SPLIT_NO_EMPTY
-                    );
-
-                    foreach ($rawFiles as $rawFile) {
-                        $encodedFiles[] = [
-                            'base64' => $rawFile,
-                            'mime' => null
-                        ];
-                    }
-                }
-
-                if (empty($encodedFiles)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Format Dokumentasi Produksi tidak valid.'
-                    ], 422);
-                }
-
-                // =============================================
-                // DECODE BASE64 DAN DETEKSI MIME
-                // =============================================
-                $finfo = new \finfo(FILEINFO_MIME_TYPE);
-
-                foreach ($encodedFiles as $encodedFile) {
-                    $base64 = preg_replace(
-                        '/\s+/',
-                        '',
-                        trim($encodedFile['base64'])
-                    );
-
-                    $decoded = base64_decode($base64, true);
-
-                    if ($decoded === false || $decoded === '') {
-                        continue;
-                    }
-
-                    // DETEKSI MIME
-                    $detectedMime = $finfo->buffer($decoded);
-                    $declaredMime = $encodedFile['mime'];
-                    $mime = $detectedMime;
-
-                    // FALLBACK MIME
-                    if (!$mime || $mime === 'application/octet-stream') {
-                        $mime = $declaredMime;
-                    }
-
-                    // FALLBACK PDF
-                    if (substr(ltrim($decoded), 0, 5) === '%PDF-') {
-                        $mime = 'application/pdf';
-                    }
-
-                    // TENTUKAN EXTENSION
-                    $extension = match ($mime) {
-                        'image/jpeg' => 'jpg',
-                        'image/png' => 'png',
-                        'image/gif' => 'gif',
-                        'image/webp' => 'webp',
-                        'application/pdf' => 'pdf',
-
-                        default => null
-                    };
-
-                    if ($extension === null) {
-                        continue;
-                    }
-
-                    $files[] = [
-                        'content' => $decoded,
-                        'mime' => $mime,
-                        'extension' => $extension
-                    ];
-                }
-
-                // Dokumentasi tersedia tetapi seluruh file tidak valid.
-                if (empty($files)) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Dokumentasi Produksi tersedia, tetapi format file tidak valid.'
-                    ], 422);
-                }
-
-            } else {
-                \Log::info(
-                    'SURAT PESANAN TANPA DOKUMENTASI PRODUKSI',
-                    [
-                        'IDSuratPesanan' => $id,
-                        'CounterRev' => $counterRev
-                    ]
-                );
-            }
-
-            // =============================================
-            // FORMAT NAMA FILE
-            // =============================================
-            $safeId = preg_replace(
-                '/[^A-Za-z0-9_-]/',
-                '_',
-                $id
-            );
-
-            $revisionLabel = str_pad(
-                (string) $counterRev,
-                2,
-                '0',
-                STR_PAD_LEFT
-            );
-
-            // =============================================
-            // PERSIAPAN SEMUA ATTACHMENT
-            // =============================================
-
-            $attachments = [];
-
-            // ---------------------------------------------
-            // PDF CETAK SURAT PESANAN
-            // ---------------------------------------------
-
-            $attachments[] = [
-                'content' => $pdfContent,
-                'mime' => 'application/pdf',
-                'filename' =>
-                    'SuratPesanan_' .
-                    $safeId .
-                    '_REV-' .
-                    $revisionLabel .
-                    '.pdf'
-            ];
-
-            // ---------------------------------------------
-            // DOKUMENTASI PRODUKSI
-            // ---------------------------------------------
-
-            foreach ($files as $index => $file) {
-
-                $fileName =
-                    'DokumentasiProduksi_' .
-                    str_pad(
-                        $index + 1,
-                        2,
-                        '0',
-                        STR_PAD_LEFT
-                    ) .
-                    '.' .
-                    $file['extension'];
-
-                $attachments[] = [
-                    'content' => $file['content'],
-                    'mime' => $file['mime'],
-                    'filename' => $fileName
-                ];
-
-            }
-
-            // =============================================
-            // HEADER EMAIL
-            // =============================================
-
-            $subject = 'Surat Pesanan ' . $id;
-            $encodedSubject =
-                '=?UTF-8?B?' .
-                base64_encode($subject) .
-                '?=';
-
-            $boundaryMixed = 'mixed_' . bin2hex(random_bytes(12));
-            $eml = '';
-            $eml .= 'Date: ' . date(DATE_RFC2822) . "\r\n";
-            $eml .= 'Subject: ' . $encodedSubject . "\r\n";
-            $eml .= 'X-Unsent: 1' . "\r\n";
-            $eml .= 'MIME-Version: 1.0' . "\r\n";
-            $eml .= 'Content-Type: multipart/mixed; boundary="' . $boundaryMixed . '"' . "\r\n\r\n";
-
-            // =============================================
-            // BODY EMAIL KOSONG
-            // =============================================
-            $eml .= '--' . $boundaryMixed . "\r\n";
-            $eml .= "Content-Type: text/plain; charset=UTF-8\r\n";
-            $eml .= "Content-Transfer-Encoding: 7bit\r\n\r\n";
-
-            // =============================================
-            // MASUKKAN SEMUA ATTACHMENT
-            // =============================================
-
-            foreach ($attachments as $file) {
-                $fileName = $file['filename'];
-                $eml .= '--' . $boundaryMixed . "\r\n";
-                $eml .=
-                    'Content-Type: ' .
-                    $file['mime'] .
-                    '; name="' .
-                    $fileName .
-                    '"' .
-                    "\r\n";
-
-                $eml .= "Content-Transfer-Encoding: base64\r\n";
-                $eml .=
-                    'Content-Disposition: attachment; filename="' .
-                    $fileName .
-                    '"' .
-                    "\r\n\r\n";
-
-                $eml .= chunk_split(
-                    base64_encode($file['content']),
-                    76,
-                    "\r\n"
-                );
-            }
-
-            // =============================================
-            // SELESAIKAN MIME
-            // =============================================
-            $eml .= '--' . $boundaryMixed . "--\r\n";
-
-            // =============================================
-            // SIMPAN FILE EML SEMENTARA
-            // =============================================
-            $tempDir = storage_path('app/temp-email');
-
-            if (!is_dir($tempDir)) {
-                if (!mkdir($tempDir, 0755, true) && !is_dir($tempDir)) {
-                    throw new \RuntimeException(
-                        'Gagal membuat folder temporary email.'
-                    );
-                }
-            }
-
-            $filePath =
-                $tempDir .
-                DIRECTORY_SEPARATOR .
-                'draft_' .
-                bin2hex(random_bytes(10)) .
-                '.eml';
-
-            $saved = file_put_contents(
-                $filePath,
-                $eml,
-                LOCK_EX
-            );
-
-            if ($saved === false) {
-                throw new \RuntimeException(
-                    'Gagal menyimpan file EML.'
-                );
-            }
-
-            // =============================================
-            // DOWNLOAD FILE EML
-            // =============================================
-            $downloadName =
-                'SuratPesanan_' .
-                $safeId .
-                '_REV-' .
-                $revisionLabel .
-                '.eml';
-
-            // =============================================
-            // BUAT SIGNED URL UNTUK OUTLOOK HELPER
-            // =============================================
-            $token = basename($filePath, '.eml');
-
-            $openUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
-                'ListSPSudahAcc.emailEml.open',
-                now()->addMinutes(5),
-                [
-                    'token' => $token
-                ]
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Draft Email berhasil dibuat.',
-                'open_url' => $openUrl
-            ]);
-
-        } catch (\Throwable $e) {
-
-            // =============================================
-            // CLEANUP FILE TEMPORARY
-            // =============================================
-            if ($filePath && is_file($filePath)) {
-                @unlink($filePath);
-            }
-
-            // =============================================
-            // LOG ERROR
-            // =============================================
-            \Log::error(
-                'DOWNLOAD EMAIL EML ERROR',
-                [
-                    'id' => $id,
-                    'counterRev' => $counterRev,
-                    'error' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]
-            );
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal membuat file EML. Silakan periksa log aplikasi.'
-            ], 500);
-
-        }
-    }
-
-    public function openEmailEml(Request $request, $token)
-    {
-        // Validasi token
-        if (!preg_match('/^draft_[a-f0-9]{20}$/', $token)) {
-            abort(404, 'Token EML tidak valid.');
-        }
-
-        $filePath = storage_path('app/temp-email/' . $token . '.eml');
-        if (!is_file($filePath)) {
-            abort(404, 'File EML tidak ditemukan.');
-        }
-
-        // File diambil oleh Outlook Helper,
-        // bukan di-download melalui browser.
-        return response()->download(
-            $filePath,
-            $token . '.eml',
-            [
-                'Content-Type' => 'message/rfc822',
-                'Cache-Control' => 'no-store, private'
-            ]
-        )->deleteFileAfterSend(true);
     }
 
     public function create()
