@@ -37,6 +37,18 @@
         background-color: #fff176 !important;
         font-weight: bold;
     }
+
+    .select2-container .select2-selection--single {
+        height: 38px !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+    }
 </style>
 <div class="container-fluid">
     <div class="row justify-content-center">
@@ -54,26 +66,35 @@
                 <div class="card-header">Cek Log Circular</div>
                 <div class="card-body RDZOverflow RDZMobilePaddingLR0">
                     <div class="col-12">
-                        <div class="row">
-                            <div class="col-5">
-                                <label for="radiobutton" class="form-check-label">Tanggal Log</label>
-                                <div class="row">
-                                    <div class="col">
-                                        <input type="date" class="form-control font-weight-bold" id="tgl_awal"
-                                            name="tgl_awal">
-                                        <label for="tgl_awal" class="form-label"></label>
-                                    </div>
-                                    <div>
-                                        <label for="sampai_dengan">s/d</label>
-                                    </div>
-                                    <div class="col">
-                                        <input type="date" class="form-control font-weight-bold" id="tgl_akhir"
-                                            name="tgl_akhir">
-                                        <label for="tgl_akhir" class="form-label"></label>
-                                    </div>
-                                </div>
+                        <div class="row align-items-end">
+
+                            <div class="col-md-2">
+                                <label for="tgl_awal" class="form-label mb-1">Tanggal Awal</label>
+                                <input type="date" class="form-control font-weight-bold" id="tgl_awal"
+                                    name="tgl_awal">
                             </div>
+
+                            <div class="col-auto">
+                                <label class="form-label mb-1">s/d</label>
+                            </div>
+
+                            <div class="col-md-2">
+                                <label for="tgl_akhir" class="form-label mb-1">Tanggal Akhir</label>
+                                <input type="date" class="form-control font-weight-bold" id="tgl_akhir"
+                                    name="tgl_akhir">
+                            </div>
+
+                            <div class="col-md-3">
+                                <label for="lokasi" class="form-label mb-1">Lokasi</label>
+                                <select id="lokasi" class="form-select form-select-sm" style="width: 100%">
+                                    <option>Tropodo</option>
+                                    <option>Mojosari Gedung B</option>
+                                    <option>Mojosari Gedung D</option>
+                                </select>
+                            </div>
+
                         </div>
+                        <br>
                         <div class="row">
                             <div class="col-md-1">
                                 <label for="type_mesin">Type Mesin</label>
@@ -163,7 +184,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="col-md-2">
+                <div id="container_detail_log">
+                    <!-- Tabel detail akan dibuat melalui JavaScript -->
+                </div>
+                {{-- <div class="col-md-2">
                     <label for="rev" class="fw-bold">Rev</label>
                     <select id="rev" class="form-select form-select-sm" style="width: 100%">
                         <option></option>
@@ -228,7 +252,7 @@
                             </tbody>
                         </table>
                     </div>
-                </div>
+                </div> --}}
             </div>
         </div>
     </div>

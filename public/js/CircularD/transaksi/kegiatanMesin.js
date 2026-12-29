@@ -1106,26 +1106,6 @@ function prosesIsi(x_meter) {
 }
 
 function prosesKoreksi() {
-    if (slcStatusLog.value.trim() == "01") {
-        $.ajax({
-            url: "/orderD/show/DataRPMPagi",
-            type: "GET",
-            data: {
-                _token: csrfToken,
-                hidIdMesin: hidIdMesin.value,
-                txtRpm: txtRpm.value,
-                dtTanggal1: dtTanggal1.value,
-                slcShift: slcShift.value.trim()
-            },
-            success: function (data) {
-                console.log("data rpm berhasil update");
-            },
-            error: function (xhr, status, error) {
-                var err = eval("(" + xhr.responseText + ")");
-                alert(err.Message);
-            },
-        });
-    }
     fetchStatement(
         "/sp-orderD/sp_Update_Log_Mesin/" +
         slcIdLog.value.trim() +
@@ -1165,6 +1145,26 @@ function prosesKoreksi() {
             tgl_akhir.disabled = false;
             slcShiftTable.disabled = false;
             // showToast("Data berhasil dikoreksi!", "success");
+            if (slcStatusLog.value.trim() == "01") {
+                $.ajax({
+                    url: "/orderD/show/DataRPMPagi",
+                    type: "GET",
+                    data: {
+                        _token: csrfToken,
+                        hidIdMesin: hidIdMesin.value,
+                        txtRpm: txtRpm.value,
+                        dtTanggal1: dtTanggal1.value,
+                        slcShift: slcShift.value.trim()
+                    },
+                    success: function (data) {
+                        console.log("data rpm berhasil update");
+                    },
+                    error: function (xhr, status, error) {
+                        var err = eval("(" + xhr.responseText + ")");
+                        alert(err.Message);
+                    },
+                });
+            }
             $.ajax({
                 url: "/orderD/show/HasilKgLogMesin",
                 type: "GET",

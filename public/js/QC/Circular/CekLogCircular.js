@@ -19,6 +19,17 @@ jQuery(function ($) {
         scrollCollapse: true,
     });
 
+    $.ajaxSetup({
+        beforeSend: function () {
+            // Show the loading screen before the AJAX request
+            $("#loading-screen").css("display", "flex");
+        },
+        complete: function () {
+            // Hide the loading screen after the AJAX request completes
+            $("#loading-screen").css("display", "none");
+        },
+    });
+
     const slcTypeMesin = document.getElementById("type_mesin");
     const slcShift = document.getElementById("shift");
     const slcRev = document.getElementById("rev");
@@ -83,40 +94,55 @@ jQuery(function ($) {
         btn_redisplay.focus();
     });
 
-    $("#" + slcRev.id).select2({
-        placeholder: "-- Pilih Rev --",
-        allowClear: true,
-        width: "100%",
+    const slcLokasi = document.getElementById("lokasi");
+    $("#" + slcLokasi.id).select2({
+        placeholder: "-- Pilih Lokasi --"
     });
 
-    let idLog = null;
-
-    $("#" + slcRev.id).select2({
-        placeholder: "-- Pilih Rev --",
-        allowClear: true,
-        width: "100%",
-    });
-
-    $("#" + slcRev.id).on("change", function () {
+    $("#" + slcLokasi.id).on("change", function () {
         const val = $(this).val();
+        let allowedType = [];
+        // if (val === "Mojosari") {
+        //     $("#div_parentSelectMesin").show();
+        // } else {
+        //     $("#div_parentSelectMesin").hide();
 
-        if (!val || !idLog) {
-            return;
+        //     // Reset pilihan Mesin jika lokasi bukan Mojosari
+        //     $("#" + slcMesin.id).val(null).trigger("change");
+        // }
+
+        switch (val) {
+            case "Tropodo":
+                btn_redisplay.click();
+                break;
+
+            case "Mojosari Gedung B":
+                btn_redisplay.click();
+                break;
+
+            case "Mojosari Gedung D":
+                btn_redisplay.click();
+                break;
         }
-
-        loadDetailLog(idLog, val);
     });
 
     //#region Button Redisplay
     btn_redisplay.addEventListener("click", async function (event) {
         event.preventDefault();
+
+        let lokasi = $("#" + slcLokasi.id).val();
+
+        let url = lokasi === "Mojosari Gedung B"
+            ? "CekLogCircular/getDataMojosariB"
+            : "CekLogCircular/getData";
+
         table_atas = $("#table_atas").DataTable({
             responsive: true,
             processing: true,
             serverSide: true,
             destroy: true,
             ajax: {
-                url: "CekLogCircular/getData",
+                url: url,
                 dataType: "json",
                 type: "GET",
                 data: function (d) {
@@ -126,24 +152,19 @@ jQuery(function ($) {
                         tgl_akhir: tgl_akhir.value,
                         type_mesin: $("#" + slcTypeMesin.id).val(),
                         shift: $("#" + slcShift.id).val(),
+                        lokasi: lokasi,
                     });
                 },
             },
             columns: [
+                { data: "Id_Log" },
                 {
-                    data: "Id_Log",
-                    // render: function (data) {
-                    //     return `<input type="checkbox" name="penerimaCheckbox" value="${data}" /> ${data}`;
-                    // },
-                },
-                {
-                    data: 'Tgl_Log_raw', // Data asli untuk sorting
+                    data: "Tgl_Log_raw",
                     render: function (data, type, row) {
-                        // type === 'display' digunakan saat menampilkan di tabel
-                        if (type === 'display') {
-                            return row.Tgl_Log; // tampilkan versi m/d/Y
+                        if (type === "display") {
+                            return row.Tgl_Log;
                         }
-                        return data; // untuk sorting & filtering (yyyy-mm-dd)  
+                        return data;
                     }
                 },
                 { data: "Shift" },
@@ -168,72 +189,119 @@ jQuery(function ($) {
                         }
 
                         return `
-                            <button class="btn btn-sm btn-primary btn-detail"
-                                style="width:100px; white-space:nowrap;"
-                                data-id="${row.Id_Log}"
-                                data-rev="${totalRev}">
-                                <i class="fa fa-detail"></i> Detail
-                            </button>
-                        `;
+                        <button class="btn btn-sm btn-primary btn-detail"
+                            style="width:100px; white-space:nowrap;"
+                            data-id="${row.Id_Log}"
+                            data-rev="${totalRev}">
+                            <i class="fa fa-detail"></i> Detail
+                        </button>
+                    `;
                     },
                 },
-
             ],
-            // order: [[1, "asc"]],
-            // columnDefs: [{ targets: [5, 6], visible: false }],
             paging: false,
             scrollY: "400px",
             scrollCollapse: true,
         });
     });
 
-    function escapeHtml(value) {
-        return $("<div>").text(value).html();
-    }
+    function loadAllDetailLog(id) {
 
-    function compareDetailData(previous, current) {
-        let differentColumns = [];
+        let lokasi = $("#" + slcLokasi.id).val();
 
-        if (!previous || !current) {
-            return differentColumns;
-        }
+        let url = lokasi === "Mojosari Gedung B"
+            ? "CekLogCircular/getDetailMojosariB"
+            : "CekLogCircular/getDetail";
 
-        const columns = [
-            "Id_Log",
-            "Tgl_Log",
-            "Shift",
-            "Nama_mesin",
-            "Nama_Barang",
-            "Counter_mesin_awal",
-            "Counter_mesin_akhir",
-            "A_rpm",
-            "Hasil_meter",
-            "Hasil_Kg",
-            "Ket_Status_Log"
-        ];
+        $.ajax({
+            url: url,
+            type: "GET",
+            dataType: "json",
+            data: {
+                _token: csrfToken,
+                id_log: id,
+            },
+            success: function (response) {
 
-        columns.forEach(function (column) {
-            let value1 = previous[column] ?? "";
-            let value2 = current[column] ?? "";
+                $("#container_detail_log").empty();
 
-            // Membandingkan nilai sebagai string agar angka dan string
-            // dengan nilai sama tidak dianggap berbeda.
-            if (String(value1).trim() !== String(value2).trim()) {
-                differentColumns.push(column);
+                if (!response.data || response.data.length === 0) {
+                    $("#container_detail_log").html(
+                        '<p class="text-center">Data tidak ditemukan.</p>'
+                    );
+                    return;
+                }
+
+                response.data.forEach(function (item, index) {
+
+                    let label = item.Rev === "Current"
+                        ? "Current Data"
+                        : "Rev-" + (parseInt(item.Rev) - 1);
+
+                    let tableId = "table_detail_" + index;
+
+                    let html = `
+                    <div class="table-container mb-4">
+
+                        <div class="mb-2">
+                            <label class="fw-bold">${label}</label>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-bordered"
+                                id="${tableId}"
+                                style="width:100%">
+
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID. Log</th>
+                                        <th>Tanggal</th>
+                                        <th>Shift</th>
+                                        <th>Nama Mesin</th>
+                                        <th>Nama Barang</th>
+                                        <th>Counter Awal</th>
+                                        <th>Counter Akhir</th>
+                                        <th>RPM</th>
+                                        <th>Hasil Meter</th>
+                                        <th>Hasil KG</th>
+                                        <th>Status Log</th>
+                                        <th>User</th>
+                                        <th>Time</th>
+                                        <th>Rev</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody></tbody>
+
+                            </table>
+                        </div>
+
+                    </div>
+                `;
+
+                    $("#container_detail_log").append(html);
+
+                    renderDetailRow(
+                        "#" + tableId,
+                        item
+                    );
+
+                });
+
+            },
+            error: function (xhr) {
+                console.error(xhr.responseText);
+
+                Swal.fire(
+                    "Error",
+                    "Gagal mengambil data detail log.",
+                    "error"
+                );
             }
         });
-
-        return differentColumns;
     }
 
-    function renderTableDetail(tableId, data, differentColumns = []) {
-        let tbody = $(tableId + " tbody");
-
-        tbody.empty();
-
-        if (!data) {
-            return;
-        }
+    function renderDetailRow(tableId, data) {
 
         const columns = [
             "Id_Log",
@@ -255,133 +323,41 @@ jQuery(function ($) {
         let row = "<tr>";
 
         columns.forEach(function (column) {
+
             let value = data[column] ?? "";
 
-            // Penyesuaian nomor Rev untuk tampilan
+            // Sesuaikan nomor Rev untuk tampilan
             if (column === "Rev" && value !== "Current") {
                 value = parseInt(value) - 1;
             }
 
-            let className = differentColumns.includes(column)
-                ? "data-different"
-                : "";
+            row += `
+            <td>${escapeHtml(value)}</td>
+        `;
 
-            row += `<td class="${className}">${escapeHtml(value)}</td>`;
         });
 
-        // row += "<td></td></tr>";
+        row += "</tr>";
 
-        tbody.append(row);
+        $(tableId + " tbody").append(row);
     }
 
-    function updateLabelDetail(rev) {
-        let label1 = "";
-        let label2 = "";
-
-        if (rev === "current") {
-            const totalRev = parseInt(
-                $("#" + slcRev.id + " option").filter(function () {
-                    return this.value !== "current";
-                }).length
-            ) || 0;
-
-            label1 = totalRev > 0
-                ? "Rev-" + (totalRev - 1)
-                : "";
-
-            label2 = "Current Data";
-
-        } else {
-            const currentRev = parseInt(rev) || 0;
-
-            label1 = currentRev > 1
-                ? "Rev-" + (currentRev - 2)
-                : "";
-
-            label2 = "Rev-" + (currentRev - 1);
-        }
-
-        $("#label_table_detail1").text(label1);
-        $("#label_table_detail2").text(label2);
-    }
-
-    function loadDetailLog(id, rev) {
-        // Update label berdasarkan pilihan Select2
-        updateLabelDetail(rev);
-
-        $.ajax({
-            url: "CekLogCircular/getDetail",
-            type: "GET",
-            dataType: "json",
-            data: {
-                _token: csrfToken,
-                id_log: id,
-                rev: rev,
-            },
-            success: function (response) {
-
-                let previous = response.previous;
-                let current = response.current;
-
-                // Cari kolom yang memiliki perbedaan
-                let differentColumns = compareDetailData(
-                    previous,
-                    current
-                );
-
-                // Tampilkan data sebelumnya
-                renderTableDetail(
-                    "#table_detail1",
-                    previous,
-                    differentColumns
-                );
-
-                // Tampilkan data yang dipilih
-                renderTableDetail(
-                    "#table_detail2",
-                    current,
-                    differentColumns
-                );
-            },
-            error: function (xhr) {
-                console.error(xhr.responseText);
-
-                Swal.fire(
-                    "Error",
-                    "Gagal mengambil data detail log.",
-                    "error"
-                );
-            }
-        });
+    function escapeHtml(value) {
+        return $("<div>").text(value).html();
     }
 
     $("#table_atas").on("click", ".btn-detail", function () {
         const id = $(this).attr("data-id");
-        const totalRev = parseInt($(this).attr("data-rev")) || 0;
 
-        idLog = id;
         $("#modalLabelCustomer").text("Detail ID Log " + id);
-        // Kosongkan tabel dan pilihan sebelumnya
-        $("#table_detail1 tbody").empty();
-        $("#table_detail2 tbody").empty();
 
-        $("#" + slcRev.id).empty();
+        // Kosongkan seluruh tabel sebelumnya
+        $("#container_detail_log").empty();
 
-        // Tambahkan pilihan Rev
-        for (let i = 1; i <= totalRev; i++) {
-            $("#" + slcRev.id).append(
-                new Option("Rev-" + (i - 1), i)
-            );
-        }
-
-        // Tambahkan Current Data
-        $("#" + slcRev.id).append(
-            new Option("Current Data", "current")
-        );
-
-        // Otomatis pilih Current Data
-        $("#" + slcRev.id).val("current").trigger("change");
-
+        // Tampilkan modal
         $("#modalDetail").modal("show");
+
+        // Ambil seluruh riwayat revisi
+        loadAllDetailLog(id);
     });
 });

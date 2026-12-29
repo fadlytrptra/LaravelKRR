@@ -1018,37 +1018,6 @@ function prosesIsi(x_meter) {
 }
 
 function prosesKoreksi() {
-    if (slcStatusLog.value.trim() == "01") {
-        if (
-            hidIdMesin.value == 319 ||
-            hidIdMesin.value == 322 ||
-            hidIdMesin.value == 324 ||
-            hidIdMesin.value == 325 ||
-            hidIdMesin.value == 326 ||
-            hidIdMesin.value == 364
-        ) {
-            // txtCounterAkhir.focus();
-        } else {
-            $.ajax({
-                url: "/orderB/show/DataRPMPagi",
-                type: "GET",
-                data: {
-                    _token: csrfToken,
-                    hidIdMesin: hidIdMesin.value,
-                    txtRpm: txtRpm.value,
-                    dtTanggal1: dtTanggal1.value,
-                    slcShift: slcShift.value.trim()
-                },
-                success: function (data) {
-                    console.log("data rpm berhasil update");
-                },
-                error: function (xhr, status, error) {
-                    var err = eval("(" + xhr.responseText + ")");
-                    alert(err.Message);
-                },
-            });
-        }
-    }
     fetchStatement(
         "/sp-orderB/SP_1273_CIR_Update_Log_Mesin/" +
         slcIdLog.value.trim() +
@@ -1088,6 +1057,37 @@ function prosesKoreksi() {
             tgl_akhir.disabled = false;
             slcShiftTable.disabled = false;
             // showToast("Data berhasil dikoreksi!", "success");
+            if (slcStatusLog.value.trim() == "01") {
+                if (
+                    hidIdMesin.value == 319 ||
+                    hidIdMesin.value == 322 ||
+                    hidIdMesin.value == 324 ||
+                    hidIdMesin.value == 325 ||
+                    hidIdMesin.value == 326 ||
+                    hidIdMesin.value == 364
+                ) {
+                    // txtCounterAkhir.focus();
+                } else {
+                    $.ajax({
+                        url: "/orderB/show/DataRPMPagi",
+                        type: "GET",
+                        data: {
+                            _token: csrfToken,
+                            hidIdMesin: hidIdMesin.value,
+                            txtRpm: txtRpm.value,
+                            dtTanggal1: dtTanggal1.value,
+                            slcShift: slcShift.value.trim()
+                        },
+                        success: function (data) {
+                            console.log("data rpm berhasil update");
+                        },
+                        error: function (xhr, status, error) {
+                            var err = eval("(" + xhr.responseText + ")");
+                            alert(err.Message);
+                        },
+                    });
+                }
+            }
             $.ajax({
                 url: "/orderB/show/HasilKgLogMesin",
                 type: "GET",
