@@ -514,11 +514,7 @@ class SuratPesananController extends Controller
                 'error' =>
                     'Total seluruh dokumentasi maksimal 10 MB. ' .
                     'Ukuran yang dipilih: ' .
-                    number_format(
-                        $totalDokumentasiBaru / 1024 / 1024,
-                        2
-                    ) .
-                    ' MB.'
+                    number_format($totalDokumentasiBaru / 1024 / 1024, 2) .' MB.'
             ], 422);
         }
 
@@ -588,10 +584,7 @@ class SuratPesananController extends Controller
         }
 
         $idSuratPesanan = trim($resultSP[0]->NoSP);
-
-        $idSuratPesanan = trim(
-            (string) $idSuratPesanan
-        );
+        $idSuratPesanan = trim((string) $idSuratPesanan);
 
         DB::connection('ConnSales')
             ->table('T_HeaderPesanan')
@@ -606,9 +599,7 @@ class SuratPesananController extends Controller
             $base64Files = [];
 
             foreach ($request->file('dokumentasi') as $file) {
-
                 $mime = $file->getMimeType();
-
                 $base64Files[] =
                     'data:' . $mime .
                     ';base64,' .
@@ -631,23 +622,16 @@ class SuratPesananController extends Controller
         // ==========================================
         // SIMPAN DOKUMENTASI PRODUKSI
         // ==========================================
-
         if ($request->hasFile('dokumentasiProduksi')) {
-
             $base64FilesProduksi = [];
-
             foreach ($request->file('dokumentasiProduksi') as $file) {
-
                 $base64FilesProduksi[] =
                     'data:' . $file->getMimeType() .
                     ';base64,' .
-                    base64_encode(
-                        file_get_contents($file->getRealPath())
-                    );
+                    base64_encode(file_get_contents($file->getRealPath()));
             }
 
-            $dokumentasiProduksi =
-                implode(',', $base64FilesProduksi);
+            $dokumentasiProduksi = implode(',', $base64FilesProduksi);
 
             DB::connection('ConnSales')
                 ->table('T_HeaderPesanan')
@@ -816,7 +800,6 @@ class SuratPesananController extends Controller
 
             return response()->json($results);
         } else if ($id == 'CopyDetails') {
-
             $no_sp = $request->query('no_sp');
 
             // CounterRev dikirim dari JavaScript.
@@ -870,7 +853,6 @@ class SuratPesananController extends Controller
                     'T_JnsBrg.IDJnsBrg'
                 )
                 ->join('T_HeaderPesanan', function ($join) use ($no_sp, $counterRev) {
-
                     $join->on(
                         'T_DetailPesanan.IDSuratPesanan',
                         '=',
@@ -937,7 +919,6 @@ class SuratPesananController extends Controller
                     'T_HeaderPesanan.TglInput',
                     'T_HeaderPesanan.AccManager',
                     'T_HeaderPesanan.TglAccManager',
-
                     'T_DetailPesanan.IDPesanan',
                     'T_DetailPesanan.IDBarang',
                     'T_DetailPesanan.IDJnsBarang',
@@ -949,12 +930,11 @@ class SuratPesananController extends Controller
                     'T_DetailPesanan.UraianPesanan',
                     'T_DetailPesanan.TglRencanaKirim',
                     'T_DetailPesanan.Lunas',
+                    'T_DetailPesanan.KeteranganLunas',
                     'T_DetailPesanan.TerKirim',
                     'T_DetailPesanan.SaldoAwal',
                     'T_DetailPesanan.PPN',
-
                     DB::raw('YB.NAMA_BRG AS namabarang'),
-
                     'T_DetailPesanan.KodeHS',
                     'T_DetailPesanan.HARGA_KARUNG',
                     'T_DetailPesanan.HARGA_INNER',
@@ -963,7 +943,6 @@ class SuratPesananController extends Controller
                     'T_DetailPesanan.HARGA_KERTAS',
                     'T_DetailPesanan.HARGA_LAIN2',
                     'T_DetailPesanan.HARGA_TOTAL',
-
                     'BRT.BERAT_KARUNG',
                     'BRT.BERAT_KARUNG3',
                     'BRT.BERAT_INNER',
@@ -976,7 +955,6 @@ class SuratPesananController extends Controller
                     'BRT.BERAT_KERTAS3',
                     'BRT.BERAT_TOTAL',
                     'BRT.BERAT_TOTAL3',
-
                     'T_DetailPesanan.INDEX_KARUNG',
                     'T_DetailPesanan.INDEX_INNER',
                     'T_DetailPesanan.INDEX_OPP',
@@ -986,6 +964,79 @@ class SuratPesananController extends Controller
                 ])
                 ->orderBy('T_DetailPesanan.IDPesanan')
                 ->get();
+
+                // ambil nomor user keterangan lunas
+                $nomorUserLunas = $results
+                    ->pluck('KeteranganLunas')
+                    ->filter(function ($value) {
+                        return trim((string) $value) !== '';
+                    })
+                    ->map(function ($value) {
+                        return trim(explode(',', (string) $value, 2)[0]);
+                    })
+                    ->filter()
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                    // ==========================================
+                    // AMBIL DATA USER DARI CONNEDP
+                    // ==========================================
+
+                    $userMap = collect();
+
+                    if (!empty($nomorUserLunas)) {
+
+                        $userRows = DB::connection('ConnEDP')
+                            ->table('UserMaster')
+                            ->select('NomorUser', 'NamaUser')
+                            ->whereIn(
+                                DB::raw("
+                                    LTRIM(RTRIM(
+                                        CONVERT(VARCHAR(50), NomorUser)
+                                    ))
+                                "),
+                                $nomorUserLunas
+                            )
+                            ->get();
+
+                        // Normalisasi NomorUser agar tidak terpengaruh spasi
+                        $userMap = $userRows->mapWithKeys(function ($user) {
+
+                            $nomor = trim((string) $user->NomorUser);
+                            $nama = trim((string) $user->NamaUser);
+
+                            return [
+                                $nomor => $nama
+                            ];
+
+                        });
+
+                        Log::info('MAPPING USER KETERANGAN LUNAS', [
+                            'nomorUserDicari' => $nomorUserLunas,
+                            'hasilUserMaster' => $userRows->toArray(),
+                            'userMap' => $userMap->toArray()
+                        ]);
+                    }
+
+                    // ==========================================
+                    // TAMBAHKAN NAMA USER KE DETAIL
+                    // ==========================================
+
+                    $results->transform(function ($item) use ($userMap) {
+                        $raw = trim((string) ($item->KeteranganLunas ?? ''));
+
+                        $nomorUser = $raw !== ''
+                            ? trim(explode(',', $raw, 2)[0])
+                            : null;
+
+                        $item->NamaUserLunas = $nomorUser
+                            ? ($userMap->get($nomorUser) ?: $nomorUser)
+                            : null;
+
+                        return $item;
+
+                    });
 
             return datatables($results)->make(true);
         } else if ($id == 'PelunasanSP') {
@@ -1101,7 +1152,6 @@ class SuratPesananController extends Controller
     {
         $request->validate([
             'no_spText' => 'required|string|max:15',
-
             'barang1'  => 'required|array|min:1',
             'barang2'  => 'required|array',
             'barang3'  => 'required|array',
@@ -1110,11 +1160,7 @@ class SuratPesananController extends Controller
             'barang8'  => 'required|array',
             'barang33' => 'required|array',
             'barang34' => 'required|array',
-
-            // Status Lunas
             'barang7'   => 'nullable|array',
-
-            // Dokumentasi
             'dokumentasi' => 'nullable|array',
             'dokumentasi.*' => 'file|mimes:jpg,jpeg,png,gif,webp,pdf|max:10240',
             'dokumentasiProduksi' => 'nullable|array',
@@ -1123,14 +1169,8 @@ class SuratPesananController extends Controller
 
         $connSales = DB::connection('ConnSales');
         $connPurchase = DB::connection('ConnPurchase');
-
         $UraianPesanan = null;
         $user = Auth::user()->NomorUser;
-
-        // ==========================================
-        // DATA HEADER
-        // ==========================================
-
         $tgl_pesan = $request->tgl_pesan;
         $jenis_sp = $request->jenis_sp;
         $IdCust = $request->list_customer;
@@ -1144,11 +1184,6 @@ class SuratPesananController extends Controller
         $syarat_bayar = $request->syarat_bayar ?? 0;
         $faktur_pjk = $request->faktur_pjk ?? null;
         $keterangan = $request->keterangan ?? "";
-
-        // ==========================================
-        // DATA DETAIL PESANAN
-        // ==========================================
-
         $barang0 = $request->input('barang0', []);
         $KodeBarang = $request->input('barang1', []);
         $HargaSatuan = $request->input('barang2', []);
@@ -1156,38 +1191,30 @@ class SuratPesananController extends Controller
         $Satuan = $request->input('barang5', []);
         $TglRencanaKirim = $request->input('barang6', []);
         $ppn = $request->input('barang8', []);
-
         $bkarung = $request->input('barang9', []);
         $ikarung = $request->input('barang10', []);
         $hkarung = $request->input('barang11', []);
-
         $binner = $request->input('barang12', []);
         $iinner = $request->input('barang13', []);
         $hinner = $request->input('barang14', []);
-
         $blami = $request->input('barang15', []);
         $ilami = $request->input('barang16', []);
         $hlami = $request->input('barang17', []);
-
         $bopp = $request->input('barang18', []);
         $iopp = $request->input('barang19', []);
         $hopp = $request->input('barang20', []);
-
         $bkertas = $request->input('barang21', []);
         $ikertas = $request->input('barang22', []);
         $hkertas = $request->input('barang23', []);
-
         $hlain = $request->input('barang24', []);
         $BeratStandart = $request->input('barang25', []);
         $htotal = $request->input('barang26', []);
-
         $bkarung2 = $request->input('barang27', []);
         $binner2 = $request->input('barang28', []);
         $blami2 = $request->input('barang29', []);
         $bopp2 = $request->input('barang30', []);
         $bkertas2 = $request->input('barang31', []);
         $bs2 = $request->input('barang32', []);
-
         $IdJnsBarang = $request->input('barang33', []);
         $id_pesanan = $request->input('barang34', []);
 
@@ -1196,7 +1223,6 @@ class SuratPesananController extends Controller
         // ==========================================
 
         $Lunas = $request->input('barang7', []);
-
         $jumlah = count($KodeBarang);
 
         // Validasi kesesuaian jumlah data detail
@@ -1267,9 +1293,7 @@ class SuratPesananController extends Controller
         $maxDokumentasi = 10 * 1024 * 1024;
 
         if ($totalDokumentasi > $maxDokumentasi) {
-
             $sisa = max(0, $maxDokumentasi - $totalDokumentasiLama);
-
             return response()->json([
                 'success' => false,
                 'error' =>
@@ -1308,12 +1332,9 @@ class SuratPesananController extends Controller
             }
         }
 
-        $totalDokumentasiProduksi =
-            $totalDokumentasiProduksiLama +
-            $totalDokumentasiProduksiBaru;
+        $totalDokumentasiProduksi = $totalDokumentasiProduksiLama + $totalDokumentasiProduksiBaru;
 
         if ($totalDokumentasiProduksi > $maxDokumentasi) {
-
             return response()->json([
                 'success' => false,
                 'error' =>
@@ -2365,6 +2386,56 @@ class SuratPesananController extends Controller
             }
 
             // ==========================================
+            // UPDATE BERAT STANDAR KE CONN PURCHASE
+            // ==========================================
+
+            $connPurchase = DB::connection('ConnPurchase');
+
+            for ($i = 0; $i < $jumlah; $i++) {
+
+                $connPurchase->statement(
+                    'EXEC SP_5409_SLS_UPDATE_BS
+                        @KodeBarang = ?,
+                        @bkarung = ?,
+                        @binner = ?,
+                        @blami = ?,
+                        @bopp = ?,
+                        @bkertas = ?,
+                        @BeratStandart = ?,
+                        @bkarung2 = ?,
+                        @binner2 = ?,
+                        @bopp2 = ?,
+                        @blami2 = ?,
+                        @bkertas2 = ?,
+                        @bs2 = ?,
+                        @UserId = ?',
+                    [
+                        // Kode Barang
+                        $KodeBarang[$i],
+
+                        // Berat Standard (Gram)
+                        $bkarung[$i] ?? 0,
+                        $binner[$i] ?? 0,
+                        $blami[$i] ?? 0,
+                        $bopp[$i] ?? 0,
+                        $bkertas[$i] ?? 0,
+                        $BeratStandart[$i] ?? 0,
+
+                        // Berat Standard (MTR)
+                        $bkarung2[$i] ?? 0,
+                        $binner2[$i] ?? 0,
+                        $bopp2[$i] ?? 0,
+                        $blami2[$i] ?? 0,
+                        $bkertas2[$i] ?? 0,
+                        $bs2[$i] ?? 0,
+
+                        // User Login
+                        $user
+                    ]
+                );
+            }
+
+            // ==========================================
             // KELOLA DOKUMENTASI LAMA DAN BARU
             // ==========================================
 
@@ -2757,6 +2828,162 @@ class SuratPesananController extends Controller
 
         return $totalUkuran;
     }
+
+    public function previewInfo(Request $request)
+    {
+        $validated = $request->validate([
+            'id_customer' => 'required|string|max:100',
+            'id_sales' => 'nullable|string|max:100',
+        ]);
+
+        try {
+            $idCustomerRaw = trim((string) $validated['id_customer']);
+
+            if (strpos($idCustomerRaw, '-') !== false) {
+                $parts = explode('-', $idCustomerRaw, 2);
+                $idCustomer = trim($parts[1]);
+            } else {
+                $idCustomer = $idCustomerRaw;
+            }
+
+            // Hilangkan whitespace, tetapi pertahankan angka 0 di depan.
+            $idCustomer = preg_replace('/\s+/', '', $idCustomer);
+            $idSales = trim((string) ($validated['id_sales'] ?? ''));
+
+            $customer = DB::connection('ConnSales')
+                ->table('T_Customer')
+                ->select([
+                    'IDCust',
+                    'JnsCust',
+                    'NamaCust',
+                    'Alamat',
+                    'AlamatKirim',
+                ])
+                ->where('IDCust', $idCustomer)
+                ->first();
+
+            if (!$customer) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data Customer tidak ditemukan. IDCust: ' . $idCustomer,
+                ], 404);
+            }
+
+            $namaSales = '';
+            $fotoTtd = null;
+
+            if ($idSales !== '') {
+                $salesData = DB::connection('ConnSales')
+                    ->table('T_Sales')
+                    ->select([
+                        'IDSales',
+                        'NamaSales',
+                        'ID_User',
+                    ])
+                    ->where('IDSales', $idSales)
+                    ->first();
+
+                if ($salesData) {
+                    $namaSales = $salesData->NamaSales ?? '';
+
+                    if (!empty($salesData->ID_User)) {
+                        $salesUser = DB::connection('ConnEDP')
+                            ->table('UserMaster')
+                            ->select([
+                                'NomorUser',
+                                'NamaUser',
+                                'FotoTtd',
+                            ])
+                            ->whereRaw(
+                                "LTRIM(RTRIM(CAST(NomorUser AS VARCHAR(50)))) = ?",
+                                [
+                                    trim((string) $salesData->ID_User)
+                                ]
+                            )
+                            ->first();
+
+                        if ($salesUser && !empty($salesUser->FotoTtd)) {
+                            $fotoTtd = trim((string) $salesUser->FotoTtd);
+
+                            if (
+                                !preg_match(
+                                    '/^data:image\/(jpeg|jpg|png|gif|webp);base64,/i',
+                                    $fotoTtd
+                                )
+                            ) {
+                                $base64 = preg_replace(
+                                    '/\s+/',
+                                    '',
+                                    $fotoTtd
+                                );
+                                $decoded = base64_decode(
+                                    $base64,
+                                    true
+                                );
+
+                                if ($decoded !== false) {
+
+                                    $finfo = new \finfo(
+                                        FILEINFO_MIME_TYPE
+                                    );
+                                    $mime = $finfo->buffer($decoded);
+                                    $allowedMime = [
+                                        'image/jpeg',
+                                        'image/png',
+                                        'image/gif',
+                                        'image/webp',
+                                    ];
+
+                                    if (in_array($mime, $allowedMime, true)) {
+
+                                        $fotoTtd = 'data:' .
+                                            $mime .
+                                            ';base64,' .
+                                            base64_encode($decoded);
+
+                                    } else {
+
+                                        $fotoTtd = null;
+                                    }
+
+                                } else {
+
+                                    $fotoTtd = null;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ==========================================
+            // RESPONSE JSON
+            // ==========================================
+
+            return response()->json([
+                'success' => true,
+                'customer' => [
+                    'IDCust' => $customer->IDCust,
+                    'JnsCust' => $customer->JnsCust,
+                    'NamaCust' => $customer->NamaCust,
+                    'Alamat' => $customer->Alamat,
+                    'AlamatKirim' => $customer->AlamatKirim,
+                ],
+                'sales' => [
+                    'NamaSales' => $namaSales,
+                    'FotoTtd' => $fotoTtd,
+                ],
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat mengambil informasi Customer dan Sales.',
+            ], 500);
+        }
+    }
+
+
 
 
 }

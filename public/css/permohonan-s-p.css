@@ -1239,6 +1239,46 @@
     white-space: nowrap;
 }
 
+.keterangan-wrapper {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.keterangan-wrapper textarea {
+    display: block;
+    width: 100% !important;
+    box-sizing: border-box;
+
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+
+    resize: vertical;
+}
+
+#ketLunasInfo {
+    display: block;
+    border-top: 1px solid #dee2e6;
+    padding: 8px 12px;
+
+    font-size: 13px;
+    color: #555;
+    line-height: 1.6;
+
+    white-space: pre-wrap;
+}
+
+#ketLunasInfo:empty {
+    display: none;
+}
+
 /* =========================================
    DOKUMENTASI
    ========================================= */
@@ -1285,26 +1325,20 @@
 
 .dokumentasi-input-wrapper input[type="file"] {
     display: block !important;
-
     width: 300px !important;
     min-width: 300px !important;
     max-width: 300px !important;
-
     height: 35px !important;
-
     margin: 0 !important;
     padding: 4px !important;
-
     box-sizing: border-box;
 }
 
 .dokumentasi-input-wrapper small {
     display: block;
     width: 300px;
-
     margin-top: 5px;
     margin-bottom: 0;
-
     font-size: 12px;
     line-height: 16px;
     color: #6c757d;
@@ -1317,26 +1351,17 @@
 
 .dokumentasi-list {
     display: grid;
-
     grid-template-columns:
         repeat(auto-fill, minmax(210px, 230px));
-
     gap: 8px;
-
     width: min(1182px, calc(100vw - 40px));
-
     min-width: 210px;
     max-width: none;
-
     margin-top: 0;
     margin-bottom: 10px;
-
     padding: 0;
-
     box-sizing: border-box;
-
     position: relative;
-
     overflow: visible !important;
 }
 
@@ -1347,27 +1372,18 @@
 
 .dokumentasi-item {
     display: flex;
-
     align-items: center;
     justify-content: space-between;
-
     width: 210px;
     min-width: 210px;
     max-width: 230px;
-
     height: 58px;
-
     padding: 6px 8px;
-
     gap: 8px;
-
     box-sizing: border-box;
-
     border: 1px solid #ddd;
     border-radius: 4px;
-
     background: #f8f9fa;
-
     overflow: hidden;
 }
 
@@ -1376,15 +1392,10 @@
 
 .dokumentasi-info {
     display: flex;
-
     align-items: center;
-
     gap: 8px;
-
     flex: 1;
-
     min-width: 0;
-
     overflow: hidden;
 }
 
@@ -1394,17 +1405,12 @@
 .dokumentasi-icon {
     width: 35px !important;
     min-width: 35px !important;
-
     height: 35px !important;
     min-height: 35px !important;
-
     flex-shrink: 0;
-
     object-fit: cover;
-
     border: 1px solid #ddd;
     border-radius: 3px;
-
     background: #fff;
 }
 
@@ -1413,17 +1419,11 @@
 
 .dokumentasi-name {
     display: block;
-
     min-width: 0;
-
     max-width: 110px;
-
     overflow: hidden;
-
     text-overflow: ellipsis;
-
     white-space: nowrap;
-
     font-size: 14px;
 }
 
@@ -1432,13 +1432,9 @@
 
 .dokumentasi-size {
     display: block;
-
     color: #777;
-
     font-size: 12px;
-
     line-height: 15px;
-
     white-space: nowrap;
 }
 
@@ -1447,30 +1443,19 @@
 
 .dokumentasi-delete {
     display: inline-flex;
-
     align-items: center;
     justify-content: center;
-
     flex-shrink: 0;
-
     width: auto !important;
     min-width: 55px;
-
     height: 32px;
-
     padding: 4px 9px;
-
     border: none;
     border-radius: 4px;
-
     background: #dc3545;
-
     color: #fff;
-
     font-size: 14px;
-
     cursor: pointer;
-
     white-space: nowrap;
 }
 

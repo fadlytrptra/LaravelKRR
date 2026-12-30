@@ -45,6 +45,7 @@ $(document).ready(function () {
     let kategori = document.getElementById("kategori");
     let kategori_utama = document.getElementById("kategori_utama");
     let keterangan = document.getElementById("keterangan");
+    let ketLunasInfo = document.getElementById("ketLunasInfo");
     let keteranganSKBDN = document.getElementById("keteranganSKBDN");
     let syaratPenyerahanSKBDN = document.getElementById("syaratPenyerahanSKBDN"); //prettier-ignore
     let kode_barang = document.getElementById("kode_barang");
@@ -239,11 +240,9 @@ $(document).ready(function () {
             }
 
             const mime = mimeMatch[1];
-
             const item = document.createElement("div");
             item.className = "dokumentasi-item";
             item.dataset.oldFile = "true";
-
             const info = document.createElement("div");
             info.className = "dokumentasi-info";
 
@@ -252,7 +251,6 @@ $(document).ready(function () {
             // =====================================
 
             if (mime.startsWith("image/")) {
-
                 const img = document.createElement("img");
 
                 img.className = "dokumentasi-icon dokumentasi-preview";
@@ -260,24 +258,16 @@ $(document).ready(function () {
                 img.title = "Klik untuk melihat gambar";
 
                 img.addEventListener("click", function () {
-                    previewGambar(
-                        src,
-                        "Dokumentasi " + (index + 1)
-                    );
+                    previewGambar(src, "Dokumentasi " + (index + 1));
                 });
 
                 info.appendChild(img);
 
             } else if (mime === "application/pdf") {
-
                 const pdfIcon = document.createElement("div");
-
-                pdfIcon.className =
-                    "dokumentasi-file-icon dokumentasi-preview";
-
+                pdfIcon.className = "dokumentasi-file-icon dokumentasi-preview";
                 pdfIcon.innerHTML = "📄";
                 pdfIcon.title = "Klik untuk membuka PDF";
-
                 pdfIcon.addEventListener("click", function () {
                     bukaPdfDokumentasi(src);
                 });
@@ -285,49 +275,36 @@ $(document).ready(function () {
                 info.appendChild(pdfIcon);
 
             } else {
-
                 const fileIcon = document.createElement("div");
-
-                fileIcon.className =
-                    "dokumentasi-file-icon dokumentasi-preview";
-
+                fileIcon.className = "dokumentasi-file-icon dokumentasi-preview";
                 fileIcon.innerHTML = "📎";
-
                 info.appendChild(fileIcon);
             }
 
             // =====================================
             // NAMA DOKUMENTASI
             // =====================================
-
             const detail = document.createElement("div");
-
             const name = document.createElement("div");
             name.className = "dokumentasi-name";
             name.textContent = "Dokumentasi " + (index + 1);
-
             const size = document.createElement("div");
             size.className = "dokumentasi-size";
             size.textContent = "File lama";
-
             detail.appendChild(name);
             detail.appendChild(size);
-
             info.appendChild(detail);
             item.appendChild(info);
 
             // =====================================
             // TOMBOL HAPUS DOKUMENTASI LAMA
             // =====================================
-
             const deleteButton = document.createElement("button");
-
             deleteButton.type = "button";
             deleteButton.className = "dokumentasi-delete";
             deleteButton.innerHTML = "Hapus";
 
             deleteButton.addEventListener("click", function () {
-
                 Swal.fire({
                     title: "Hapus Dokumentasi?",
                     text: "Dokumentasi ini akan dihapus setelah SP disimpan atau disubmit.",
@@ -336,27 +313,20 @@ $(document).ready(function () {
                     confirmButtonText: "Ya, Hapus",
                     cancelButtonText: "Batal"
                 }).then(function (result) {
-
                     if (!result.isConfirmed) {
                         return;
                     }
-
                     // Simpan index asli, jangan splice dokumentasiLama
                     if (!dokumentasiLamaDihapus.includes(index)) {
                         dokumentasiLamaDihapus.push(index);
                     }
-
                     // Refresh tampilan
                     renderDokumentasi();
-
                 });
-
             });
 
             item.appendChild(deleteButton);
-
             dokumentasiList.appendChild(item);
-
         });
 
 
@@ -1434,6 +1404,58 @@ $(document).ready(function () {
         return datePart; // Returns only the date in yyyy-MM-dd format
     }
 
+    function renderKeteranganLunas(detailRows) {
+        if (!ketLunasInfo) return;
+        ketLunasInfo.innerHTML = "";
+
+        const dataUnik = new Map();
+
+        (detailRows || []).forEach(function (item) {
+            const raw = String(item.KeteranganLunas || "").trim();
+
+            if (!raw || dataUnik.has(raw)) {
+                return;
+            }
+
+            // NomorUser, YYYY-MM-DD HH:mm Keterangan Lunas
+
+            const match = raw.match(/^([^,]+),\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}(?::\d{2})?)(?:\s*,?\s*(.*))?$/);
+
+            let hasil;
+
+            if (match) {
+                const nomorUser = match[1].trim();
+                const tanggal = match[2];
+                const jam = match[3];
+                const catatan = (match[4] || "").replace(/^,\s*/, "").trim();
+                const bagianTanggal = tanggal.split("-");
+                const tanggalFormatted = bagianTanggal[2] + "/" + bagianTanggal[1] + "/" + bagianTanggal[0] + " " + jam;
+                const namaUser = item.NamaUserLunas || nomorUser;
+                const bagian = [
+                    namaUser,
+                    tanggalFormatted,
+                    catatan
+                ].filter(Boolean);
+
+                hasil = "Ket Lunas: " + bagian.join(", ");
+
+            } else {
+                hasil = "Ket Lunas: " +
+                    (item.NamaUserLunas || raw);
+            }
+            dataUnik.set(raw, hasil);
+        });
+
+        // ======================================
+        // TAMPILKAN SEMUA KETERANGAN LUNAS UNIK
+        // ======================================
+        dataUnik.forEach(function (teks) {
+            const div = document.createElement("div");
+            div.textContent = teks;
+            ketLunasInfo.appendChild(div);
+        });
+    }
+
     let arrayTabel = [];
 
     $(document).on("click", "#btn_copy", function (event) {
@@ -1580,6 +1602,9 @@ $(document).ready(function () {
 
     $(document).on("click", "#btn_penyesuaian", function (event) {
         event.preventDefault();
+        if (ketLunasInfo) {
+            ketLunasInfo.innerHTML = "";
+        }
         dokumentasiLama = [];
         dokumentasiLamaDihapus = [];
         selectedFiles = [];
@@ -1719,7 +1744,9 @@ $(document).ready(function () {
                         counterRev,
                     type: "GET",
                     success: function (data) {
+
                         console.log("DATA DETAIL:", data);
+                        renderKeteranganLunas(data.data || []);
 
                         var arrayTabel = [];
 
@@ -3985,32 +4012,25 @@ $(document).ready(function () {
             if (tombol) tombol.disabled = true;
 
             $.ajax({
-
                 url: url,
                 type: "POST",
                 data: formData,
-
                 processData: false,
                 contentType: false,
                 dataType: "json",
-
                 headers: {
                     "X-CSRF-TOKEN": csrfToken
                 },
 
                 success: function(response) {
-
                     console.log(proses + " RESPONSE:", response);
-
                     if (response.success === false) {
-
                         Swal.fire({
                             icon: "error",
                             title: "Gagal",
                             text: response.message ||
                                 "Proses Surat Pesanan gagal."
                         });
-
                         return;
                     }
 
@@ -4023,19 +4043,13 @@ $(document).ready(function () {
                         showConfirmButton: false
 
                     }).then(function() {
-
                         $("#createSPModal").modal("hide");
-
-                        $("#table_SP")
-                            .DataTable()
-                            .ajax.reload(null, false);
-
+                        $("#table_SP").DataTable().ajax.reload(null, false);
                     });
 
                 },
 
                 error: function(xhr) {
-
                     console.error(
                         proses + " ERROR:",
                         xhr.responseJSON || xhr.responseText
@@ -4048,19 +4062,13 @@ $(document).ready(function () {
                             xhr.responseJSON?.message ||
                             "Terjadi kesalahan saat memproses Surat Pesanan."
                     });
-
                 },
 
                 complete: function() {
-
                     if (tombol) tombol.disabled = false;
-
                 }
-
             });
-
         });
-
     }
 
     function parseAngkaInputID(value) {
@@ -4136,6 +4144,717 @@ $(document).ready(function () {
                 : "";
         });
     }
+
+
+    // =====================================================
+    // PREVIEW CETAK SURAT PESANAN
+    // Modal: previewSPModal
+    // =====================================================
+    function formatTanggalCetakSP(value, format = "DMY") {
+
+        if (!value) return "";
+
+        const raw = String(value).trim().substring(0, 10);
+
+        const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+        if (!match) return raw;
+
+        const tahun = match[1];
+        const bulan = match[2];
+        const hari = match[3];
+
+        if (format === "MDY") {
+            return `${bulan}-${hari}-${tahun}`;
+        }
+
+        return `${hari}/${bulan}/${tahun}`;
+    }
+
+
+    // =====================================================
+    // FORMAT ANGKA CETAK
+    // DataTable menggunakan koma sebagai pemisah ribuan.
+    // =====================================================
+
+    function formatAngkaCetakSP(value, decimal = 2) {
+
+        const cleaned = String(value ?? "")
+            .trim()
+            .replace(/,/g, "");
+
+        const number = Number(cleaned);
+
+        if (!Number.isFinite(number)) {
+            return "";
+        }
+
+        return number.toLocaleString("en-US", {
+            minimumFractionDigits: decimal,
+            maximumFractionDigits: decimal
+        });
+    }
+
+
+    // =====================================================
+    // AMBIL NAMA JENIS BARANG
+    // =====================================================
+
+    function getJenisBarangCetakSP(idJenis) {
+
+        const option = Array.from(jenis_brg.options).find(function (item) {
+
+            return String(item.value) === String(idJenis);
+
+        });
+
+        return option ? option.text.trim() : "";
+    }
+
+
+    // =====================================================
+    // SET TEXT KE ELEMEN PREVIEW
+    // =====================================================
+
+    function setTextPreviewSP(id, value) {
+
+        const element = document.getElementById(id);
+
+        if (element) {
+            element.textContent = value ?? "";
+        }
+    }
+
+
+    // =====================================================
+    // RENDER HEADER SURAT PESANAN
+    // =====================================================
+
+    function renderHeaderCetakSP(customer, sales) {
+
+        const nomorSP = String(no_spText.value || "").trim();
+
+        setTextPreviewSP(
+            "nomor_spSpan",
+            "No. " + (nomorSP || "-")
+        );
+
+        setTextPreviewSP(
+            "tgl_pesanKolom",
+            formatTanggalCetakSP(tgl_pesan.value)
+        );
+
+        setTextPreviewSP(
+            "nama_customerKolom",
+            customer.NamaCust || ""
+        );
+
+        setTextPreviewSP(
+            "alamat_kantorKolom",
+            customer.Alamat || ""
+        );
+
+        setTextPreviewSP(
+            "alamat_kirimKolom",
+            customer.AlamatKirim || ""
+        );
+
+        setTextPreviewSP(
+            "no_poKolom",
+            no_po.value || ""
+        );
+
+        setTextPreviewSP(
+            "tgl_poKolom",
+            formatTanggalCetakSP(tgl_po.value)
+        );
+
+        // ==========================================
+        // PEMBAYARAN
+        // ==========================================
+
+        setTextPreviewSP(
+            "jenis_bayarKolom",
+            jenis_bayar.value
+                ? jenis_bayar.options[jenis_bayar.selectedIndex].text.trim()
+                : ""
+        );
+
+        setTextPreviewSP(
+            "syarat_bayarKolom",
+            syarat_bayar.value || "0"
+        );
+
+        setTextPreviewSP(
+            "keterangan_kolom",
+            keterangan.value || ""
+        );
+
+        // ==========================================
+        // SALES DAN TANDA TANGAN
+        // ==========================================
+
+        const namaSales =
+            sales?.NamaSales ||
+            (
+                list_sales.selectedIndex >= 0
+                    ? list_sales.options[list_sales.selectedIndex].text.trim()
+                    : ""
+            );
+
+        setTextPreviewSP(
+            "previewSPNamaSales",
+            namaSales
+        );
+
+        const gambarTtd = document.getElementById("previewSPTtdSales");
+
+        if (gambarTtd) {
+
+            gambarTtd.removeAttribute("src");
+
+            if (sales?.FotoTtd) {
+
+                gambarTtd.src = sales.FotoTtd;
+                gambarTtd.style.display = "block";
+
+            } else {
+
+                gambarTtd.style.display = "none";
+            }
+        }
+    }
+
+
+    // =====================================================
+    // RENDER DETAIL BARANG DARI DATATABLE list_view
+    // =====================================================
+
+    function renderDetailCetakSP() {
+
+        const detailRows = list_view
+            .rows()
+            .data()
+            .toArray();
+
+        const tbody = document.getElementById("table_sp_print_body");
+
+        if (!tbody) {
+            console.error("Elemen table_sp_print_body tidak ditemukan.");
+            return;
+        }
+
+        tbody.innerHTML = "";
+
+        // ==========================================
+        // JIKA DETAIL KOSONG
+        // ==========================================
+
+        if (detailRows.length === 0) {
+
+            const tr = document.createElement("tr");
+
+            const td = document.createElement("td");
+
+            td.colSpan = 5;
+            td.textContent = "Tidak ada detail barang";
+            td.style.textAlign = "center";
+
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+
+            setTextPreviewSP("rencana_kirimKolom", "");
+
+            return;
+        }
+
+        // ==========================================
+        // MAPPING DATA BARANG
+        // ==========================================
+
+        detailRows.forEach(function (row, index) {
+
+            // Mapping kolom DataTable:
+            //
+            // 0  = Nama Barang
+            // 1  = Kode Barang
+            // 2  = Harga Satuan
+            // 3  = Quantity
+            // 4  = Terkirim
+            // 5  = Satuan
+            // 6  = Rencana Kirim
+            // 33 = ID Jenis Barang
+            // 34 = ID Pesanan
+            // 35 = Informasi Tambahan
+
+            const namaBarang = row[0] ?? "";
+            const kodeBarang = row[1] ?? "";
+            const hargaSatuan = row[2] ?? "";
+            const quantity = row[3] ?? "";
+            const satuan = row[5] ?? "";
+            const idJenisBarang = row[33] ?? "";
+
+            const namaJenisBarang =
+                getJenisBarangCetakSP(idJenisBarang);
+
+            const tr = document.createElement("tr");
+
+            // NO.
+            const tdNo = document.createElement("td");
+
+            tdNo.textContent = index + 1;
+
+            tr.appendChild(tdNo);
+
+            // TYPE BARANG
+            const tdBarang = document.createElement("td");
+
+            const boldJenis = document.createElement("b");
+
+            boldJenis.textContent = namaJenisBarang;
+
+            tdBarang.appendChild(boldJenis);
+
+            tdBarang.appendChild(document.createElement("br"));
+
+            tdBarang.appendChild(
+                document.createTextNode(namaBarang)
+            );
+
+            tr.appendChild(tdBarang);
+
+            // KODE BARANG
+            const tdKode = document.createElement("td");
+
+            tdKode.textContent = kodeBarang;
+
+            tr.appendChild(tdKode);
+
+            // QUANTITY
+            const tdQty = document.createElement("td");
+
+            tdQty.textContent =
+                formatAngkaCetakSP(quantity, 2) +
+                (satuan ? " " + satuan : "");
+
+            tr.appendChild(tdQty);
+
+            // HARGA SATUAN
+            const tdHarga = document.createElement("td");
+
+            tdHarga.textContent =
+                formatAngkaCetakSP(hargaSatuan, 5);
+
+            tr.appendChild(tdHarga);
+
+            tbody.appendChild(tr);
+
+        });
+
+        // ==========================================
+        // RENCANA KIRIM
+        // Mengikuti format SP yang menggunakan
+        // tanggal detail pertama.
+        // ==========================================
+
+        setTextPreviewSP(
+            "rencana_kirimKolom",
+            formatTanggalCetakSP(detailRows[0][6], "MDY")
+        );
+    }
+
+
+    // =====================================================
+    // PROSES PREVIEW CETAK SP
+    // =====================================================
+
+    function prosesPreviewCetakSP(customer, sales) {
+
+        // Render header terbaru
+        renderHeaderCetakSP(customer, sales);
+
+        // Render detail terbaru
+        renderDetailCetakSP();
+
+        // Tidak menyimpan data ke database.
+        // Tidak mengubah CounterRev.
+    }
+
+
+   // ==========================================
+    // TAMPILKAN PREVIEW DI ATAS CREATE SP
+    // ==========================================
+
+    function tampilkanPreviewSP() {
+
+        const createModal = document.getElementById("createSPModal");
+        const previewModal = document.getElementById("previewSPModal");
+
+        if (!createModal || !previewModal) {
+
+            console.error("Modal Create SP atau Preview SP tidak ditemukan.");
+
+            return;
+        }
+
+        if (!createModal.classList.contains("show")) {
+
+            console.error("Create SP belum terbuka.");
+
+            return;
+        }
+
+        // Pastikan keduanya merupakan elemen terpisah
+        if (createModal.contains(previewModal)) {
+
+            console.error(
+                "previewSPModal masih berada di dalam createSPModal. Periksa penutup div Blade."
+            );
+
+            return;
+        }
+
+        // Atur urutan layer
+        createModal.style.zIndex = "1055";
+        previewModal.style.zIndex = "1070";
+
+        // Bootstrap 5
+        if (window.bootstrap && bootstrap.Modal) {
+
+            const previewInstance =
+                bootstrap.Modal.getOrCreateInstance(
+                    previewModal,
+                    {
+                        backdrop: true,
+                        keyboard: true,
+                        focus: true
+                    }
+                );
+
+            previewInstance.show();
+
+        } else {
+
+            console.error("Bootstrap 5 Modal tidak tersedia.");
+
+        }
+
+    }
+
+    $(document)
+    .off("click.previewSP", "#btn_previewSP")
+    .on("click.previewSP", "#btn_previewSP", function (event) {
+
+        event.preventDefault();
+
+        const button = $(this);
+
+        const detailRows = list_view
+            .rows()
+            .data()
+            .toArray();
+
+        // ==========================================
+        // VALIDASI DETAIL BARANG
+        // ==========================================
+
+        if (detailRows.length === 0) {
+
+            Swal.fire({
+                icon: "warning",
+                title: "Detail Barang Kosong",
+                text: "Tambahkan barang terlebih dahulu."
+            });
+
+            return;
+        }
+
+        // ==========================================
+        // VALIDASI CUSTOMER
+        // ==========================================
+
+        if (!list_customer.value) {
+
+            Swal.fire({
+                icon: "warning",
+                title: "Customer Belum Dipilih",
+                text: "Silakan pilih Customer terlebih dahulu."
+            });
+
+            return;
+        }
+
+        // ==========================================
+        // AMBIL DATA DROPDOWN
+        // ==========================================
+
+        const idCustomer = String(list_customer.value).trim();
+
+        const idSales = String(list_sales.value || "").trim();
+
+        const selectedCustomer =
+            list_customer.options[list_customer.selectedIndex];
+
+        const namaCustomer = selectedCustomer.text
+            .split("|")[0]
+            .trim();
+
+        const namaSales = list_sales.selectedIndex >= 0
+            ? list_sales.options[list_sales.selectedIndex].text.trim()
+            : "";
+
+        console.log("PREVIEW CUSTOMER:", idCustomer);
+        console.log("PREVIEW SALES:", idSales);
+
+        // ==========================================
+        // TAMPILKAN PREVIEW SEGERA
+        // TANPA MENUNGGU AJAX
+        // ==========================================
+
+        prosesPreviewCetakSP(
+            {
+                NamaCust: namaCustomer,
+                Alamat: "Memuat alamat...",
+                AlamatKirim: "Memuat alamat..."
+            },
+            {
+                NamaSales: namaSales,
+                FotoTtd: null
+            }
+        );
+
+        // Buka preview di depan Create SP
+        tampilkanPreviewSP();
+
+        // ==========================================
+        // TAMPILKAN STATUS LOADING DATA
+        // ==========================================
+
+        $("#previewSPError")
+            .hide()
+            .text("");
+
+        $("#previewSPLoading")
+            .show()
+            .text("Mengambil informasi Customer dan Sales...");
+
+        button.prop("disabled", true);
+
+        // ==========================================
+        // AMBIL INFORMASI CUSTOMER DAN SALES
+        // ==========================================
+
+        $.ajax({
+            url: window.previewSPInfoUrl,
+            type: "GET",
+            dataType: "json",
+            global: false,
+            timeout: 20000,
+
+            // ==========================================
+            // NONAKTIFKAN GLOBAL LOADING SCREEN
+            // KHUSUS REQUEST PREVIEW SP
+            // ==========================================
+
+            beforeSend: function () {
+
+                $("#loading-screen").css("display", "none");
+
+            },
+
+            data: {
+                id_customer: idCustomer,
+                id_sales: idSales
+            },
+
+            success: function (response) {
+
+                if (!response.success || !response.customer) {
+
+                    $("#previewSPLoading").hide();
+
+                    $("#previewSPError")
+                        .text(response.message || "Informasi Customer tidak ditemukan.")
+                        .show();
+
+                    return;
+                }
+
+                // ======================================
+                // UPDATE DATA PADA PREVIEW
+                // ======================================
+
+                prosesPreviewCetakSP(
+                    response.customer,
+                    response.sales
+                );
+
+                $("#previewSPLoading").hide();
+
+                $("#previewSPError").hide();
+
+                console.log("PREVIEW SP BERHASIL:", response);
+
+            },
+
+            error: function (xhr, textStatus, errorThrown) {
+
+                console.error("PREVIEW SP ERROR:", {
+                    status: xhr.status,
+                    statusText: xhr.statusText,
+                    textStatus: textStatus,
+                    errorThrown: errorThrown,
+                    response: xhr.responseJSON || xhr.responseText
+                });
+
+                $("#previewSPLoading").hide();
+
+                let pesan = "Gagal mengambil informasi Customer dan Sales.";
+
+                if (textStatus === "timeout") {
+
+                    pesan = "Request melebihi batas waktu 20 detik.";
+
+                } else if (xhr.responseJSON?.message) {
+
+                    pesan = xhr.responseJSON.message;
+
+                } else if (xhr.status === 404) {
+
+                    pesan = "Endpoint Preview SP tidak ditemukan.";
+
+                } else if (xhr.status === 500) {
+
+                    pesan = "Terjadi kesalahan pada Controller Preview SP.";
+                }
+
+                $("#previewSPError")
+                    .text(pesan)
+                    .show();
+
+            },
+
+            // ==========================================
+            // WAJIB SEMBUNYIKAN LOADING SCREEN
+            // ==========================================
+
+            complete: function () {
+
+                $("#loading-screen").css("display", "none");
+
+                button.prop("disabled", false);
+
+            }
+
+        });
+
+    });
+
+
+    // =====================================================
+    // TUTUP PREVIEW SAJA
+    // CREATE SP TETAP TERBUKA
+    // =====================================================
+
+    $(document)
+        .off("click.previewSPClose",
+            "#btnClosePreviewSP, #btnTutupPreviewSP")
+        .on("click.previewSPClose",
+            "#btnClosePreviewSP, #btnTutupPreviewSP",
+            function (event) {
+
+                event.preventDefault();
+
+                const previewModal = document.getElementById("previewSPModal");
+
+                if (window.bootstrap && bootstrap.Modal) {
+
+                    bootstrap.Modal
+                        .getOrCreateInstance(previewModal)
+                        .hide();
+
+                } else {
+
+                    $(previewModal).modal("hide");
+
+                }
+
+            });
+
+
+        // ==========================================
+        // SET Z-INDEX PREVIEW DAN BACKDROP
+        // ==========================================
+
+        $(document)
+            .off("shown.bs.modal.previewSP", "#previewSPModal")
+            .on("shown.bs.modal.previewSP", "#previewSPModal", function () {
+
+                const createModal = document.getElementById("createSPModal");
+                const previewModal = document.getElementById("previewSPModal");
+
+                // Pastikan Create tetap terbuka
+                createModal.style.zIndex = "1055";
+
+                // Preview berada paling depan
+                previewModal.style.zIndex = "1070";
+
+                // Ambil backdrop milik Preview
+                const backdrops = document.querySelectorAll(".modal-backdrop");
+
+                if (backdrops.length >= 2) {
+
+                    const backdropPreview = backdrops[backdrops.length - 1];
+
+                    backdropPreview.classList.add("preview-sp-backdrop");
+
+                    backdropPreview.style.zIndex = "1060";
+                }
+
+                document.body.classList.add("modal-open");
+
+            });
+
+
+        // ==========================================
+        // KETIKA PREVIEW DITUTUP
+        // ==========================================
+
+        $(document)
+            .off("hidden.bs.modal.previewSP", "#previewSPModal")
+            .on("hidden.bs.modal.previewSP", "#previewSPModal", function () {
+
+                const createModal = document.getElementById("createSPModal");
+
+                if (createModal && createModal.classList.contains("show")) {
+
+                    document.body.classList.add("modal-open");
+
+                    createModal.style.zIndex = "1055";
+
+                }
+
+            });
+
+    // =====================================================
+    // PERTAHANKAN BODY MODAL-OPEN
+    // Ketika preview ditutup, createSPModal tetap aktif
+    // =====================================================
+
+    $(document).on("hidden.bs.modal", ".modal", function () {
+
+        if ($(".modal.show").length > 0) {
+
+            $("body").addClass("modal-open");
+
+        } else {
+
+            $("body").removeClass("modal-open");
+
+        }
+
+    });
+
 
 
 

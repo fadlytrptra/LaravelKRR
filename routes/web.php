@@ -235,6 +235,12 @@ Route::get('/check-pdf-server', function () {
         return response()->json(['alive' => false]);
     }
 });
+
+// =============================================
+// OPEN EML OLEH OUTLOOK HELPER
+// LETAKKAN DI LUAR GRUP AUTH
+// =============================================
+Route::get('ListSPSudahAcc/email-eml/open/{token}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'openEmailEml'])->where('token', '[A-Za-z0-9_-]+')->middleware('signed')->name('ListSPSudahAcc.emailEml.open');
 Route::post('/PurchaseOrder/SendEmailSupplier', [App\Http\Controllers\Beli\TransaksiBeli\PurchaseOrderController::class, 'sendEmailSupplier']);
 Route::get('/purchase-order/download-pdf/{no_po}', [App\Http\Controllers\Beli\TransaksiBeli\PurchaseOrderController::class, 'downloadPdf'])->name('purchase.download.pdf');
 Route::get('/cetak-sj/download-pdf/{no_sj}', [App\Http\Controllers\Sales\Cetak\CetakSJController::class, 'downloadPdf'])->name('cetaksj.download.pdf');
@@ -454,6 +460,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('CariBarcode', App\Http\Controllers\Sales\ToolPenjualan\CariBarcodeController::class);
     Route::resource('SuratPesananEkspor', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class);
     Route::post('SuratPesanan/prosesLunasSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'show'])->defaults('id', 'prosesLunasSP')->name('SuratPesanan.prosesLunasSP');
+    Route::get('/SuratPesanan/preview-info', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'previewInfo'])->name('SuratPesanan.previewInfo');
     Route::resource('SuratPesanan', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class);
     Route::get('/SuratPesananManager/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController::class,'printSP'])->name('SuratPesananManager.PrintSP');
     Route::get('/SuratPesananManager/PrintSPEkspor', 'App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananManagerController@printSPEkspor')->name('SuratPesananManager.PrintSPEkspor');
@@ -469,6 +476,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('/SuratPesananDirektur/download-gabungan', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class, 'downloadGabungan'])->name('SuratPesananDirektur.download-gabungan');
     Route::resource('SuratPesananDirektur', App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananDirekturController::class);
     Route::get('/ListSPSudahAcc/PrintSP', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class,'printSP'])->name('ListSpSudahAcc.printSP');
+    Route::post('ListSPSudahAcc/email-eml/{id}', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class, 'downloadEmailEml'])->where('id', '.*')->name('ListSPSudahAcc.emailEml');
     Route::resource('ListSPSudahAcc', App\Http\Controllers\Sales\Transaksi\SuratPesanan\ListSPSudahAccController::class);
     Route::post('/SuratPesananDraft/submit', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananController::class, 'submitDraft'])->name('SuratPesananDraft.submit');
     Route::post('/submitDraftEkspor', [App\Http\Controllers\Sales\Transaksi\SuratPesanan\SuratPesananEksportController::class, 'submitDraft'])->name('submitDraftEkspor');

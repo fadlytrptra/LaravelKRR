@@ -379,6 +379,544 @@
         color: #6c757d;
     }
 
+    /* =====================================================
+    MODAL PREVIEW CETAK SURAT PESANAN
+    Layout mengikuti template cetak SP asli
+    ===================================================== */
+
+    /* MODAL UTAMA */
+    #previewSPModal {
+        z-index: 1070 !important;
+    }
+
+    #previewSPModal .modal-dialog {
+        width: 1020px !important;
+        max-width: calc(100vw - 12px) !important;
+        margin: 6px auto !important;
+    }
+
+    #previewSPModal .modal-content {
+        width: 100%;
+        background: #fff !important;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    #previewSPModal .modal-header {
+        padding: 12px 16px;
+        background: #fff;
+        color: #333;
+    }
+
+    #previewSPModal .modal-body {
+        padding: 28px;
+        max-height: calc(100vh - 130px);
+        overflow-y: auto !important;
+        overflow-x: auto !important;
+        background: #fff;
+    }
+
+    #previewSPModal .modal-footer {
+        padding: 10px 16px;
+        background: #fff;
+    }
+
+    /* =====================================================
+    AREA DOKUMEN CETAK
+    ===================================================== */
+
+    #previewSPContent {
+        width: 940px !important;
+        min-width: 940px !important;
+        max-width: 940px !important;
+
+        min-height: 575px;
+
+        margin: 0 auto;
+        padding: 0;
+
+        background: #fff !important;
+        color: #000 !important;
+
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 13px;
+
+        box-sizing: border-box;
+    }
+
+    #previewSPContent .preview-sp-border {
+        width: 100%;
+        min-height: 575px;
+
+        padding: 5px;
+
+        border: 1px solid #222;
+
+        box-sizing: border-box;
+
+        display: flex;
+        flex-direction: column;
+
+        background: #fff;
+    }
+
+    /* =====================================================
+    HEADER PERUSAHAAN + CUSTOMER
+    ===================================================== */
+
+    #previewSPContent .preview-sp-header {
+        display: grid !important;
+
+        grid-template-columns: 40% 60%;
+
+        width: 100%;
+        min-height: 192px;
+
+        box-sizing: border-box;
+
+        align-items: start;
+    }
+
+    /* BAGIAN KIRI: NAMA PERUSAHAAN */
+
+    #previewSPContent .preview-sp-company {
+        width: 100%;
+        padding: 0 5px;
+
+        text-align: center;
+
+        box-sizing: border-box;
+    }
+
+    #previewSPContent .preview-sp-company h2 {
+        font-size: 24px;
+        font-weight: normal;
+
+        line-height: 1.2;
+
+        margin: 0;
+
+        white-space: nowrap;
+    }
+
+    #previewSPContent .preview-sp-company h3 {
+        font-size: 21px;
+        font-weight: normal;
+
+        line-height: 1.25;
+
+        margin: 2px 0;
+    }
+
+    #previewSPContent .preview-sp-company hr {
+        width: 100%;
+
+        border: 0;
+        border-top: 1px solid #222;
+
+        margin: 3px 0 0;
+    }
+
+    #previewSPContent .preview-sp-company h1 {
+        font-size: 23px;
+        font-weight: normal;
+
+        letter-spacing: 4px;
+
+        line-height: 1.4;
+
+        margin: 0;
+
+        white-space: nowrap;
+    }
+
+    #previewSPContent #nomor_spSpan {
+        font-size: 21px;
+        font-weight: normal;
+
+        margin: 0;
+
+        line-height: 1.3;
+    }
+
+    /* INFORMASI PO */
+
+    #previewSPContent .preview-sp-po {
+        margin-top: 51px;
+
+        width: 100%;
+
+        text-align: left;
+
+        font-size: 13px;
+    }
+
+    #previewSPContent .preview-sp-po table {
+        width: auto;
+
+        border-collapse: collapse;
+        table-layout: auto;
+    }
+
+    #previewSPContent .preview-sp-po td {
+        padding: 1px 3px;
+
+        border: none !important;
+
+        font-size: 13px;
+
+        vertical-align: top;
+    }
+
+    /* =====================================================
+    BAGIAN KANAN: INFORMASI CUSTOMER
+    ===================================================== */
+
+    #previewSPContent .preview-sp-info {
+        width: 100%;
+
+        padding: 5px 5px 0 10px;
+
+        box-sizing: border-box;
+
+        font-size: 13px;
+    }
+
+    #previewSPContent .preview-sp-info table {
+        width: 100%;
+
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    #previewSPContent .preview-sp-info tr {
+        border: none;
+    }
+
+    #previewSPContent .preview-sp-info td {
+        border: none !important;
+
+        padding: 4px 3px;
+
+        font-size: 13px;
+
+        line-height: 1.3;
+
+        vertical-align: top;
+    }
+
+    #previewSPContent .preview-sp-info td:first-child {
+        width: 132px;
+
+        white-space: nowrap;
+    }
+
+    #previewSPContent .preview-sp-info td:nth-child(2) {
+        width: 15px;
+
+        text-align: center;
+    }
+
+    #previewSPContent .preview-sp-info td:last-child {
+        width: auto;
+
+        overflow-wrap: break-word;
+    }
+
+    /* =====================================================
+    TABEL DETAIL BARANG
+    ===================================================== */
+
+    #previewSPTable {
+        width: calc(100% - 4px) !important;
+
+        margin: 0 2px;
+
+        border-collapse: collapse !important;
+
+        table-layout: fixed !important;
+
+        font-size: 13px;
+
+        color: #000;
+    }
+
+    #previewSPTable th,
+    #previewSPTable td {
+        border: 1px solid #222 !important;
+
+        padding: 7px 6px;
+
+        font-size: 13px;
+
+        line-height: 1.25;
+
+        vertical-align: middle;
+    }
+
+    #previewSPTable th {
+        height: 32px;
+
+        font-weight: bold;
+
+        text-align: left;
+
+        white-space: nowrap;
+
+        background: #fff;
+    }
+
+    /* Lebar kolom */
+
+    #previewSPTable th:nth-child(1),
+    #previewSPTable td:nth-child(1) {
+        width: 5%;
+
+        text-align: center;
+    }
+
+    #previewSPTable th:nth-child(2),
+    #previewSPTable td:nth-child(2) {
+        width: 43%;
+    }
+
+    #previewSPTable th:nth-child(3),
+    #previewSPTable td:nth-child(3) {
+        width: 15%;
+    }
+
+    #previewSPTable th:nth-child(4),
+    #previewSPTable td:nth-child(4) {
+        width: 15%;
+    }
+
+    #previewSPTable th:nth-child(5),
+    #previewSPTable td:nth-child(5) {
+        width: 22%;
+    }
+
+    #previewSPTable tbody td {
+        min-height: 65px;
+    }
+
+    #previewSPTable tbody td:nth-child(2) {
+        overflow-wrap: break-word;
+    }
+
+    /* =====================================================
+    INFORMASI PEMBAYARAN
+    ===================================================== */
+
+    #previewSPContent .preview-sp-payment {
+        width: calc(100% - 4px);
+
+        margin: 0 2px;
+
+        border: 1px solid #222;
+
+        box-sizing: border-box;
+    }
+
+    #previewSPContent .preview-sp-payment table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        table-layout: fixed;
+    }
+
+    #previewSPContent .preview-sp-payment td {
+        padding: 5px 4px;
+
+        border: none !important;
+
+        font-size: 13px;
+
+        line-height: 1.2;
+
+        vertical-align: middle;
+
+        white-space: nowrap;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(1) {
+        width: 100px;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(2) {
+        width: 15px;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(3) {
+        width: 35%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(4) {
+        width: 100px;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(5) {
+        width: 15px;
+    }
+
+    /* =====================================================
+    AREA TANDA TANGAN
+    ===================================================== */
+
+    #previewSPContent .preview-sp-signature {
+        width: 100%;
+
+        margin-top: 8px;
+
+        box-sizing: border-box;
+    }
+
+    #previewSPContent .preview-sp-signature table {
+        width: 100%;
+
+        border-collapse: collapse;
+
+        table-layout: fixed;
+    }
+
+    #previewSPContent .preview-sp-signature td {
+        width: 20%;
+
+        padding: 5px;
+
+        border: none !important;
+
+        font-size: 13px;
+
+        text-align: center;
+
+        vertical-align: top;
+    }
+
+    /* Judul tanda tangan */
+
+    #previewSPContent .preview-sp-signature tr:first-child td {
+        height: 25px;
+
+        font-weight: normal;
+
+        white-space: nowrap;
+    }
+
+    /* Area tanda tangan */
+
+    #previewSPContent .preview-sp-signature .signature-line td {
+        height: 145px;
+
+        vertical-align: bottom;
+    }
+
+    /* TTD SALES */
+
+    #previewSPContent #previewSPTtdSales {
+        display: block;
+
+        width: 125px;
+
+        max-width: 100%;
+        height: 95px;
+
+        object-fit: contain;
+
+        margin: 0 auto 3px;
+    }
+
+    /* NAMA SALES */
+
+    #previewSPContent #previewSPNamaSales {
+        font-size: 13px;
+
+        font-weight: bold;
+
+        text-decoration: underline;
+
+        text-align: left;
+
+        margin-top: 2px;
+    }
+
+    /* GARIS MANAGER, DIREKTUR, PPIC */
+
+    #previewSPContent .preview-sp-signature
+    .signature-line td:nth-child(2),
+    #previewSPContent .preview-sp-signature
+    .signature-line td:nth-child(3),
+    #previewSPContent .preview-sp-signature
+    .signature-line td:nth-child(4) {
+
+        vertical-align: bottom;
+
+        padding-bottom: 8px;
+
+        white-space: nowrap;
+    }
+
+    /* LEMBAR KE */
+
+    #previewSPContent .preview-sp-signature
+    .signature-line td:last-child {
+
+        text-align: left !important;
+
+        vertical-align: middle;
+
+        line-height: 1.7;
+
+        padding-left: 8px;
+    }
+
+    /* KODE FORM */
+
+    #previewSPContent .preview-sp-signature > div {
+        text-align: right;
+
+        padding: 8px 5px !important;
+
+        font-size: 12px;
+    }
+
+    /* =====================================================
+    BACKDROP DAN Z-INDEX
+    ===================================================== */
+
+    #createSPModal {
+        z-index: 1055 !important;
+    }
+
+    #previewSPModal {
+        z-index: 1070 !important;
+    }
+
+    .modal-backdrop {
+        z-index: 1050;
+    }
+
+    .modal-backdrop.preview-sp-backdrop {
+        z-index: 1060 !important;
+    }
+
+    /* =====================================================
+    RESPONSIVE
+    ===================================================== */
+
+    @media (max-width: 960px) {
+
+        #previewSPContent {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        #previewSPModal .modal-body {
+            overflow-x: auto !important;
+        }
+    }
+
+
     /* RESPONSIVE HP */
     @media (max-width: 650px) {
 
@@ -763,7 +1301,7 @@
     </div>
 </div>
 
-<div class="modal fade" id="createSPModal" tabindex="-1" aria-labelledby="createSPModalLabel" aria-hidden="true">
+<div class="modal fade" id="createSPModal" tabindex="-1" aria-labelledby="createSPModalLabel" aria-hidden="true" data-bs-focus="false">
     <div class="modal-dialog custom-modal-width" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -937,7 +1475,17 @@
                                 </span>
                             </div>
                             <div class="permohonan-s-p-container16">
-                                <textarea class="input" name="keterangan" id="keterangan" cols="60" rows="3" placeholder="Keterangan"></textarea>
+                                <div class="keterangan-wrapper">
+                                    <textarea
+                                        class="input"
+                                        name="keterangan"
+                                        id="keterangan"
+                                        cols="60"
+                                        rows="3"
+                                        placeholder="Keterangan">
+                                    </textarea>
+                                    <div id="ketLunasInfo"></div>
+                                </div>
                             </div>
                             <div class="permohonan-s-p-container16">
                                 <textarea class="input" name="syaratPenyerahanSKBDN" id="syaratPenyerahanSKBDN" cols="60" rows="3"
@@ -1410,6 +1958,10 @@
                     <div class="permohonan-s-p-container61">
                         {{-- <button id="isi_button" class="permohonan-s-p-button14 button">
                             <span>Proses</span></button> --}}
+                        <button type="button" id="btn_previewSP" class="btn btn-warning">
+                            <i class="fas fa-eye"></i>
+                            Preview
+                        </button>
                         <button type="button" id="btn_saveSP" class="btn btn-success">
                             Save
                         </button>
@@ -1425,6 +1977,247 @@
             </div>
         </div>
     </div>
+    </div>
+
+        <!-- ==========================================
+            MODAL PREVIEW CETAK SP
+        ========================================== -->
+        <div class="modal fade"
+            id="previewSPModal"
+            tabindex="-1"
+            role="dialog"
+            aria-labelledby="previewSPModalLabel"
+            aria-hidden="true">
+
+            <div class="modal-dialog" role="document">
+
+                <div class="modal-content">
+
+                    <!-- HEADER -->
+                    <div class="modal-header">
+
+                        <h5 class="modal-title" id="previewSPModalLabel">
+                            Preview Surat Pesanan
+                        </h5>
+
+                        <button type="button"
+                                class="close"
+                                id="btnClosePreviewSP">
+                            <span>&times;</span>
+                        </button>
+
+                    </div>
+
+                    <!-- BODY -->
+                    <div class="modal-body">
+                        <div id="previewSPLoading"
+                            class="alert alert-info"
+                            style="display:none;">
+                        </div>
+
+                        <div id="previewSPError"
+                            class="alert alert-danger"
+                            style="display:none;">
+                        </div>
+
+                        <div id="previewSPContent">
+
+                            <div class="preview-sp-border">
+
+                                <!-- HEADER PERUSAHAAN DAN CUSTOMER -->
+                                <div class="preview-sp-header">
+
+                                    <div class="preview-sp-company">
+
+                                        <h2>PT. KERTA RAJASA RAYA</h2>
+                                        <h3>WARU - SIDOARJO</h3>
+
+                                        <hr>
+
+                                        <h1>
+                                            S U R A T&nbsp;&nbsp;P E S A N A N
+                                        </h1>
+
+                                        <h3 id="nomor_spSpan">
+                                            No.
+                                        </h3>
+
+                                        <div class="preview-sp-po">
+
+                                            <table>
+                                                <tr>
+                                                    <td>PO NO</td>
+                                                    <td>:</td>
+                                                    <td id="no_poKolom"></td>
+                                                </tr>
+
+                                                <tr>
+                                                    <td>Tanggal PO</td>
+                                                    <td>:</td>
+                                                    <td id="tgl_poKolom"></td>
+                                                </tr>
+                                            </table>
+
+                                        </div>
+
+                                    </div>
+
+                                    <div class="preview-sp-info">
+
+                                        <table>
+
+                                            <tr>
+                                                <td>Tanggal Pesanan</td>
+                                                <td>:</td>
+                                                <td id="tgl_pesanKolom"></td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>Nama Langganan</td>
+                                                <td>:</td>
+                                                <td id="nama_customerKolom"></td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>Alamat Langganan</td>
+                                                <td>:</td>
+                                                <td id="alamat_kantorKolom"></td>
+                                            </tr>
+
+                                            <tr>
+                                                <td>Alamat Kirim</td>
+                                                <td>:</td>
+                                                <td id="alamat_kirimKolom"></td>
+                                            </tr>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- DETAIL BARANG -->
+                                <div>
+
+                                    <table id="previewSPTable">
+
+                                        <thead>
+                                            <tr>
+                                                <th>NO.</th>
+                                                <th>TYPE BARANG</th>
+                                                <th>KD. BARANG</th>
+                                                <th>QUANTITY</th>
+                                                <th>HARGA SATUAN</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody id="table_sp_print_body">
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                                <!-- PEMBAYARAN -->
+                                <div class="preview-sp-payment">
+
+                                    <table>
+
+                                        <tr>
+                                            <td>Jenis Bayar</td>
+                                            <td>:</td>
+                                            <td id="jenis_bayarKolom"></td>
+
+                                            <td>Syarat Bayar</td>
+                                            <td>:</td>
+                                            <td>
+                                                <span id="syarat_bayarKolom"></span>
+                                                Hari
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td>Rencana Kirim</td>
+                                            <td>:</td>
+                                            <td id="rencana_kirimKolom"></td>
+
+                                            <td>Keterangan</td>
+                                            <td>:</td>
+                                            <td id="keterangan_kolom"></td>
+                                        </tr>
+
+                                    </table>
+
+                                </div>
+
+                                <!-- TANDA TANGAN -->
+                                <div class="preview-sp-signature">
+
+                                    <table>
+
+                                        <tr>
+                                            <td>WIRANIAGA LOKAL</td>
+                                            <td>MANAGER</td>
+                                            <td>DIREKTUR</td>
+                                            <td>PPIC</td>
+                                            <td>Lembar Ke:</td>
+                                        </tr>
+
+                                        <tr class="signature-line">
+
+                                            <td>
+                                                <img id="previewSPTtdSales"
+                                                    src=""
+                                                    alt="Tanda Tangan Sales">
+
+                                                <div id="previewSPNamaSales"></div>
+                                            </td>
+
+                                            <td>_____________________</td>
+                                            <td>_____________________</td>
+                                            <td>_____________________</td>
+
+                                            <td style="text-align:left; line-height:1.6;">
+                                                1. Putih - Produksi<br>
+                                                2. Merah - QC<br>
+                                                3. Kuning - Adm. Piutang<br>
+                                                4. Hijau - Arsip Pemasaran
+                                            </td>
+
+                                        </tr>
+
+                                    </table>
+
+                                    <div style="text-align:right; padding:15px;">
+                                        FM-PL-03-01/01
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- FOOTER -->
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-secondary"
+                                id="btnTutupPreviewSP">
+                            Tutup
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    <script>window.previewSPInfoUrl = @json(url('SuratPesanan/preview-info'));</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script type="text/javascript" src="{{ asset('js/Sales/permohonan-sp.js') }}"></script>
 </div>
