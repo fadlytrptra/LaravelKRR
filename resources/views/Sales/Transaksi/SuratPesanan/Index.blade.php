@@ -880,6 +880,68 @@
         font-size: 12px;
     }
 
+    /* ==========================================
+    PERBAIKAN KETERANGAN PREVIEW SP
+    ========================================== */
+
+    #previewSPContent .preview-sp-payment {
+        width: calc(100% - 4px);
+        max-width: calc(100% - 4px);
+        overflow: hidden;
+    }
+
+    #previewSPContent .preview-sp-payment table {
+        width: 100% !important;
+        max-width: 100%;
+        table-layout: fixed !important;
+        border-collapse: collapse;
+    }
+
+    /* Pembagian lebar keenam kolom */
+    #previewSPContent .preview-sp-payment td:nth-child(1) {
+        width: 13%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(2) {
+        width: 2%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(3) {
+        width: 20%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(4) {
+        width: 12%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(5) {
+        width: 2%;
+    }
+
+    #previewSPContent .preview-sp-payment td:nth-child(6) {
+        width: 51%;
+    }
+
+    /* Keterangan boleh turun ke baris berikutnya */
+    #previewSPContent #keterangan_kolom {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal;
+
+        line-height: 1.4;
+    }
+
+    /* Kolom informasi tetap berada di dalam tabel */
+    #previewSPContent .preview-sp-payment td {
+        white-space: normal !important;
+        vertical-align: top;
+        box-sizing: border-box;
+    }
+
     /* =====================================================
     BACKDROP DAN Z-INDEX
     ===================================================== */
