@@ -12,7 +12,7 @@ jQuery(function ($) {
     let keterangan_kegiatan = document.getElementById("keterangan_kegiatan");
     let total_hasil = document.getElementById("total_hasil");
     let jumlah_operator = document.getElementById("jumlah_operator");
-    let jumlah_operator_tidakHadir = document.getElementById("jumlah_operator_tidakHadir");
+    let jumlah_operator_th = document.getElementById("jumlah_operator_th");
     let button_tambahKegiatanMesin = document.getElementById("button_tambahKegiatanMesin");
     let closeTambahKegiatanJahitModal = document.getElementById("closeTambahKegiatanJahitModal");
     let btn_add = document.getElementById("btn_add");
@@ -213,6 +213,7 @@ jQuery(function ($) {
         keterangan_kegiatan.value = "";
         total_hasil.value = "";
         jumlah_operator.value = "";
+        jumlah_operator_th.value = "";
         no_label.value = "";
 
         tableData = [];
@@ -227,34 +228,42 @@ jQuery(function ($) {
         const total = {
             totalHasil: 0,
             jumlahOperator: 0,
+            jumlahOperatorTidakHadir: 0,
         };
 
         const operatorUnik = new Set();
+        const operatorTidakHadir = new Set();
 
         tableData.forEach((row) => {
             total.totalHasil += parseFloat(row.hasil) || 0;
 
-            // Hitung operator hanya jika status M
-            if (row.status?.toString().trim().toUpperCase() === "M") {
-                let kodePegawai = row.kode_pegawai?.toString().trim();
-                let namaOperator = row.nama_operator?.toString().trim().toLowerCase();
+            let kodePegawai = row.kode_pegawai?.toString().trim();
+            let namaOperator = row.nama_operator?.toString().trim().toLowerCase();
 
-                let identitasOperator = kodePegawai
-                    ? `KODE_${kodePegawai}`
-                    : namaOperator
-                        ? `NAMA_${namaOperator}`
-                        : null;
+            let identitasOperator = kodePegawai
+                ? `KODE_${kodePegawai}`
+                : namaOperator
+                    ? `NAMA_${namaOperator}`
+                    : null;
 
-                if (identitasOperator) {
+            if (identitasOperator) {
+                // Operator Hadir
+                if (row.status?.toString().trim().toUpperCase() === "M") {
                     operatorUnik.add(identitasOperator);
+                }
+                // Operator Tidak Hadir
+                else {
+                    operatorTidakHadir.add(identitasOperator);
                 }
             }
         });
 
         total.jumlahOperator = operatorUnik.size;
+        total.jumlahOperatorTidakHadir = operatorTidakHadir.size;
 
         total_hasil.value = total.totalHasil.toFixed(2);
         jumlah_operator.value = total.jumlahOperator;
+        jumlah_operator_th.value = total.jumlahOperatorTidakHadir;
     }
 
     //#region Enter
@@ -427,6 +436,7 @@ jQuery(function ($) {
                 shiftJahit.value = data[0].shiftJahit;
                 total_hasil.value = numeral(data[0].total_hasil).format('0.00');
                 jumlah_operator.value = data[0].jumlah_operator;
+                jumlah_operator_th.value = data[0].jumlah_operator_th;
             },
             error: function (xhr) {
                 console.error("Gagal mengambil header:", xhr.responseText);
@@ -544,6 +554,7 @@ jQuery(function ($) {
                 shiftJahit.value = data[0].shiftJahit;
                 total_hasil.value = numeral(data[0].total_hasil).format('0.00');
                 jumlah_operator.value = data[0].jumlah_operator;
+                jumlah_operator_th.value = data[0].jumlah_operator_th;
             },
             error: function (xhr) {
                 console.error("Gagal mengambil header:", xhr.responseText);
@@ -2079,6 +2090,7 @@ jQuery(function ($) {
                 shiftJahit: shiftJahit.value,
                 total_hasil: total_hasil.value,
                 jumlah_operator: jumlah_operator.value,
+                jumlah_operator_th: jumlah_operator_th.value,
                 allRowsDataDetail: allRowsDataDetail,
             },
             success: function (response) {

@@ -39,6 +39,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
         $shiftJahit = $request->input('shiftJahit');
         $total_hasil = $request->input('total_hasil');
         $jumlah_operator = $request->input('jumlah_operator');
+        $jumlah_operator_th = $request->input('jumlah_operator_th');
         $allRowsDataDetail = $request->input('allRowsDataDetail', []);
         $user = trim(Auth::user()->NomorUser);
         // dd($request->all());
@@ -58,7 +59,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         @mesinJahit = ?,
                         @shiftJahit = ?,
                         @total_hasil = ?,
-                        @jumlah_operator = ?,       
+                        @jumlah_operator = ?,   
+                        @jumlah_operator_th = ?,
                         @user = ?',
                             [
                                 2,
@@ -70,6 +72,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
                                 $shiftJahit,
                                 $total_hasil,
                                 $jumlah_operator,
+                                $jumlah_operator_th,
                                 $user
                             ]
                         );
@@ -134,7 +137,8 @@ class MaintenanceKegiatanJahitJBB extends Controller
                         @mesinJahit = ?,
                         @shiftJahit = ?,
                         @total_hasil = ?,
-                        @jumlah_operator = ?,       
+                        @jumlah_operator = ?,  
+                        @jumlah_operator_th = ?,     
                         @user = ?',
                             [
                                 8,
@@ -147,6 +151,7 @@ class MaintenanceKegiatanJahitJBB extends Controller
                                 $shiftJahit,
                                 $total_hasil,
                                 $jumlah_operator,
+                                $jumlah_operator_th,
                                 $user
                             ]
                         );

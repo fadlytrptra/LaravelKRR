@@ -143,8 +143,8 @@
                         <div class="form-group"style="flex: 0.14">
                             <label for="hasil">Hasil</label>
                             <div class="input-group">
-                                <input type="number" name="hasil" id="hasil" class="form-control" min="0"
-                                    enterkeyhint="enter">
+                                <input type="number" name="hasil" id="hasil" class="form-control"
+                                    min="0" enterkeyhint="enter">
                             </div>
                         </div>
                         <div class="form-group" style="flex: 0.4">
@@ -183,11 +183,12 @@
                             </div>
                         </div>
 
-                        <div class="form-group"style="flex: 0.15; display: none" id="div_jumlahOperator">
-                            <label for="jumlah_operator_tidakHadir">Jumlah Operator Tidak Hadir</label>
+                        <div class="form-group"style="flex: 0.15" id="div_jumlahOperator">
+                            <label for="jumlah_operator_th">Jumlah Operator Tidak Hadir</label>
                             <div class="input-group">
-                                <input type="number" name="jumlah_operator_tidakHadir" id="jumlah_operator_tidakHadir"
-                                    class="form-control" min="0" enterkeyhint="enter" readonly>
+                                <input type="number" name="jumlah_operator_th"
+                                    id="jumlah_operator_th" class="form-control" min="0"
+                                    enterkeyhint="enter" readonly>
                             </div>
                         </div>
                     </div>
